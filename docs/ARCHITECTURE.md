@@ -1,4 +1,19 @@
-# Talent Academy LMS — Architecture (Phase 0)
+# Dr. Soad Hassan Platform — Architecture
+
+> **Dr. Soad changes (take precedence over the inherited Talent sections below; `docs/dr-soad/SPEC.md` wins over both).**
+> Per-phase details and reasons are in `docs/dr-soad/DECISIONS.md`.
+>
+> **P0 — branding**
+> - `academy_settings` gains `theme_key` (NOT NULL, default `plum_rose`), `custom_primary`, `custom_accent`
+>   (migration `0008_dr_soad_branding`, which also renames the seeded "Talent Academy" / blue-gold defaults to
+>   "Dr. Soad Hassan" / `#3A1240` + `#E0577A`; downgrade reverses it). `primary_color` / `accent_color` are kept and
+>   follow the theme, because PDF/Excel exports read them.
+> - `PUT /admin/settings/appearance` (primary admin only): `{theme_key, custom_primary?, custom_accent?, logo_file_id?}`;
+>   audited as `settings.appearance`. `PUT /admin/settings` no longer takes colours or the logo and is primary-admin
+>   only too. `GET /public/branding` also returns `theme_key`, `custom_primary`, `custom_accent`.
+> - Infra names are `drsoad` (DB user/name, buckets `drsoad-files` / `drsoad-backups`, compose volumes); generated
+>   student codes are `DS-000001`.
+
 
 Status: **Draft for approval.** No application code has been written yet.
 Sources: `refrence/talent-academy-prompt-v2 (2).md` (the spec, called "spec" below) and the prototype in

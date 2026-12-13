@@ -52,7 +52,7 @@ def test_update_settings_persists_and_audits(admin_client, db_session):
     # unspecified keys keep their default rather than being dropped
     assert body["point_values"]["exam_100"] == 20
     assert body["late_threshold_minutes"] == 15
-    assert body["updated_by_name"] == "Talent Admin"
+    assert body["updated_by_name"] == "Dr. Soad Hassan"
 
     again = admin_client.get("/api/v1/admin/settings")
     assert again.json()["display_name"] == "New Academy Name"
@@ -102,12 +102,12 @@ def test_audit_log_created_at_uses_live_now_not_a_frozen_default(admin_client, d
 
 def test_admin_account_create_requires_explicit_password(admin_client):
     # No `password` field at all -- must be rejected, not silently auto-generated.
-    response = admin_client.post("/api/v1/admin/admins", json={"full_name": "Sara Admin", "email": "sara@talent.dev"})
+    response = admin_client.post("/api/v1/admin/admins", json={"full_name": "Sara Admin", "email": "sara@drsoad.dev"})
     assert response.status_code == 422, response.text
 
 
 def test_admin_account_crud(admin_client):
-    create = admin_client.post("/api/v1/admin/admins", json={"full_name": "Sara Admin", "email": "sara@talent.dev", "title": "Coordinator", "password": "SaraStrongPass1!"})
+    create = admin_client.post("/api/v1/admin/admins", json={"full_name": "Sara Admin", "email": "sara@drsoad.dev", "title": "Coordinator", "password": "SaraStrongPass1!"})
     assert create.status_code == 201, create.text
     created = create.json()
     assert "password" not in created and "generated_password" not in created
@@ -131,17 +131,17 @@ def test_admin_account_crud(admin_client):
 
 
 def test_admin_account_create_rejects_duplicate_email(admin_client):
-    first = admin_client.post("/api/v1/admin/admins", json={"full_name": "First", "email": "dup@talent.dev", "password": "FirstStrongPass1!"})
+    first = admin_client.post("/api/v1/admin/admins", json={"full_name": "First", "email": "dup@drsoad.dev", "password": "FirstStrongPass1!"})
     assert first.status_code == 201
-    second = admin_client.post("/api/v1/admin/admins", json={"full_name": "Second", "email": "dup@talent.dev", "password": "SecondStrongPass1!"})
+    second = admin_client.post("/api/v1/admin/admins", json={"full_name": "Second", "email": "dup@drsoad.dev", "password": "SecondStrongPass1!"})
     assert second.status_code == 409
 
 
 def test_admin_new_account_has_no_forced_password_change(admin_client):
-    create = admin_client.post("/api/v1/admin/admins", json={"full_name": "Sara Admin", "email": "sara2@talent.dev", "password": "SaraStrongPass1!"})
+    create = admin_client.post("/api/v1/admin/admins", json={"full_name": "Sara Admin", "email": "sara2@drsoad.dev", "password": "SaraStrongPass1!"})
     assert create.status_code == 201, create.text
 
-    login = _login_admin("sara2@talent.dev", "SaraStrongPass1!")
+    login = _login_admin("sara2@drsoad.dev", "SaraStrongPass1!")
     me = login.get("/api/v1/auth/me")
     assert me.status_code == 200
     assert me.json()["must_change_password"] is False
@@ -156,8 +156,8 @@ def test_admin_cannot_deactivate_or_delete_self(admin_client, admin_user):
 
 
 def test_primary_admin_cannot_be_deactivated_by_another_primary_admin(admin_client, admin_user, db_session):
-    _make_admin(db_session, admin_user.academy_id, email="second-primary@talent.dev", is_primary=True)
-    other_client = _login_admin("second-primary@talent.dev", "Whatever123!")
+    _make_admin(db_session, admin_user.academy_id, email="second-primary@drsoad.dev", is_primary=True)
+    other_client = _login_admin("second-primary@drsoad.dev", "Whatever123!")
 
     response = other_client.patch(f"/api/v1/admin/admins/{admin_user.id}", json={"is_active": False})
     assert response.status_code == 403
@@ -165,11 +165,11 @@ def test_primary_admin_cannot_be_deactivated_by_another_primary_admin(admin_clie
 
 
 def test_non_primary_admin_cannot_manage_other_admins(admin_client, admin_user, db_session):
-    create = admin_client.post("/api/v1/admin/admins", json={"full_name": "Regular Admin", "email": "regular@talent.dev", "password": "RegularStrongPass1!"})
+    create = admin_client.post("/api/v1/admin/admins", json={"full_name": "Regular Admin", "email": "regular@drsoad.dev", "password": "RegularStrongPass1!"})
     assert create.status_code == 201
-    regular_client = _login_admin("regular@talent.dev", "RegularStrongPass1!")
+    regular_client = _login_admin("regular@drsoad.dev", "RegularStrongPass1!")
 
-    forbidden_create = regular_client.post("/api/v1/admin/admins", json={"full_name": "X", "email": "x@talent.dev", "password": "XStrongPass1!"})
+    forbidden_create = regular_client.post("/api/v1/admin/admins", json={"full_name": "X", "email": "x@drsoad.dev", "password": "XStrongPass1!"})
     assert forbidden_create.status_code == 403
     assert forbidden_create.json()["error"]["code"] == "PRIMARY_ADMIN_REQUIRED"
 
@@ -189,7 +189,7 @@ def test_non_primary_admin_cannot_manage_other_admins(admin_client, admin_user, 
 
 
 def test_primary_admin_can_reset_another_admins_password(admin_client, db_session):
-    create = admin_client.post("/api/v1/admin/admins", json={"full_name": "Target Admin", "email": "target@talent.dev", "password": "OldStrongPass1!"})
+    create = admin_client.post("/api/v1/admin/admins", json={"full_name": "Target Admin", "email": "target@drsoad.dev", "password": "OldStrongPass1!"})
     assert create.status_code == 201
     target_id = create.json()["id"]
 
@@ -197,9 +197,9 @@ def test_primary_admin_can_reset_another_admins_password(admin_client, db_sessio
     assert reset.status_code == 204
 
     fresh = TestClient(fastapi_app)
-    old_login = fresh.post("/api/v1/auth/login", json={"identifier": "target@talent.dev", "password": "OldStrongPass1!"})
+    old_login = fresh.post("/api/v1/auth/login", json={"identifier": "target@drsoad.dev", "password": "OldStrongPass1!"})
     assert old_login.status_code == 401
-    new_login = fresh.post("/api/v1/auth/login", json={"identifier": "target@talent.dev", "password": "BrandNewStrongPass1!"})
+    new_login = fresh.post("/api/v1/auth/login", json={"identifier": "target@drsoad.dev", "password": "BrandNewStrongPass1!"})
     assert new_login.status_code == 200
 
     audit = admin_client.get("/api/v1/admin/audit-log?action=admin.reset_password")
@@ -223,7 +223,7 @@ def test_change_my_password_is_audited_without_leaking_value(admin_client, admin
 
 def test_admin_delete_blocked_when_last_active_admin(admin_client, admin_user, db_session):
     # a second, non-primary admin who is deletable in principle
-    other = _make_admin(db_session, admin_user.academy_id, email="other@talent.dev")
+    other = _make_admin(db_session, admin_user.academy_id, email="other@drsoad.dev")
 
     # deactivating/deleting the primary admin itself is blocked outright (self-guard); deleting
     # this other, non-primary admin should succeed since the primary stays as the active admin.

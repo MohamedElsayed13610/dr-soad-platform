@@ -36,4 +36,7 @@ class BrandingOut(BaseModel):
     logo_url: str | None
     primary_color: str
     accent_color: str
+    theme_key: str
+    custom_primary: str | None
+    custom_accent: str | None
     whatsapp_url: str

@@ -163,8 +163,8 @@ Design: `Exam.dc.html`.
 - Paper-like background, one question per screen, timer pill, question bead strip
   (answered / current / flagged), "راجعه بعدين" flag, strike-out per choice (client only),
   prev/next. Keep server timer, autosave and violation lock.
-- Reference sheet button (image uploaded in settings). Desmos button only when
-  `exams.calculator_allowed` (phase 8, needs `NEXT_PUBLIC_DESMOS_API_KEY`).
+- Reference sheet button (image uploaded in settings). No calculator (Desmos was dropped,
+  see DECISIONS.md).
 
 ### 6.4 Results (shown right after submit, with correct answers)
 Design: `Result.dc.html` + `reference/01–04`.
@@ -292,7 +292,7 @@ Design: `Admin-Attendance.dc.html`, `Student-Live.dc.html`.
 | P5 | Automatic online attendance, student live page, lessons page with watermark, WhatsApp buttons everywhere |
 | P6 | Assistant permissions, parent portal, teacher notes, reports |
 | P7 | Goal + countdown, weekly challenge |
-| P8 (later) | SAT two-module mocks, numeric (grid-in) questions, LaTeX in questions, Desmos |
+| P8 (later) | SAT two-module mocks, numeric (grid-in) questions, LaTeX in questions |
 
 Definition of done for each phase: migrations up/down work on a copy of the DB, API has tests
 for permissions (student can't read another student, parent only linked children, assistant
@@ -301,6 +301,5 @@ RTL correct, no hard-coded brand strings.
 
 ## 15. Still to get from the teacher
 
-- EST mock duration (and whether the calculator is allowed for the whole exam).
+- EST mock duration.
 - Logo file, a higher-resolution photo, WhatsApp number, real student results for the landing.
-- Desmos API key (phase 8).

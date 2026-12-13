@@ -14,6 +14,7 @@ from app.schemas.settings import (
     AdminAccountOut,
     AdminAccountUpdate,
     AdminResetPasswordRequest,
+    AppearanceUpdate,
     AuditLogRow,
 )
 from app.services import settings_svc as svc
@@ -26,12 +27,22 @@ def get_settings(_: User = Depends(require_admin), academy_id: int = Depends(cur
     return svc.get_settings(db, academy_id)
 
 
+# Settings and Appearance are the primary admin's (Dr. Soad's) alone; assistants are the other
+# admin accounts and can read them but not change them (SPEC §2, §12).
 @router.put("/settings", response_model=AcademySettingsOut)
 def update_settings(
     payload: AcademySettingsUpdate, request: Request,
-    admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db),
+    admin: User = Depends(require_primary_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db),
 ):
     return svc.update_settings(db, academy_id, payload, admin, request)
+
+
+@router.put("/settings/appearance", response_model=AcademySettingsOut)
+def update_appearance(
+    payload: AppearanceUpdate, request: Request,
+    admin: User = Depends(require_primary_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db),
+):
+    return svc.update_appearance(db, academy_id, payload, admin, request)
 
 
 @router.get("/admins", response_model=list[AdminAccountOut])

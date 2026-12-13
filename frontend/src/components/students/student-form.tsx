@@ -54,7 +54,7 @@ export function StudentFormFields({ mode, initial, loading, error, onSubmit }: S
       {mode === "edit" ? (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="student_code">Student ID</Label>
-          <Input id="student_code" name="student_code" dir="ltr" required minLength={1} maxLength={32} defaultValue={initial?.student_code || ""} placeholder="TA-000123" autoCapitalize="characters" />
+          <Input id="student_code" name="student_code" dir="ltr" required minLength={1} maxLength={32} defaultValue={initial?.student_code || ""} placeholder="DS-000123" autoCapitalize="characters" />
         </div>
       ) : null}
       <div className="flex flex-col gap-1.5">
@@ -71,13 +71,8 @@ export function StudentFormFields({ mode, initial, loading, error, onSubmit }: S
             <option value="G12">G12</option>
           </select>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="student_type">نوع الطالب</Label>
-          <select id="student_type" name="student_type" defaultValue={initial?.student_type || "academy"} className="h-11 rounded-md border border-border bg-surface px-3 text-body-sm">
-            <option value="academy">طالب الأكاديمية</option>
-            <option value="external">طالب خارجي</option>
-          </select>
-        </div>
+        {/* Student type (academy/external) is kept in the data but hidden in all UI (SPEC §1). */}
+        <input type="hidden" name="student_type" value={initial?.student_type || "academy"} />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
@@ -148,7 +143,7 @@ export function StudentFormDrawer(props: StudentFormProps) {
       <DialogHeader>
         <DialogTitle>{props.mode === "create" ? "إضافة طالب جديد" : `تعديل ${props.initial?.full_name}`}</DialogTitle>
         <DialogDescription>
-          {props.mode === "create" ? "سيتم توليد Student ID تلقائيًا بصيغة TA-000001 عند الإنشاء." : "الصف بيانات فقط ولا يضيف الطالب تلقائيًا لأي مجموعة أو كورس."}
+          {props.mode === "create" ? "سيتم توليد Student ID تلقائيًا بصيغة DS-000001 عند الإنشاء." : "الصف بيانات فقط ولا يضيف الطالب تلقائيًا لأي مجموعة أو كورس."}
         </DialogDescription>
       </DialogHeader>
       <StudentFormFields {...props} />

@@ -145,7 +145,7 @@ export default function CourseBuilderPage() {
   }
 
   return (
-    <div className="talent-admin-page max-w-4xl">
+    <div className="ds-admin-page max-w-4xl">
       <Link href="/admin/courses" className="flex items-center gap-1.5 text-body-sm text-text-muted hover:text-text">
         <ArrowRight size={16} className="rtl-flip" /> رجوع للكورسات
       </Link>

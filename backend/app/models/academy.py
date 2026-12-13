@@ -7,6 +7,7 @@ from sqlalchemy import ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.themes import DEFAULT_THEME_KEY
 from app.db.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
@@ -40,10 +41,16 @@ class AcademySettings(Base):
     __tablename__ = "academy_settings"
 
     academy_id: Mapped[int] = mapped_column(ForeignKey("academies.id", ondelete="CASCADE"), primary_key=True)
-    display_name: Mapped[str] = mapped_column(String(180), default="Talent Academy")
+    display_name: Mapped[str] = mapped_column(String(180), default="Dr. Soad Hassan")
     logo_file_id: Mapped[str | None] = mapped_column(ForeignKey("files.id", ondelete="SET NULL"), nullable=True)
-    primary_color: Mapped[str] = mapped_column(String(9), default="#1a5ad9")
-    accent_color: Mapped[str] = mapped_column(String(9), default="#d99f1f")
+    # Kept in step with the theme (services/settings_svc.update_appearance) so older readers of
+    # these two columns keep working (docs/dr-soad/SPEC.md §2).
+    primary_color: Mapped[str] = mapped_column(String(9), default="#3A1240")
+    accent_color: Mapped[str] = mapped_column(String(9), default="#E0577A")
+    # server_default too: migration 0001 seeds this row with a raw INSERT that predates the column.
+    theme_key: Mapped[str] = mapped_column(String(32), default=DEFAULT_THEME_KEY, server_default=DEFAULT_THEME_KEY)
+    custom_primary: Mapped[str | None] = mapped_column(String(9), nullable=True)
+    custom_accent: Mapped[str | None] = mapped_column(String(9), nullable=True)
     whatsapp_url: Mapped[str] = mapped_column(String(500), default="")
     point_values: Mapped[dict] = mapped_column(JSONB, default=lambda: dict(DEFAULT_POINT_VALUES))
     late_threshold_minutes: Mapped[int] = mapped_column(Integer, default=10)

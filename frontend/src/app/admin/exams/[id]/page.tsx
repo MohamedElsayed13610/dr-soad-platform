@@ -70,7 +70,7 @@ export default function ExamBuilderPage() {
   }
 
   return (
-    <div className="talent-admin-page max-w-5xl">
+    <div className="ds-admin-page max-w-5xl">
       <Link href="/admin/exams" className="flex items-center gap-1.5 text-body-sm text-text-muted hover:text-text">
         <ArrowRight size={16} className="rtl-flip" /> رجوع للامتحانات
       </Link>

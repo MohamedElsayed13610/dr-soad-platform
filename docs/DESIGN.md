@@ -1,4 +1,24 @@
-# Talent Academy LMS — Design System (Phase 0)
+# Dr. Soad Hassan Platform — Design System
+
+> **Dr. Soad changes (P0, take precedence over the inherited Talent sections below).**
+> Source of truth: `docs/dr-soad/SPEC.md` and `docs/dr-soad/design/*.dc.html`.
+>
+> - **Themes.** 8 presets chosen in Admin → المظهر (`/admin/settings/appearance`): `plum_rose` (default),
+>   `plum_lime`, `plum_sky`, `graphite_magenta`, `mauve_olive`, `lilac_milk`, `peach_plum`, `custom`. Values live in
+>   `frontend/src/lib/themes.ts` (with on-accent / on-bg / soft colours) and `backend/app/core/themes.py`. The active
+>   theme is applied as CSS variables `--theme-bg`, `--theme-bg-deep`, `--theme-on-bg`, `--theme-accent`,
+>   `--theme-on-accent`, `--theme-page`, `--theme-soft` (+ `--n-50`) by `BrandingEffect`, cached in localStorage
+>   `ds-brand-vars` and re-applied before paint. `--primary` = theme bg, `--accent` = theme accent.
+> - **Fixed analytics colours** (never themed): Mastered ≥ 80 `#2FB572`/`#E6F5EC`/`#17663C`; Needs work 50–79
+>   `#E9A23B`/`#FFF5E0`/`#8A5A00`; Needs improvement < 50 `#E5534B`/`#FDEDEB`/`#9B2C22`. Best/worst topic split at 60.
+>   `frontend/src/lib/thresholds.ts`, `backend/app/core/thresholds.py`.
+> - **Fonts.** Readex Pro (Arabic + Latin, 300–700) for all text; Space Grotesk (500/700) for big numbers
+>   (`.ds-num`, `--font-num`). IBM Plex / Inter below are no longer used.
+> - **Dark mode** surfaces from the Appearance design: page `#17121A`, card `#221B26`, line `#3A2E40`, text `#F4EDF5`.
+> - **Radius** 10 / 14 / 22 / 28 px. **Logo:** uploaded in Appearance; until then a rose hexagon mark
+>   (`components/brand-mark.tsx`, `app/icon.svg`). Photo: `public/dr-soad.png`.
+> - **Landing page** `/` follows `design/Main.dc.html` exactly (copy and layout).
+
 
 Status: **Draft for approval.** Section 13 of the spec asks for a completely new interface: the prototype's
 features, workflow and Arabic wording stay, its visual design does not.

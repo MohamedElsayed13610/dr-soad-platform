@@ -51,7 +51,7 @@ def test_create_student_generates_password_and_sequential_code(admin_client):
     assert body["generated_password"]
     assert len(body["generated_password"]) >= 8
     first_code = body["student"]["student_code"]
-    assert re.fullmatch(r"TA-\d{6}", first_code)
+    assert re.fullmatch(r"DS-\d{6}", first_code)
 
     second = admin_client.post("/api/v1/admin/students", json={"full_name": "طالب آخر"})
     assert second.status_code == 201

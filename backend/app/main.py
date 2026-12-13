@@ -61,4 +61,4 @@ app.include_router(v1_router, prefix=settings.api_prefix)
 
 @app.get("/")
 def root() -> dict:
-    return {"message": "Talent Academy LMS API", "docs": "/docs"}
+    return {"message": "Dr. Soad Hassan Platform API", "docs": "/docs"}

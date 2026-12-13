@@ -31,7 +31,7 @@ export default function AdminAnnouncementsPage() {
   const deleteAnnouncement = useDeleteAnnouncement();
 
   return (
-    <div className="talent-admin-page">
+    <div className="ds-admin-page">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-h1">الإعلانات</h1>

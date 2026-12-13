@@ -4,11 +4,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    app_name: str = "Talent Academy LMS API"
+    app_name: str = "Dr. Soad Hassan Platform API"
     api_prefix: str = "/api/v1"
     environment: str = "development"
 
-    database_url: str = "postgresql+psycopg://talent:talent@localhost:5432/talent"
+    database_url: str = "postgresql+psycopg://drsoad:drsoad@localhost:5432/drsoad"
 
     secret_key: str = "dev-only-change-this-secret-key-please-replace"
     access_token_expire_minutes: int = 15
@@ -25,8 +25,8 @@ class Settings(BaseSettings):
     r2_public_endpoint_url: str = ""
     r2_access_key_id: str = ""
     r2_secret_access_key: str = ""
-    r2_bucket_files: str = "talent-files"
-    r2_bucket_backups: str = "talent-backups"
+    r2_bucket_files: str = "drsoad-files"
+    r2_bucket_backups: str = "drsoad-backups"
     r2_region: str = "auto"
 
     # Backup destination (Scope E #4: "external storage separate from the VPS") -- deliberately a
@@ -64,8 +64,8 @@ class Settings(BaseSettings):
 
         if len(self.secret_key) < 32 or self.secret_key == "dev-only-change-this-secret-key-please-replace":
             problems.append("SECRET_KEY must be a real random value (32+ chars) — generate with: python -c \"import secrets; print(secrets.token_urlsafe(64))\"")
-        if "talent:talent@" in self.database_url:
-            problems.append("DATABASE_URL still uses the dev-default talent:talent credentials — set a real database user/password")
+        if "drsoad:drsoad@" in self.database_url:
+            problems.append("DATABASE_URL still uses the dev-default drsoad:drsoad credentials — set a real database user/password")
         if not self.frontend_url.startswith("https://"):
             problems.append("FRONTEND_URL must be an https:// URL in production (secure cookies and CORS depend on it)")
         if not self.r2_endpoint_url or not self.r2_access_key_id or not self.r2_secret_access_key:

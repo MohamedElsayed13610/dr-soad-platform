@@ -9,6 +9,7 @@ import {
   LogOut,
   Megaphone,
   Menu,
+  Palette,
   PanelLeftClose,
   PanelLeftOpen,
   Radio,
@@ -37,6 +38,7 @@ const nav: NavItem[] = [
   { href: "/admin/reports", label: "التقارير", icon: FileText },
   { href: "/admin/announcements", label: "الإعلانات", icon: Megaphone },
   { href: "/admin/settings", label: "الإعدادات", icon: Settings },
+  { href: "/admin/settings/appearance", label: "المظهر", icon: Palette },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -51,7 +53,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     // server-rendered first paint and the client's first render stay in sync.
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCollapsed(localStorage.getItem("talent-admin-sidebar") === "collapsed");
+      setCollapsed(localStorage.getItem("ds-admin-sidebar") === "collapsed");
     } catch {
       // Private window / blocked storage — falls back to expanded, which is fine.
     }
@@ -61,7 +63,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     setCollapsed((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem("talent-admin-sidebar", next ? "collapsed" : "open");
+        localStorage.setItem("ds-admin-sidebar", next ? "collapsed" : "open");
       } catch {
         // per-viewer convenience only — fine if it doesn't persist
       }
@@ -69,7 +71,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     });
   }
 
-  const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+  // The most specific matching item wins, so /admin/settings/appearance lights up "المظهر" only.
+  const activeHref = nav
+    .filter((item) => (item.href === "/admin" ? pathname === "/admin" : pathname === item.href || pathname.startsWith(`${item.href}/`)))
+    .reduce<string | null>((best, item) => (!best || item.href.length > best.length ? item.href : best), null);
+  const isActive = (href: string) => href === activeHref;
 
   const sidebarContent = (
     <>

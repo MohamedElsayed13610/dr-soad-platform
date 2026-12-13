@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * End-to-end tests against a running stack -- by default the isolated E2E stack from
- * docker-compose.e2e.yml (frontend on :3001, its own `talent_e2e` database), never the dev
+ * docker-compose.e2e.yml (frontend on :3001, its own `drsoad_e2e` database), never the dev
  * database. See e2e/README.md.
  */
 export default defineConfig({

@@ -27,15 +27,15 @@ def main() -> int:
         return 1
 
     with SessionLocal() as db:
-        if db.scalar(select(User).where(User.email == "admin@talent.dev")):
+        if db.scalar(select(User).where(User.email == "admin@drsoad.dev")):
             print("Dev seed already applied.")
             return 0
 
         academy_id = get_default_academy_id(db)
 
         admin = User(
-            academy_id=academy_id, role=UserRole.admin, full_name="Talent Admin",
-            email="admin@talent.dev", password_hash=hash_password("Admin123!Dev"),
+            academy_id=academy_id, role=UserRole.admin, full_name="Dr. Soad Hassan",
+            email="admin@drsoad.dev", password_hash=hash_password("Admin123!Dev"),
         )
         db.add(admin)
         db.flush()
@@ -45,7 +45,7 @@ def main() -> int:
                           subscription_status: SubscriptionStatus, expires_in_days: int | None) -> User:
             student = User(
                 academy_id=academy_id, role=UserRole.student, full_name=name,
-                student_code=code, email=f"{code.lower()}@talent.dev",
+                student_code=code, email=f"{code.lower()}@drsoad.dev",
                 password_hash=hash_password("Student123!"), must_change_password=True,
             )
             db.add(student)
@@ -57,9 +57,9 @@ def main() -> int:
             ))
             return student
 
-        s1 = make_student("TA-000001", "محمد أحمد", GradeLevel.g12, StudentType.academy, SubscriptionStatus.active, None)
-        make_student("TA-000002", "سارة محمود", GradeLevel.g11, StudentType.external, SubscriptionStatus.active, 30)
-        make_student("TA-000003", "أحمد علي", GradeLevel.g10, StudentType.external, SubscriptionStatus.expired, -5)
+        s1 = make_student("DS-000001", "محمد أحمد", GradeLevel.g12, StudentType.academy, SubscriptionStatus.active, None)
+        make_student("DS-000002", "سارة محمود", GradeLevel.g11, StudentType.external, SubscriptionStatus.active, 30)
+        make_student("DS-000003", "أحمد علي", GradeLevel.g10, StudentType.external, SubscriptionStatus.expired, -5)
 
         group = StudentGroup(academy_id=academy_id, name="SAT Saturday Group", name_search="sat saturday group")
         db.add(group)
@@ -80,7 +80,7 @@ def main() -> int:
         db.add(Enrollment(user_id=s1.id, course_id=course.id))
 
         db.commit()
-        print("Dev seed created: admin@talent.dev / Admin123!Dev, TA-000001 / Student123! (and 2 more students).")
+        print("Dev seed created: admin@drsoad.dev / Admin123!Dev, DS-000001 / Student123! (and 2 more students).")
         return 0
 
 

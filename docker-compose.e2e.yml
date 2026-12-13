@@ -4,9 +4,9 @@
 #   cd frontend && npm run test:e2e
 #
 # Same images, bind mounts and dev servers as `backend`/`frontend`, sharing the dev Postgres and
-# MinIO containers -- but with its own database (talent_e2e, created and seeded on startup) and
+# MinIO containers -- but with its own database (drsoad_e2e, created and seeded on startup) and
 # its own buckets, so an E2E run never reads or writes the dev database's tables or files.
-# Reset it with:  docker compose -f docker-compose.dev.yml exec postgres dropdb -U talent talent_e2e
+# Reset it with:  docker compose -f docker-compose.dev.yml exec postgres dropdb -U drsoad drsoad_e2e
 
 services:
   backend-e2e:
@@ -17,7 +17,7 @@ services:
       minio:
         condition: service_started
     environment:
-      DATABASE_URL: postgresql+psycopg://talent:talent@postgres:5432/talent_e2e
+      DATABASE_URL: postgresql+psycopg://drsoad:drsoad@postgres:5432/drsoad_e2e
       # The E2E suite signs an already-expired access token with this to exercise the refresh path.
       SECRET_KEY: e2e-only-secret-key-never-used-anywhere-else-0123456789
       FRONTEND_URL: http://localhost:3001
@@ -25,11 +25,11 @@ services:
       SEED_DEV_DATA: "true"
       R2_ENDPOINT_URL: http://minio:9000
       R2_PUBLIC_ENDPOINT_URL: http://localhost:9000
-      R2_ACCESS_KEY_ID: talent-dev
-      R2_SECRET_ACCESS_KEY: talent-dev-secret
+      R2_ACCESS_KEY_ID: drsoad-dev
+      R2_SECRET_ACCESS_KEY: drsoad-dev-secret
       R2_REGION: us-east-1
-      R2_BUCKET_FILES: talent-e2e-files
-      R2_BUCKET_BACKUPS: talent-e2e-backups
+      R2_BUCKET_FILES: drsoad-e2e-files
+      R2_BUCKET_BACKUPS: drsoad-e2e-backups
     ports:
       - "8001:8000"
     volumes:
@@ -39,9 +39,9 @@ services:
       - -c
       - |
         set -e
-        export PGPASSWORD=talent
-        psql -h postgres -U talent -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'talent_e2e'" | grep -q 1 \
-          || psql -h postgres -U talent -d postgres -c "CREATE DATABASE talent_e2e"
+        export PGPASSWORD=drsoad
+        psql -h postgres -U drsoad -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'drsoad_e2e'" | grep -q 1 \
+          || psql -h postgres -U drsoad -d postgres -c "CREATE DATABASE drsoad_e2e"
         python -c "
         from app.core.config import settings
         from app.services.storage_r2 import _client

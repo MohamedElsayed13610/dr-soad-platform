@@ -66,7 +66,7 @@ def test_commit_generates_codes_for_blank_rows_and_keeps_provided_ones(admin_cli
         {"student_code": "", "full_name": "طالب بدون كود"},
         {"student_code": "TA-050010", "full_name": "طالب بكود محدد"},
     ]
-    admin_user = db_session.query(User).filter_by(email="admin@talent.dev").first()
+    admin_user = db_session.query(User).filter_by(email="admin@drsoad.dev").first()
     result = excel_svc.commit_import(db_session, academy_id, raw_rows, admin_user, None)
     assert len(result.created) == 2
     by_name = {c.full_name: c.student_code for c in result.created}
@@ -74,7 +74,7 @@ def test_commit_generates_codes_for_blank_rows_and_keeps_provided_ones(admin_cli
     assert by_name["طالب بدون كود"] and by_name["طالب بدون كود"] != "TA-050010"
     import re
 
-    assert re.fullmatch(r"TA-\d{6}", by_name["طالب بدون كود"])
+    assert re.fullmatch(r"DS-\d{6}", by_name["طالب بدون كود"])
 
 
 def test_import_preview_and_commit_via_api_end_to_end(admin_client):
@@ -94,7 +94,7 @@ def test_import_preview_and_commit_via_api_end_to_end(admin_client):
     assert len(created) == 1
     import re
 
-    assert re.fullmatch(r"TA-\d{6}", created[0]["student_code"])
+    assert re.fullmatch(r"DS-\d{6}", created[0]["student_code"])
 
 
 def _xlsx_bytes(rows: list[list[str]]) -> bytes:

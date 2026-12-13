@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFoundError
+from app.core.themes import DEFAULT_DISPLAY_NAME, DEFAULT_THEME_KEY, THEME_PRESETS
 from app.db.session import get_db
 from app.models.academy import AcademySettings
 from app.schemas.auth import BrandingOut
@@ -18,13 +19,20 @@ router = APIRouter(prefix="/public", tags=["public"])
 def branding(db: Session = Depends(get_db)) -> BrandingOut:
     settings_row = db.scalar(select(AcademySettings))
     if not settings_row:
-        return BrandingOut(display_name="Talent Academy", logo_url=None, primary_color="#1a5ad9", accent_color="#d99f1f", whatsapp_url="")
+        preset = THEME_PRESETS[DEFAULT_THEME_KEY]
+        return BrandingOut(
+            display_name=DEFAULT_DISPLAY_NAME, logo_url=None, primary_color=preset.bg, accent_color=preset.accent,
+            theme_key=DEFAULT_THEME_KEY, custom_primary=None, custom_accent=None, whatsapp_url="",
+        )
     logo_url = f"/api/v1/public/logo/{settings_row.logo_file_id}" if settings_row.logo_file_id else None
     return BrandingOut(
         display_name=settings_row.display_name,
         logo_url=logo_url,
         primary_color=settings_row.primary_color,
         accent_color=settings_row.accent_color,
+        theme_key=settings_row.theme_key,
+        custom_primary=settings_row.custom_primary,
+        custom_accent=settings_row.custom_accent,
         whatsapp_url=settings_row.whatsapp_url,
     )
 

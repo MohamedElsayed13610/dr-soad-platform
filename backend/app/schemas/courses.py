@@ -27,7 +27,7 @@ class CourseIn(BaseModel):
     subtitle: str = Field(default="", max_length=255)
     description: str = Field(default="", max_length=5000)
     subject: str = Field(default="General", min_length=2, max_length=80)
-    level: str = Field(default="American Diploma", max_length=80)
+    level: str = Field(default="", max_length=80)
     accent: Accent = "blue"
     cover_file_id: str | None = None
     is_published: bool = False

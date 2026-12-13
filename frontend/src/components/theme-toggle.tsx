@@ -2,10 +2,11 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
+import { THEME_STORAGE_KEY } from "@/lib/theme-script";
 
 function getStored(): "light" | "dark" | null {
   try {
-    const value = localStorage.getItem("talent-theme");
+    const value = localStorage.getItem(THEME_STORAGE_KEY);
     return value === "light" || value === "dark" ? value : null;
   } catch {
     return null;
@@ -30,7 +31,7 @@ export function ThemeToggle() {
     setTheme(next);
     document.documentElement.setAttribute("data-theme", next);
     try {
-      localStorage.setItem("talent-theme", next);
+      localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       // Private window / blocked storage — the toggle still works for this page view.
     }

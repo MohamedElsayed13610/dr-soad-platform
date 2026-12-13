@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { STUDENT, createImageExam, expiredAccessToken, storedAnswers } from "./support";
 
 /**
- * One real attempt, driven through the UI as the seeded student TA-000001:
+ * One real attempt, driven through the UI as the seeded student DS-000001:
  *   a) autosave shows "تم الحفظ ✓" and the answers are in the database
  *   b) a page reload mid-exam resumes, later answers still save, and every answer is scored
  *   c) an expired access token is refreshed transparently -- no redirect to /login

@@ -1,23 +1,17 @@
-import { IBM_Plex_Sans_Arabic, Inter, IBM_Plex_Mono } from "next/font/google";
+import { Readex_Pro, Space_Grotesk } from "next/font/google";
 
-// Self-hosted via next/font, display: swap — no external font requests at runtime (DESIGN.md §3, §11).
-export const plexArabic = IBM_Plex_Sans_Arabic({
+// Self-hosted via next/font, display: swap — no external font requests at runtime.
+// Readex Pro: all UI text, Arabic + Latin. Space Grotesk: numbers, scores, codes (SPEC §1).
+export const readex = Readex_Pro({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-plex-arabic",
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-readex",
   display: "swap",
 });
 
-export const inter = Inter({
+export const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-export const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["500", "600"],
-  variable: "--font-plex-mono",
+  weight: ["500", "700"],
+  variable: "--font-space-grotesk",
   display: "swap",
 });

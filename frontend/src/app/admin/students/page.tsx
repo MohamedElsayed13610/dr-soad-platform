@@ -164,7 +164,7 @@ export default function AdminStudentsPage() {
   }
 
   return (
-    <div className="talent-admin-page">
+    <div className="ds-admin-page">
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
         <div>
           <span className="text-overline text-primary">STUDENTS</span>
@@ -201,14 +201,6 @@ export default function AdminStudentsPage() {
           <SelectContent>
             <SelectItem value={ALL}>كل الصفوف</SelectItem>
             {GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filters.type || ALL} onValueChange={(v) => setFilters((f) => ({ ...f, type: v === ALL ? undefined : v, page: 1 }))}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="النوع" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>كل الأنواع</SelectItem>
-            <SelectItem value="academy">طالب الأكاديمية</SelectItem>
-            <SelectItem value="external">طالب خارجي</SelectItem>
           </SelectContent>
         </Select>
         <Select value={filters.subscription || ALL} onValueChange={(v) => setFilters((f) => ({ ...f, subscription: v === ALL ? undefined : v, page: 1 }))}>
@@ -260,7 +252,6 @@ export default function AdminStudentsPage() {
                     <th className="p-3 text-start">الطالب</th>
                     <th className="p-3 text-start ltr">Student ID</th>
                     <th className="p-3 text-start">الصف</th>
-                    <th className="p-3 text-start">النوع</th>
                     <th className="p-3 text-start">الاشتراك</th>
                     <th className="p-3 text-start">المجموعات</th>
                     <th className="p-3 text-start">الحساب</th>
@@ -276,7 +267,6 @@ export default function AdminStudentsPage() {
                       </td>
                       <td className="p-3 ltr text-text-muted">{s.student_code || "—"}</td>
                       <td className="p-3">{s.grade_level ? <Badge tone="neutral">{s.grade_level}</Badge> : <span className="text-text-subtle">—</span>}</td>
-                      <td className="p-3"><StatusBadge value={s.student_type} /></td>
                       <td className="p-3"><StatusBadge value={s.effective_subscription} /></td>
                       <td className="p-3 text-text-muted">{s.groups_count}</td>
                       <td className="p-3"><StatusBadge value={s.is_active} /></td>

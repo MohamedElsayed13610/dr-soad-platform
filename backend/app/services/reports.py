@@ -12,6 +12,7 @@ from openpyxl import Workbook
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.themes import DEFAULT_DISPLAY_NAME
 from app.models.courses import Course, Lesson, LessonProgress, Section
 from app.models.exams import AttemptStatus, Exam, ExamAttempt
 from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership
@@ -125,7 +126,7 @@ def list_student_reports(
     return Page[StudentReportRow](items=items, total=total, page=page, page_size=page_size)
 
 
-def export_student_reports_xlsx(rows: list[StudentReportRow], *, academy_name: str = "Talent Academy") -> bytes:
+def export_student_reports_xlsx(rows: list[StudentReportRow], *, academy_name: str = DEFAULT_DISPLAY_NAME) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "Students Report"
@@ -220,7 +221,7 @@ def student_report_detail(db: Session, academy_id: int, student_id: int) -> Stud
     )
 
 
-def export_student_report_detail_xlsx(detail: StudentReportDetail, *, academy_name: str = "Talent Academy") -> bytes:
+def export_student_report_detail_xlsx(detail: StudentReportDetail, *, academy_name: str = DEFAULT_DISPLAY_NAME) -> bytes:
     wb = Workbook()
     student_title = f"{detail.student.full_name} ({detail.student.student_code or '-'})"
 

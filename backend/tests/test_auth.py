@@ -219,7 +219,7 @@ def test_access_cookie_lives_as_long_as_the_session_but_jwt_still_expires_quickl
     assert _max_age(_set_cookie(refreshed, "access_token")) is None
 
     # Admin sessions are shorter (12h), and the cookie follows the session, not the student default.
-    admin = client.post("/api/v1/auth/login", json={"identifier": "admin@talent.dev", "password": "Admin123!Dev", "remember": True})
+    admin = client.post("/api/v1/auth/login", json={"identifier": "admin@drsoad.dev", "password": "Admin123!Dev", "remember": True})
     admin_seconds = settings.admin_refresh_token_hours * 3600
     assert admin_seconds - 10 <= _max_age(_set_cookie(admin, "access_token")) <= admin_seconds
 

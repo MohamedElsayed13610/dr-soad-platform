@@ -22,6 +22,9 @@ export interface Branding {
   logo_url: string | null;
   primary_color: string;
   accent_color: string;
+  theme_key: string;
+  custom_primary: string | null;
+  custom_accent: string | null;
   whatsapp_url: string;
 }
 
@@ -1048,6 +1051,9 @@ export interface AcademySettingsOut {
   logo_url: string | null;
   primary_color: string;
   accent_color: string;
+  theme_key: string;
+  custom_primary: string | null;
+  custom_accent: string | null;
   whatsapp_url: string;
   point_values: Record<string, number>;
   late_threshold_minutes: number;
@@ -1060,15 +1066,20 @@ export interface AcademySettingsOut {
 
 export interface AcademySettingsUpdate {
   display_name?: string;
-  logo_file_id?: string;
-  primary_color?: string;
-  accent_color?: string;
   whatsapp_url?: string;
   point_values?: Record<string, number>;
   late_threshold_minutes?: number;
   violation_limit?: number;
   join_open_minutes_before?: number;
   exam_submit_grace_seconds?: number;
+}
+
+/** PUT /admin/settings/appearance (primary admin only). logo_file_id: omit = keep, null = remove. */
+export interface AppearanceUpdate {
+  theme_key: string;
+  custom_primary?: string | null;
+  custom_accent?: string | null;
+  logo_file_id?: string | null;
 }
 
 export interface AdminAccountOut {

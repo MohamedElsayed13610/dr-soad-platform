@@ -42,7 +42,7 @@ class Course(Base, TimestampMixin):
     subtitle: Mapped[str] = mapped_column(String(255), default="")
     description: Mapped[str] = mapped_column(Text, default="")
     subject: Mapped[str] = mapped_column(String(80), default="General")
-    level: Mapped[str] = mapped_column(String(80), default="American Diploma")
+    level: Mapped[str] = mapped_column(String(80), default="")
     accent: Mapped[CourseAccent] = mapped_column(SQLEnum(CourseAccent, name="course_accent"), default=CourseAccent.blue)
     cover_file_id: Mapped[str | None] = mapped_column(ForeignKey("files.id", ondelete="SET NULL"), nullable=True)
     is_published: Mapped[bool] = mapped_column(Boolean, default=False)

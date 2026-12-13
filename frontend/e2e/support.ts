@@ -6,12 +6,12 @@ import { Client } from "pg";
 export const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3001";
 // Read-only verification queries. Refuses anything but a dedicated *_e2e database, so a
 // misconfigured run can never point these at the dev database.
-const DATABASE_URL = process.env.E2E_DATABASE_URL ?? "postgresql://talent:talent@localhost:5432/talent_e2e";
+const DATABASE_URL = process.env.E2E_DATABASE_URL ?? "postgresql://drsoad:drsoad@localhost:5432/drsoad_e2e";
 // Must match SECRET_KEY of the backend under test (docker-compose.e2e.yml).
 const JWT_SECRET = process.env.E2E_JWT_SECRET ?? "e2e-only-secret-key-never-used-anywhere-else-0123456789";
 
-export const ADMIN = { identifier: "admin@talent.dev", password: "Admin123!Dev" };
-export const STUDENT = { identifier: "TA-000001", password: "Student123!" }; // seeded by app.cli.seed_dev
+export const ADMIN = { identifier: "admin@drsoad.dev", password: "Admin123!Dev" };
+export const STUDENT = { identifier: "DS-000001", password: "Student123!" }; // seeded by app.cli.seed_dev
 
 // ---------------------------------------------------------------------------------- images ----
 

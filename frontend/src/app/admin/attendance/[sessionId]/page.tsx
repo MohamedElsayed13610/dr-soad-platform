@@ -73,7 +73,7 @@ export default function AttendanceSheetPage() {
   }
 
   return (
-    <div className="talent-admin-page">
+    <div className="ds-admin-page">
       <Link href="/admin/attendance" className="flex items-center gap-1.5 text-body-sm text-text-muted hover:text-text">
         <ArrowRight size={16} className="rtl-flip" /> رجوع لاختيار الحصة
       </Link>

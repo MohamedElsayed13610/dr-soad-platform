@@ -13,6 +13,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
+from app.core.themes import DEFAULT_DISPLAY_NAME
+
 PRIMARY_FILL = PatternFill("solid", fgColor="1A5AD9")
 TOTALS_FILL = PatternFill("solid", fgColor="EEF2FA")
 HEADER_FONT = Font(bold=True, color="FFFFFF", size=11)
@@ -29,7 +31,7 @@ def write_report_sheet(
     report_title: str,
     headers: list[str],
     rows: list[list[Any]],
-    academy_name: str = "Talent Academy",
+    academy_name: str = DEFAULT_DISPLAY_NAME,
     date_range_text: str = "",
     generated_at: datetime | None = None,
     column_widths: list[int] | None = None,

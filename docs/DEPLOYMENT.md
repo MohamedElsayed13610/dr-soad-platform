@@ -12,8 +12,8 @@ Every command below is run from the repository root on the VPS, unless noted oth
 # Docker + Compose plugin, if not already present (Debian/Ubuntu):
 curl -fsSL https://get.docker.com | sh
 
-git clone <your-repo-url> talent-academy-lms
-cd talent-academy-lms
+git clone <your-repo-url> dr-soad
+cd dr-soad
 ```
 
 ## 2. Environment configuration
@@ -181,7 +181,7 @@ the `BACKUP_R2_*` bucket, or the `job_runs` table (`job_name = 'backup'`).
 `backend/app/main.py`'s startup (`ENVIRONMENT=production`) refuses to serve traffic if:
 
 - `SECRET_KEY` is missing, short, or still the dev placeholder
-- `DATABASE_URL` still uses the dev-default `talent:talent` credentials
+- `DATABASE_URL` still uses the dev-default `drsoad:drsoad` credentials
 - `FRONTEND_URL` isn't `https://`
 - `R2_*` (live files) or `BACKUP_R2_*` (backup destination) credentials are missing, or the two
   destinations are the same endpoint

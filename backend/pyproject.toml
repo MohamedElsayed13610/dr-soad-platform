@@ -1,7 +1,7 @@
 [project]
-name = "talent-academy-lms-backend"
+name = "dr-soad-platform-backend"
 version = "0.1.0"
-description = "Talent Academy LMS API"
+description = "Dr. Soad Hassan platform API"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115,<1",

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { KeyRound, Plus, ScrollText, Settings2, ShieldCheck, Trash2, UserCog } from "lucide-react";
 import { toast } from "sonner";
@@ -15,7 +16,6 @@ import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useUploadFile } from "@/hooks/use-courses";
 import {
   useAcademySettings, useAdminAccounts, useAuditLog, useCreateAdminAccount,
   useDeleteAdminAccount, useResetAdminPassword, useUpdateAcademySettings, useUpdateAdminAccount,
@@ -33,15 +33,15 @@ const POINT_LABELS: Record<string, string> = {
 
 export default function AdminSettingsPage() {
   return (
-    <div className="talent-admin-page">
+    <div className="ds-admin-page">
       <header className="border-b border-border pb-6">
         <h1 className="text-h1">الإعدادات</h1>
-        <p className="mt-1 text-body-sm text-text-muted">إعدادات الأكاديمية، حسابات الإدارة، وسجل النشاط.</p>
+        <p className="mt-1 text-body-sm text-text-muted">إعدادات المنصة، حسابات الإدارة، وسجل النشاط.</p>
       </header>
 
       <Tabs defaultValue="branding" className="mt-6">
         <TabsList className="flex-wrap">
-          <TabsTrigger value="branding"><Settings2 size={15} className="me-1.5 inline" /> العلامة التجارية</TabsTrigger>
+          <TabsTrigger value="branding"><Settings2 size={15} className="me-1.5 inline" /> بيانات المنصة</TabsTrigger>
           <TabsTrigger value="rules"><ShieldCheck size={15} className="me-1.5 inline" /> النقاط والحدود</TabsTrigger>
           <TabsTrigger value="admins"><UserCog size={15} className="me-1.5 inline" /> حسابات الإدارة</TabsTrigger>
           <TabsTrigger value="audit"><ScrollText size={15} className="me-1.5 inline" /> سجل النشاط</TabsTrigger>
@@ -62,8 +62,9 @@ export default function AdminSettingsPage() {
 
 function BrandingSection() {
   const { data, isLoading, error, refetch } = useAcademySettings();
+  const { data: me } = useMe();
+  const canEdit = Boolean(me?.is_primary_admin);
   const update = useUpdateAcademySettings();
-  const upload = useUploadFile();
   // Only tracks explicit edits, not a copy of `data` — avoids the set-state-in-effect antipattern
   // (same derived-value approach as the student dashboard's course selector).
   const [edits, setEdits] = useState<{ display_name?: string; whatsapp_url?: string }>({});
@@ -83,55 +84,35 @@ function BrandingSection() {
     }
   }
 
-  async function onLogoChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const uploaded = await upload.mutateAsync({ file, purpose: "logo" });
-      await update.mutateAsync({ logo_file_id: uploaded.id });
-      toast.success("تم تحديث الشعار");
-    } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "تعذر رفع الشعار");
-    } finally {
-      e.target.value = "";
-    }
-  }
-
   return (
-    <Card className="max-w-xl">
-      <CardHeader><CardTitle>العلامة التجارية</CardTitle></CardHeader>
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-4">
-          <div className="flex size-16 items-center justify-center overflow-hidden rounded-lg border border-border bg-surface-2">
-            {data.logo_url ? (
-              // logo_url 302-redirects to a fresh short-lived presigned R2/MinIO URL per request;
-              // next/image's remote-pattern allowlist can't cover a host+query that changes on
-              // every load, so a plain <img> is the only option here.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={data.logo_url} alt="الشعار" className="size-full object-contain" />
-            ) : (
-              <Settings2 size={22} className="text-text-subtle" />
-            )}
+    <div className="flex flex-col gap-6">
+      <Card className="max-w-xl">
+        <CardHeader><CardTitle>بيانات المنصة</CardTitle></CardHeader>
+        <div className="flex flex-col gap-4">
+          <div>
+            <Label htmlFor="display_name">اسم المنصة</Label>
+            <Input id="display_name" dir="ltr" className="mt-1.5" disabled={!canEdit} value={form.display_name} onChange={(e) => setEdits((s) => ({ ...s, display_name: e.target.value }))} />
           </div>
           <div>
-            <Label htmlFor="logo-upload" className="cursor-pointer text-body-sm text-primary hover:underline">رفع شعار جديد</Label>
-            <input id="logo-upload" type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onLogoChange} />
-            <p className="text-caption text-text-subtle">PNG أو JPEG أو WEBP، أقل من 2 ميجابايت</p>
+            <Label htmlFor="whatsapp_url">رابط واتساب</Label>
+            <Input id="whatsapp_url" dir="ltr" className="mt-1.5" disabled={!canEdit} placeholder="https://wa.me/2010..." value={form.whatsapp_url} onChange={(e) => setEdits((s) => ({ ...s, whatsapp_url: e.target.value }))} />
           </div>
+          {data.updated_at ? <p className="text-caption text-text-subtle">آخر تحديث: {formatCairo(data.updated_at)}{data.updated_by_name ? ` — ${data.updated_by_name}` : ""}</p> : null}
+          {canEdit ? (
+            <Button className="self-start" onClick={save} loading={update.isPending}>حفظ</Button>
+          ) : (
+            <p className="text-caption text-text-subtle">التعديل للأدمن الرئيسي بس.</p>
+          )}
         </div>
-
-        <div>
-          <Label htmlFor="display_name">اسم الأكاديمية</Label>
-          <Input id="display_name" className="mt-1.5" value={form.display_name} onChange={(e) => setEdits((s) => ({ ...s, display_name: e.target.value }))} />
-        </div>
-        <div>
-          <Label htmlFor="whatsapp_url">رابط واتساب</Label>
-          <Input id="whatsapp_url" className="mt-1.5" placeholder="https://wa.me/2010..." value={form.whatsapp_url} onChange={(e) => setEdits((s) => ({ ...s, whatsapp_url: e.target.value }))} />
-        </div>
-        {data.updated_at ? <p className="text-caption text-text-subtle">آخر تحديث: {formatCairo(data.updated_at)}{data.updated_by_name ? ` — ${data.updated_by_name}` : ""}</p> : null}
-        <Button className="self-start" onClick={save} loading={update.isPending}>حفظ</Button>
-      </div>
-    </Card>
+      </Card>
+      <Card className="max-w-xl">
+        <CardHeader><CardTitle>المظهر</CardTitle></CardHeader>
+        <p className="text-body-sm text-text-muted">الثيم والألوان واللوجو بقوا في صفحة المظهر.</p>
+        <Button asChild variant="secondary" className="mt-4 self-start">
+          <Link href="/admin/settings/appearance">افتحي صفحة المظهر</Link>
+        </Button>
+      </Card>
+    </div>
   );
 }
 
@@ -141,6 +122,8 @@ type RulesEdits = Partial<Pick<AcademySettingsOut, "point_values" | "late_thresh
 
 function RulesSection() {
   const { data, isLoading, error, refetch } = useAcademySettings();
+  const { data: me } = useMe();
+  const canEdit = Boolean(me?.is_primary_admin);
   const update = useUpdateAcademySettings();
   const [edits, setEdits] = useState<RulesEdits>({});
   const form: AcademySettingsOut | null = data ? { ...data, ...edits, point_values: { ...data.point_values, ...edits.point_values } } : null;
@@ -202,7 +185,11 @@ function RulesSection() {
         </div>
       </Card>
 
-      <Button className="self-start" onClick={save} loading={update.isPending}>حفظ التغييرات</Button>
+      {canEdit ? (
+        <Button className="self-start" onClick={save} loading={update.isPending}>حفظ التغييرات</Button>
+      ) : (
+        <p className="text-caption text-text-subtle">التعديل للأدمن الرئيسي بس.</p>
+      )}
     </div>
   );
 }

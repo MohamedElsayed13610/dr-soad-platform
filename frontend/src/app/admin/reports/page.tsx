@@ -39,7 +39,7 @@ export default function AdminReportsPage() {
   }
 
   return (
-    <div className="talent-admin-page">
+    <div className="ds-admin-page">
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-h1">تقارير الطلاب</h1>

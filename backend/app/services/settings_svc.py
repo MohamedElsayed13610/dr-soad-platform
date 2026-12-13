@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationAppError
 from app.core.security import hash_password
+from app.core.themes import CUSTOM_THEME_KEY, DEFAULT_DISPLAY_NAME, resolve_theme_colors
 from app.core.time import utcnow
 from app.models.academy import DEFAULT_POINT_VALUES, AcademySettings
 from app.models.audit import AuditLog
@@ -25,6 +26,7 @@ from app.schemas.settings import (
     AdminAccountCreate,
     AdminAccountOut,
     AdminAccountUpdate,
+    AppearanceUpdate,
     AuditLogRow,
 )
 
@@ -40,7 +42,7 @@ def _settings_row(db: Session, academy_id: int) -> AcademySettings:
 
 def get_academy_display_name(db: Session, academy_id: int) -> str:
     row = db.get(AcademySettings, academy_id)
-    return row.display_name if row else "Talent Academy"
+    return row.display_name if row else DEFAULT_DISPLAY_NAME
 
 
 def get_settings(db: Session, academy_id: int) -> AcademySettingsOut:
@@ -50,6 +52,7 @@ def get_settings(db: Session, academy_id: int) -> AcademySettingsOut:
     values = {**DEFAULT_POINT_VALUES, **(row.point_values or {})}
     return AcademySettingsOut(
         display_name=row.display_name, logo_url=logo_url, primary_color=row.primary_color, accent_color=row.accent_color,
+        theme_key=row.theme_key, custom_primary=row.custom_primary, custom_accent=row.custom_accent,
         whatsapp_url=row.whatsapp_url, point_values=values, late_threshold_minutes=row.late_threshold_minutes,
         violation_limit=row.violation_limit, join_open_minutes_before=row.join_open_minutes_before,
         exam_submit_grace_seconds=row.exam_submit_grace_seconds, updated_at=row.updated_at, updated_by_name=updated_by_name,
@@ -60,17 +63,8 @@ def update_settings(db: Session, academy_id: int, payload: AcademySettingsUpdate
     row = _settings_row(db, academy_id)
     data = payload.model_dump(exclude_unset=True)
 
-    if data.get("logo_file_id"):
-        file_row = files_svc.get_file_or_404(db, academy_id, data["logo_file_id"])
-        if file_row.purpose.value != "logo":
-            raise ValidationAppError(code="FILE_WRONG_PURPOSE", message="الملف المختار ليس شعار")
-        row.logo_file_id = file_row.id
     if "display_name" in data and data["display_name"] is not None:
         row.display_name = data["display_name"].strip()
-    if "primary_color" in data and data["primary_color"] is not None:
-        row.primary_color = data["primary_color"]
-    if "accent_color" in data and data["accent_color"] is not None:
-        row.accent_color = data["accent_color"]
     if "whatsapp_url" in data and data["whatsapp_url"] is not None:
         row.whatsapp_url = data["whatsapp_url"].strip()
     if "point_values" in data and data["point_values"] is not None:
@@ -88,6 +82,38 @@ def update_settings(db: Session, academy_id: int, payload: AcademySettingsUpdate
     row.updated_at = utcnow()
     row.updated_by = actor.id
     record_audit(db, academy_id=academy_id, actor=actor, action="settings.update", entity_type="academy_settings", entity_id=str(academy_id), summary=data, request=request)
+    db.commit()
+    db.refresh(row)
+    return get_settings(db, academy_id)
+
+
+def update_appearance(db: Session, academy_id: int, payload: AppearanceUpdate, actor: User, request: Request | None) -> AcademySettingsOut:
+    """Theme + logo (SPEC §2). The caller (route) has already checked the actor is the primary
+    admin. primary_color/accent_color follow the theme so their older readers keep working."""
+    row = _settings_row(db, academy_id)
+    if "logo_file_id" in payload.model_fields_set:
+        if payload.logo_file_id is None:
+            row.logo_file_id = None
+        else:
+            file_row = files_svc.get_file_or_404(db, academy_id, payload.logo_file_id)
+            if file_row.purpose.value != "logo":
+                raise ValidationAppError(code="FILE_WRONG_PURPOSE", message="الملف المختار مش لوجو")
+            row.logo_file_id = file_row.id
+
+    row.theme_key = payload.theme_key
+    if payload.theme_key == CUSTOM_THEME_KEY:
+        row.custom_primary = payload.custom_primary
+        row.custom_accent = payload.custom_accent
+    # Custom colours picked earlier are kept when switching to a preset, so switching back to
+    # "custom" brings them back.
+    row.primary_color, row.accent_color = resolve_theme_colors(row.theme_key, row.custom_primary, row.custom_accent)
+
+    row.updated_at = utcnow()
+    row.updated_by = actor.id
+    record_audit(
+        db, academy_id=academy_id, actor=actor, action="settings.appearance", entity_type="academy_settings",
+        entity_id=str(academy_id), summary=payload.model_dump(exclude_unset=True), request=request,
+    )
     db.commit()
     db.refresh(row)
     return get_settings(db, academy_id)

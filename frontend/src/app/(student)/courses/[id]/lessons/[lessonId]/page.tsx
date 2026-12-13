@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useBranding } from "@/hooks/use-branding";
 import { useMyLessonDetail, useUpdateLessonProgress } from "@/hooks/use-my-courses";
 import { ApiError } from "@/lib/api";
 
@@ -33,6 +34,7 @@ export default function LessonPlayerPage() {
 
   const { data: lesson, isLoading, error, refetch } = useMyLessonDetail(lessonId);
   const updateProgress = useUpdateLessonProgress(lessonId, courseId);
+  const { data: branding } = useBranding();
 
   if (isLoading) return <Skeleton className="h-96 w-full" />;
   // The backend only ever checks access via the lesson's own real course (never trusts the URL's
@@ -69,7 +71,7 @@ export default function LessonPlayerPage() {
           <div className="overflow-hidden rounded-lg border border-border bg-[var(--brand-900)]">
             <div className="flex items-center justify-between px-4 py-2 text-caption text-[var(--brand-200)]">
               <span className="flex items-center gap-1.5"><ShieldCheck size={14} /> وصول محمي للدرس</span>
-              <span>Talent Academy</span>
+              <span dir="ltr">{branding?.display_name ?? "Dr. Soad Hassan"}</span>
             </div>
             {recording?.embed_url ? (
               <div className="aspect-video">

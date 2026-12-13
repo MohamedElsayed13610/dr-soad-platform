@@ -89,7 +89,7 @@ def _is_eligible(db: Session, user: User, exam: Exam) -> bool:
 def _settings(db: Session, academy_id: int) -> AcademySettings:
     row = db.get(AcademySettings, academy_id)
     if not row:
-        raise NotFoundError(code="SETTINGS_NOT_FOUND", message="إعدادات الأكاديمية غير موجودة")
+        raise NotFoundError(code="SETTINGS_NOT_FOUND", message="إعدادات المنصة مش موجودة")
     return row
 
 

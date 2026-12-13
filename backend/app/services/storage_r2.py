@@ -79,7 +79,7 @@ def _client(endpoint_url: str | None = None, access_key_id: str | None = None, s
                 aws_secret_access_key=key[2],
                 region_name=key[3],
                 # Path-style URLs work with both Cloudflare R2 and local MinIO and avoid generating a
-                # browser-unresolvable host such as talent-files.localhost in development.
+                # browser-unresolvable host such as drsoad-files.localhost in development.
                 config=BotoConfig(signature_version="s3v4", s3={"addressing_style": "path"}),
             )
             _clients[key] = client

@@ -29,7 +29,7 @@ export default function AttendancePickerPage() {
   const { data: sessions, isLoading, error, refetch } = useLiveSessions({ status });
 
   return (
-    <div className="talent-admin-page">
+    <div className="ds-admin-page">
       <header className="border-b border-border pb-6">
         <span className="text-overline text-primary">ATTENDANCE</span>
         <h1 className="mt-1 text-h1">الحضور</h1>

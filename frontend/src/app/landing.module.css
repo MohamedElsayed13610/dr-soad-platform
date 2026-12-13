@@ -1,0 +1,78 @@
+/* Landing page motion and hover states (docs/dr-soad/design/Main.dc.html). Colours come from the
+   theme variables so the landing follows Appearance settings; the page itself is always light. */
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(18px, -14px); }
+}
+
+.page {
+  background: var(--theme-page);
+  color: #2a0c30;
+  overflow: hidden;
+  color-scheme: light;
+}
+.page a {
+  text-decoration: none;
+}
+
+.rise { animation: rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.d1 { animation-delay: 0.12s; }
+.d2 { animation-delay: 0.24s; }
+.d3 { animation-delay: 0.36s; }
+.float { animation: float 5s ease-in-out infinite; }
+.float2 { animation: float 6.5s ease-in-out 0.8s infinite; }
+.drift { animation: drift 14s ease-in-out infinite; }
+.ring { animation: spin 40s linear infinite; }
+
+.lift { transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.4s; }
+.lift:hover { transform: translateY(-8px) rotate(-0.6deg); box-shadow: 0 30px 60px -24px rgb(58 18 64 / 0.45); }
+
+.btn { transition: transform 0.25s, background 0.25s, box-shadow 0.25s; }
+.btn:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 14px 30px -12px rgb(224 87 122 / 0.7); }
+
+.ghost { transition: background 0.25s, color 0.25s; }
+.ghost:hover { background: #fceff3; color: var(--theme-bg) !important; }
+
+.nav a { position: relative; padding: 6px 2px; }
+.nav a:hover { color: #f3b6c6 !important; }
+
+.step { transition: background 0.35s, transform 0.35s; }
+.step:hover { background: #fceff3 !important; transform: translateY(-4px); }
+
+.h1 { font-size: clamp(38px, 7vw, 60px); }
+.h2 { font-size: clamp(30px, 5vw, 42px); }
+
+/* Hero photo block: 440px photo on a 470px disc at 1440px; scales down on phones. */
+.heroArt {
+  position: relative;
+  flex: 1 1 440px;
+  min-width: 0;
+  height: clamp(380px, 52vw, 600px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.heroDisc { width: min(470px, 86vw); height: min(470px, 86vw); }
+.heroRing { width: min(540px, 98vw); height: min(540px, 98vw); }
+.heroPhoto { width: min(440px, 80vw); height: auto; }
+
+@media (max-width: 640px) {
+  .chipTop { right: 0 !important; top: 40px !important; }
+  .chipLeft { left: 0 !important; top: 180px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise, .float, .float2, .drift, .ring { animation: none; }
+}

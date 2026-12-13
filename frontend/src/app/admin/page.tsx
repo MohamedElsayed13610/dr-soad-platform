@@ -29,7 +29,7 @@ export default function AdminOverviewPage() {
   return (
     <div>
       {meLoading ? <Skeleton className="h-9 w-72" /> : <h1 className="text-h1">مرحبًا {me?.full_name} — نظرة عامة</h1>}
-      <p className="mt-2 text-body-sm text-text-muted">ملخص حي لحالة الأكاديمية الآن.</p>
+      <p className="mt-2 text-body-sm text-text-muted">ملخص حي لحالة المنصة دلوقتي.</p>
 
       {error ? <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل الإحصائيات"} onRetry={() => refetch()} /> : null}
 

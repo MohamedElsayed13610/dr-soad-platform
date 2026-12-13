@@ -46,6 +46,8 @@ export function proxy(request: NextRequest) {
   return NextResponse.next();
 }
 
+// Static files in public/ (the landing photo, icons) are never routed: a logged-out visitor on
+// the landing page must be able to load /dr-soad.png without being redirected to /login.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|talent-logo.png).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.(?:png|jpe?g|svg|webp|ico)$).*)"],
 };

@@ -1,18 +1,18 @@
-﻿name: talent-academy-lms-dev
+﻿name: dr-soad-dev
 
 services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: talent
-      POSTGRES_PASSWORD: talent
-      POSTGRES_DB: talent
+      POSTGRES_USER: drsoad
+      POSTGRES_PASSWORD: drsoad
+      POSTGRES_DB: drsoad
     ports:
       - "5432:5432"
     volumes:
-      - talent_pg_data:/var/lib/postgresql/data
+      - drsoad_pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U talent"]
+      test: ["CMD-SHELL", "pg_isready -U drsoad"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -22,14 +22,14 @@ services:
     image: bitnamilegacy/minio:2025.7.23-debian-12-r5
 
     environment:
-      MINIO_ROOT_USER: talent-dev
-      MINIO_ROOT_PASSWORD: talent-dev-secret
-      MINIO_DEFAULT_BUCKETS: talent-files,talent-backups
+      MINIO_ROOT_USER: drsoad-dev
+      MINIO_ROOT_PASSWORD: drsoad-dev-secret
+      MINIO_DEFAULT_BUCKETS: drsoad-files,drsoad-backups
     ports:
       - "9000:9000"
       - "9001:9001"
     volumes:
-      - talent_minio_data:/bitnami/minio/data
+      - drsoad_minio_data:/bitnami/minio/data
 
   backend:
     build: ./backend
@@ -37,15 +37,15 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql+psycopg://talent:talent@postgres:5432/talent
+      DATABASE_URL: postgresql+psycopg://drsoad:drsoad@postgres:5432/drsoad
       SECRET_KEY: dev-only-change-this-secret-key-please-replace
       FRONTEND_URL: http://localhost:3000
       ENVIRONMENT: development
       SEED_DEV_DATA: "true"
       R2_ENDPOINT_URL: http://minio:9000
       R2_PUBLIC_ENDPOINT_URL: http://localhost:9000
-      R2_ACCESS_KEY_ID: talent-dev
-      R2_SECRET_ACCESS_KEY: talent-dev-secret
+      R2_ACCESS_KEY_ID: drsoad-dev
+      R2_SECRET_ACCESS_KEY: drsoad-dev-secret
       # MinIO defaults to us-east-1. Cloudflare R2 uses "auto" in production instead.
       R2_REGION: us-east-1
     ports:
@@ -70,6 +70,6 @@ services:
     command: sh -c "npm ci && npm run dev"
 
 volumes:
-  talent_pg_data:
-  talent_minio_data:
+  drsoad_pg_data:
+  drsoad_minio_data:
 

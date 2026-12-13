@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Eye, EyeOff, IdCard, LockKeyhole } from "lucide-react";
 import { FormEvent, useState } from "react";
@@ -51,7 +52,7 @@ export default function LoginPage() {
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   required
-                  placeholder="TA-000123"
+                  placeholder="DS-000123"
                   autoCapitalize="characters"
                 />
               </div>
@@ -86,7 +87,7 @@ export default function LoginPage() {
                 <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4 rounded border-border" />
                 تذكرني
               </label>
-              <span className="text-text-subtle">لو نسيت الباسورد تواصل مع الأكاديمية.</span>
+              <span className="text-text-subtle">لو نسيت الباسورد كلّمنا على واتساب.</span>
             </div>
 
             {errorMessage ? (
@@ -102,22 +103,19 @@ export default function LoginPage() {
         </div>
       </section>
 
-      <aside className="relative hidden overflow-hidden bg-[var(--brand-900)] lg:flex lg:flex-col lg:justify-end lg:p-16">
+      <aside className="relative hidden overflow-hidden bg-[var(--theme-bg-deep)] lg:flex lg:flex-col lg:justify-end lg:p-16">
         <div
-          className="pointer-events-none absolute inset-0 opacity-40"
-          style={{ background: "radial-gradient(circle at 30% 20%, var(--brand-600), transparent 60%)" }}
+          className="pointer-events-none absolute -start-24 -top-32 size-[520px] rounded-full opacity-30 blur-[90px]"
+          style={{ background: "var(--theme-accent)" }}
         />
-        <blockquote className="relative z-10 text-display text-white">
-          كل خطوة صغيرة
-          <br />
-          بتقرّبك من الكلية
-          <br />
-          اللي بتحلم بيها.
-        </blockquote>
-        <p className="relative z-10 mt-4 text-body-lg text-[var(--brand-200)]">Talent Academy</p>
-        <div className="relative z-10 mt-10 flex items-center gap-3 rounded-lg bg-white/10 px-5 py-4 text-white backdrop-blur">
-          <strong className="text-overline ltr">EST · SAT · ACT</strong>
-          <span className="text-body-sm text-[var(--brand-200)]">Learn · Practice · Progress</span>
+        <div className="relative z-10 mx-auto flex h-[420px] w-[360px] items-end justify-center">
+          <div className="absolute bottom-0 size-[340px] rounded-full opacity-90" style={{ background: "var(--theme-accent)" }} />
+          <Image src="/dr-soad.png" alt="د. سعاد حسن" width={430} height={560} priority className="relative h-auto w-[320px]" />
+        </div>
+        <blockquote className="relative z-10 mt-8 text-h1 text-[var(--theme-on-bg)]">«نحو جيل يفهم… لا يحفظ فقط»</blockquote>
+        <div className="relative z-10 mt-6 flex items-center gap-3 rounded-lg bg-white/10 px-5 py-4 text-[var(--theme-on-bg)] backdrop-blur" dir="ltr">
+          <strong className="text-body-lg font-semibold">Dr. Soad Hassan</strong>
+          <span className="text-overline text-[var(--brand-200)]">EST · SAT Math</span>
         </div>
       </aside>
     </main>

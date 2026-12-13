@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core.search import normalize_search_text
 from app.core.security import generate_password, hash_password
+from app.core.themes import DEFAULT_DISPLAY_NAME
 from app.models.identity import GradeLevel, StudentProfile, StudentType, SubscriptionStatus, User, UserRole
 from app.services.audit import record_audit
 from app.services.excel_style import write_report_sheet
@@ -193,7 +194,7 @@ def commit_import(db: Session, academy_id: int, rows: list[dict], actor: User, r
     return ImportCommitOut(created=created, failed=failed)
 
 
-def build_credentials_workbook(rows: list[CredentialsRow], *, academy_name: str = "Talent Academy") -> bytes:
+def build_credentials_workbook(rows: list[CredentialsRow], *, academy_name: str = DEFAULT_DISPLAY_NAME) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "Credentials"
@@ -207,7 +208,7 @@ def build_credentials_workbook(rows: list[CredentialsRow], *, academy_name: str 
     return buf.getvalue()
 
 
-def build_students_export(rows: list[StudentRow], *, academy_name: str = "Talent Academy") -> bytes:
+def build_students_export(rows: list[StudentRow], *, academy_name: str = DEFAULT_DISPLAY_NAME) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "Students"

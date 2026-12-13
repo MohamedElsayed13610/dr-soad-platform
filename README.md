@@ -1,94 +1,57 @@
-# Talent Academy LMS
+# Dr. Soad Hassan Platform
 
-A full learning-management platform for **Talent Academy** supporting high-school students preparing for EST, SAT, ACT and related courses.
+A single-teacher learning platform for **Dr. Soad Hassan**, who teaches **EST and SAT Math** fully online:
+live sessions, recorded lessons, quizzes and mock exams with per-lesson analytics, points per group, and a
+parent view. All UI text is Egyptian Arabic (RTL); math and lesson names stay LTR.
 
-## Overview
+This codebase started as a copy of the Talent Academy LMS. The product spec is
+[`docs/dr-soad/SPEC.md`](docs/dr-soad/SPEC.md), and it wins over everything else. Screen designs are in
+`docs/dr-soad/design/*.dc.html`.
 
-The platform includes student, admin and academic-management workflows in one system, with course delivery, attendance, exams, reports, points, announcements and subscription management.
+## Where things are
 
-## Core Features
+| | |
+|---|---|
+| Spec, designs, reference screenshots | `docs/dr-soad/` |
+| Build progress (what's done / next / blockers) | `docs/dr-soad/PROGRESS.md` |
+| Decisions taken without the owner (what, why, how to undo) | `docs/dr-soad/DECISIONS.md` |
+| Open questions for the owner | `docs/dr-soad/QUESTIONS.md` |
+| Architecture (inherited, with Dr. Soad changes at the top) | `docs/ARCHITECTURE.md` |
+| Design system (inherited, with Dr. Soad changes at the top) | `docs/DESIGN.md` |
+| Deployment notes | `docs/DEPLOYMENT.md` |
 
-### Students
+## Stack
 
-- Student ID based access
-- Academy and External student types
-- Subscription states: Active, Pending, Expired and Suspended
-- Course enrollment and progress tracking
-- Recorded lessons
-- Live-session access and attendance
-- Online exams with image-based questions and answer choices
-- Autosaving exam answers
-- Server-authoritative exam timer
-- Exam attempt recovery and admin unlock flow
-- Points and leaderboard system
-- Calendar and notifications
-- Student performance views
+- **Frontend:** Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4, TanStack Query v5.
+- **Backend:** FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, PostgreSQL 16, APScheduler.
+- **Storage:** S3-compatible (Cloudflare R2 in production, MinIO locally).
 
-### Admin
-
-- Student management and search
-- Course and lesson management
-- Custom groups and course assignments
-- Live-session management
-- Attendance sheets and finalization
-- Exam builder with questions, passages and answer keys
-- Exam-attempt management
-- Reports with Excel and PDF export
-- Admin dashboard with platform statistics
-- Announcements and notifications
-- Admin account management
-- Audit log
-
-## Technical Stack
-
-### Frontend
-
-- Next.js
-- React
-- TypeScript
-- Tailwind CSS
-- TanStack Query
-
-### Backend
-
-- FastAPI
-- Python
-- SQLAlchemy
-- Alembic
-- Pydantic
-
-### Data & Infrastructure
-
-- PostgreSQL
-- Docker
-- S3-compatible object storage / MinIO for local development
-- Production-ready reverse-proxy and deployment configuration
-
-## Project Status
-
-The platform has progressed through the main student and admin feature phases, including courses, attendance, exams, reports, dashboards and deployment preparation.
-
-Production deployment configuration has been prepared and tested locally; this repository itself should not be treated as proof that the latest build is currently deployed to a public production server.
-
-## Local Development
+## Local development
 
 ```bash
 docker compose -f docker-compose.dev.yml up
 ```
 
-This starts the PostgreSQL database, local object storage, backend and frontend development services.
+Starts PostgreSQL (`drsoad` database), MinIO (`drsoad-files`, `drsoad-backups`), the backend and the frontend.
+Seed a dev admin and sample students with `python -m app.cli.seed_dev` in the backend container
+(admin `admin@drsoad.dev`, students `DS-000001…`; dev data only).
 
-Frontend: `http://localhost:3000`  
-Backend API docs: `http://localhost:8000/docs`
+- Frontend: <http://localhost:3000>
+- API docs: <http://localhost:8000/docs>
 
-## Documentation
+## Checks
 
-Detailed technical documentation is available in:
+```bash
+# backend (needs a Postgres; TEST_DATABASE_URL must point at a *_test database)
+cd backend && python -m pytest -q
 
-- `docs/ARCHITECTURE.md`
-- `docs/DESIGN.md`
-- `docs/DEPLOYMENT.md`
+# frontend
+cd frontend && npm run lint && npm run test:unit && npm run build
+```
 
-## Security
+## Rules this platform keeps
 
-The platform includes role-based access control, server-side authorization checks, rate limiting, CSRF protections, controlled exam-attempt access and production configuration validation.
+- Nothing is sent to WhatsApp automatically: only `wa.me` buttons with a ready message.
+- Points are per group and set manually by the admin; there is no automatic point awarding.
+- Attendance is automatic from joining the live session on the platform (late after 15 minutes).
+- Analytics colours are fixed in every theme: green ≥ 80 %, amber 50–79 %, red < 50 %.

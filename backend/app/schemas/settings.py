@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+
+from app.core.themes import CUSTOM_THEME_KEY, HEX_COLOR, THEME_KEYS
 
 
 class AcademySettingsOut(BaseModel):
@@ -12,6 +14,9 @@ class AcademySettingsOut(BaseModel):
     logo_url: str | None
     primary_color: str
     accent_color: str
+    theme_key: str
+    custom_primary: str | None
+    custom_accent: str | None
     whatsapp_url: str
     point_values: dict[str, int]
     late_threshold_minutes: int
@@ -23,16 +28,46 @@ class AcademySettingsOut(BaseModel):
 
 
 class AcademySettingsUpdate(BaseModel):
+    # Colours and logo moved to AppearanceUpdate (PUT /admin/settings/appearance, SPEC §2).
     display_name: str | None = Field(default=None, min_length=1, max_length=180)
-    logo_file_id: str | None = None
-    primary_color: str | None = Field(default=None, min_length=4, max_length=9)
-    accent_color: str | None = Field(default=None, min_length=4, max_length=9)
     whatsapp_url: str | None = Field(default=None, max_length=500)
     point_values: dict[str, int] | None = None
     late_threshold_minutes: int | None = Field(default=None, ge=0, le=120)
     violation_limit: int | None = Field(default=None, ge=1, le=20)
     join_open_minutes_before: int | None = Field(default=None, ge=0, le=180)
     exam_submit_grace_seconds: int | None = Field(default=None, ge=0, le=600)
+
+
+class AppearanceUpdate(BaseModel):
+    """PUT /admin/settings/appearance -- primary admin only (SPEC §2). Sends the whole state of
+    the Appearance page. logo_file_id: omit to keep the current logo, null to remove it."""
+
+    theme_key: str
+    custom_primary: str | None = None
+    custom_accent: str | None = None
+    logo_file_id: str | None = None
+
+    @field_validator("theme_key")
+    @classmethod
+    def _known_theme(cls, value: str) -> str:
+        if value not in THEME_KEYS:
+            raise ValueError("unknown theme")
+        return value
+
+    @field_validator("custom_primary", "custom_accent")
+    @classmethod
+    def _hex(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not HEX_COLOR.match(value):
+            raise ValueError("colour must look like #RRGGBB")
+        return value.upper()
+
+    @model_validator(mode="after")
+    def _custom_needs_both(self) -> "AppearanceUpdate":
+        if self.theme_key == CUSTOM_THEME_KEY and not (self.custom_primary and self.custom_accent):
+            raise ValueError("custom theme needs custom_primary and custom_accent")
+        return self
 
 
 class AdminAccountOut(BaseModel):

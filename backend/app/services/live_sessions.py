@@ -16,6 +16,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, GoneError, NotFoundError, ValidationAppError
+from app.core.themes import DEFAULT_DISPLAY_NAME
 from app.core.time import utcnow
 from app.models.courses import Course
 from app.models.groups import GroupMembership, StudentGroup
@@ -337,7 +338,7 @@ def finalize(db: Session, academy_id: int, session: LiveSession, actor: User, re
     return attendance_sheet(db, academy_id, session)
 
 
-def export_attendance_xlsx(sheet: AttendanceSheetOut, *, academy_name: str = "Talent Academy") -> bytes:
+def export_attendance_xlsx(sheet: AttendanceSheetOut, *, academy_name: str = DEFAULT_DISPLAY_NAME) -> bytes:
     labels = {"present": "حاضر", "late": "متأخر", "absent": "غائب", "excused": "بعذر", "unmarked": "غير محدد"}
     wb = Workbook()
     ws = wb.active

@@ -229,11 +229,11 @@ def student_detail(db: Session, student: User) -> StudentDetail:
 
 
 def generate_student_code(db: Session) -> str:
-    """TA-000001, TA-000002, ... via a Postgres sequence (migration 0006) -- nextval() is atomic
+    """DS-000001, DS-000002, ... via a Postgres sequence (migration 0006) -- nextval() is atomic
     across concurrent transactions and never transactional itself, so two simultaneous creates can
     never collide and a rolled-back or later-deleted student's number is never reused (Scope B)."""
     n = db.scalar(text("SELECT nextval('student_code_seq')"))
-    return f"TA-{n:06d}"
+    return f"DS-{n:06d}"
 
 
 def _assert_unique_code_and_email(db: Session, academy_id: int, code: str, email: str | None, *, exclude_id: int | None = None) -> None:

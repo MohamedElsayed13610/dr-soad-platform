@@ -39,7 +39,7 @@ def main() -> int:
         admin = User(
             academy_id=academy_id,
             role=UserRole.admin,
-            full_name="Talent Admin",
+            full_name="Dr. Soad Hassan",
             email=email,
             password_hash=hash_password(password),
             must_change_password=True,

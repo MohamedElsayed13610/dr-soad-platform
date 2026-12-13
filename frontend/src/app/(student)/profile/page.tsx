@@ -25,7 +25,7 @@ export default function ProfilePage() {
               <CardTitle className="flex items-center gap-2">
                 <UserRound size={18} /> {me.full_name}
               </CardTitle>
-              <CardDescription>{me.grade_level ? `${me.grade_level} · ` : ""}{me.student_type === "external" ? "طالب خارجي" : "طالب الأكاديمية"}</CardDescription>
+              {me.grade_level ? <CardDescription>{me.grade_level}</CardDescription> : null}
             </CardHeader>
             <div className="flex flex-col gap-2 text-body-sm text-text-muted">
               {me.student_code ? (

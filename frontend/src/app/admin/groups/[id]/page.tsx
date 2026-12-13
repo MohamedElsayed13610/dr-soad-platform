@@ -76,7 +76,7 @@ export default function GroupDetailPage() {
   const availableCourses = (courses || []).filter((c) => !group.courses.some((gc) => gc.id === c.id));
 
   return (
-    <div className="talent-admin-page max-w-3xl">
+    <div className="ds-admin-page max-w-3xl">
       <Link href="/admin/groups" className="flex items-center gap-1.5 text-body-sm text-text-muted hover:text-text">
         <ArrowRight size={16} className="rtl-flip" /> رجوع للمجموعات
       </Link>

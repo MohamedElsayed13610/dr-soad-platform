@@ -8,9 +8,6 @@ const MAP: Record<string, { label: string; tone: NonNullable<BadgeProps["tone"]>
   pending: { label: "قيد الانتظار", tone: "warning" },
   expired: { label: "منتهي", tone: "danger" },
   suspended: { label: "موقوف", tone: "danger" },
-  // student type
-  academy: { label: "طالب الأكاديمية", tone: "primary" },
-  external: { label: "طالب خارجي", tone: "neutral" },
   // account
   true: { label: "نشط", tone: "success" },
   false: { label: "موقوف", tone: "neutral" },

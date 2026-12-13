@@ -15,7 +15,7 @@ from sqlalchemy.orm import sessionmaker
 
 os.environ.setdefault(
     "DATABASE_URL",
-    os.environ.get("TEST_DATABASE_URL", "postgresql+psycopg://talent:talent@localhost:5432/talent_test"),
+    os.environ.get("TEST_DATABASE_URL", "postgresql+psycopg://drsoad:drsoad@localhost:5432/drsoad_test"),
 )
 os.environ.setdefault("SECRET_KEY", "test-secret-key-not-for-production")
 
@@ -151,8 +151,8 @@ class AuthedClient:
 def admin_user(db_session):
     academy_id = scope_module.get_default_academy_id(db_session)
     admin = User(
-        academy_id=academy_id, role=UserRole.admin, full_name="Talent Admin",
-        email="admin@talent.dev", password_hash=hash_password("Admin123!Dev"),
+        academy_id=academy_id, role=UserRole.admin, full_name="Dr. Soad Hassan",
+        email="admin@drsoad.dev", password_hash=hash_password("Admin123!Dev"),
     )
     db_session.add(admin)
     db_session.flush()
@@ -163,7 +163,7 @@ def admin_user(db_session):
 
 @pytest.fixture()
 def admin_client(client, admin_user):
-    response = client.post("/api/v1/auth/login", json={"identifier": "admin@talent.dev", "password": "Admin123!Dev"})
+    response = client.post("/api/v1/auth/login", json={"identifier": "admin@drsoad.dev", "password": "Admin123!Dev"})
     assert response.status_code == 200, response.text
     return AuthedClient(client)
 

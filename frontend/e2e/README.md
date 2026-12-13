@@ -1,8 +1,8 @@
 # End-to-end tests (Playwright)
 
-Browser tests that drive the real app as the seeded student `TA-000001`. They run against an
+Browser tests that drive the real app as the seeded student `DS-000001`. They run against an
 **isolated E2E stack**: same images and dev servers as `docker-compose.dev.yml`, sharing its
-Postgres and MinIO containers, but with its own database (`talent_e2e`) and buckets. The dev
+Postgres and MinIO containers, but with its own database (`drsoad_e2e`) and buckets. The dev
 database is never read or written.
 
 ```bash
@@ -16,16 +16,16 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The E2E backend creates `talent_e2e`, migrates and seeds it on startup. Each run creates its own
+The E2E backend creates `drsoad_e2e`, migrates and seeds it on startup. Each run creates its own
 exam (four image questions), so runs don't depend on each other. To start from scratch:
 
 ```bash
 docker compose -f docker-compose.dev.yml -f docker-compose.e2e.yml rm -sf backend-e2e
-docker compose -f docker-compose.dev.yml exec postgres dropdb -U talent talent_e2e
+docker compose -f docker-compose.dev.yml exec postgres dropdb -U drsoad drsoad_e2e
 ```
 
 Environment overrides: `E2E_BASE_URL` (default `http://localhost:3001`), `E2E_DATABASE_URL`
-(default `postgresql://talent:talent@localhost:5432/talent_e2e`; must name a `*_e2e` database —
+(default `postgresql://drsoad:drsoad@localhost:5432/drsoad_e2e`; must name a `*_e2e` database —
 it's only used for read-only checks), `E2E_JWT_SECRET` (must equal the E2E backend's
 `SECRET_KEY`; used to mint an already-expired access token).
 

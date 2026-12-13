@@ -9,7 +9,7 @@ def _prod_kwargs(**overrides):
     base = dict(
         environment="production",
         secret_key="a-genuinely-long-random-production-secret-key-value",
-        database_url="postgresql+psycopg://prod_user:prod_pass@postgres:5432/talent_prod",
+        database_url="postgresql+psycopg://prod_user:prod_pass@postgres:5432/drsoad_prod",
         frontend_url="https://academy.example.com",
         r2_endpoint_url="https://abc123.r2.cloudflarestorage.com",
         r2_access_key_id="real-key-id",
@@ -17,7 +17,7 @@ def _prod_kwargs(**overrides):
         backup_r2_endpoint_url="https://def456.r2.cloudflarestorage.com",
         backup_r2_access_key_id="real-backup-key-id",
         backup_r2_secret_access_key="real-backup-secret",
-        backup_r2_bucket="talent-backups-offsite",
+        backup_r2_bucket="drsoad-backups-offsite",
         seed_dev_data=False,
     )
     base.update(overrides)
@@ -41,7 +41,7 @@ def test_rejects_short_secret_key():
 
 
 def test_rejects_dev_database_credentials():
-    settings = Settings(**_prod_kwargs(database_url="postgresql+psycopg://talent:talent@postgres:5432/talent"))
+    settings = Settings(**_prod_kwargs(database_url="postgresql+psycopg://drsoad:drsoad@postgres:5432/drsoad"))
     with pytest.raises(RuntimeError, match="DATABASE_URL"):
         settings.validate_for_production()
 

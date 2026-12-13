@@ -9,6 +9,7 @@ import type {
   AdminAccountOut,
   AdminAccountUpdate,
   AdminResetPasswordRequest,
+  AppearanceUpdate,
   AuditLogRow,
   Page,
 } from "@/lib/types";
@@ -24,6 +25,19 @@ export function useUpdateAcademySettings() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: AcademySettingsUpdate) => api.put<AcademySettingsOut>("/admin/settings", payload),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["admin", "settings"], data);
+      queryClient.invalidateQueries({ queryKey: ["public", "branding"] });
+    },
+  });
+}
+
+/** Theme + logo, primary admin only (SPEC §2). Refreshes /public/branding so BrandingEffect
+ * re-applies the theme everywhere right after saving. */
+export function useUpdateAppearance() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: AppearanceUpdate) => api.put<AcademySettingsOut>("/admin/settings/appearance", payload),
     onSuccess: (data) => {
       queryClient.setQueryData(["admin", "settings"], data);
       queryClient.invalidateQueries({ queryKey: ["public", "branding"] });

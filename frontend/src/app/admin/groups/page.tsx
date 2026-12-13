@@ -52,7 +52,7 @@ export default function AdminGroupsPage() {
   }
 
   return (
-    <div className="talent-admin-page">
+    <div className="ds-admin-page">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-6">
         <div>
           <span className="text-overline text-primary">GROUPS</span>

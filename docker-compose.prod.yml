@@ -1,4 +1,4 @@
-name: talent-academy-lms
+name: dr-soad
 
 x-logging: &default-logging
   driver: json-file
@@ -15,7 +15,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
-      - talent_pg_data:/var/lib/postgresql/data
+      - drsoad_pg_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
@@ -32,7 +32,7 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_DEFAULT_BUCKETS: ${R2_BUCKET_FILES}
     volumes:
-      - talent_minio_data:/bitnami/minio/data
+      - drsoad_minio_data:/bitnami/minio/data
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:9000/minio/health/live || exit 1"]
       interval: 15s
@@ -114,7 +114,7 @@ services:
     logging: *default-logging
 
 volumes:
-  talent_pg_data:
-  talent_minio_data:
+  drsoad_pg_data:
+  drsoad_minio_data:
   caddy_data:
   caddy_config:

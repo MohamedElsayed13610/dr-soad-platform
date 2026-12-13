@@ -56,4 +56,4 @@ def health(db: Session = Depends(get_db)) -> dict:
         db_status = "ok"
     except Exception:
         db_status = "error"
-    return {"status": "ok", "service": "talent-academy-lms", "db": db_status}
+    return {"status": "ok", "service": "dr-soad-platform", "db": db_status}

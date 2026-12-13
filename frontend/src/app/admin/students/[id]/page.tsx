@@ -92,7 +92,7 @@ export default function StudentDetailPage() {
   const availableCourses = (courses || []).filter((c) => !student.enrollments.some((e) => e.course_id === c.id));
 
   return (
-    <div className="talent-admin-page max-w-3xl">
+    <div className="ds-admin-page max-w-3xl">
       <Link href="/admin/students" className="flex items-center gap-1.5 text-body-sm text-text-muted hover:text-text">
         <ArrowRight size={16} className="rtl-flip" /> رجوع للطلاب
       </Link>
@@ -103,7 +103,6 @@ export default function StudentDetailPage() {
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span className="text-caption ltr">{student.student_code}</span>
             {student.grade_level ? <Badge tone="neutral">{student.grade_level}</Badge> : null}
-            <StatusBadge value={student.student_type} />
             <StatusBadge value={student.effective_subscription} />
             <StatusBadge value={student.is_active} />
           </div>

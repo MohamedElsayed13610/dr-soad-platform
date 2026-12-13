@@ -34,7 +34,7 @@ export default function AdminCoursesPage() {
         title: String(form.get("title") || "").trim(),
         subtitle: String(form.get("subtitle") || "").trim(),
         subject: String(form.get("subject") || "General").trim(),
-        level: String(form.get("level") || "American Diploma").trim(),
+        level: String(form.get("level") || "").trim(),
         accent: String(form.get("accent") || "blue") as CourseAccent,
         is_published: false,
       });
@@ -46,7 +46,7 @@ export default function AdminCoursesPage() {
   }
 
   return (
-    <div className="talent-admin-page">
+    <div className="ds-admin-page">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-6">
         <div>
           <span className="text-overline text-primary">COURSES</span>
@@ -117,7 +117,7 @@ export default function AdminCoursesPage() {
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="level">المستوى</Label>
-                <Input id="level" name="level" defaultValue="American Diploma" />
+                <Input id="level" name="level" dir="ltr" placeholder="Basics / Advanced" />
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
