@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>الإعدادات — المظهر</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFF8F5;font-family:'Readex Pro',sans-serif}
+a{color:#3A1240;text-decoration:none}a:hover{color:#E0577A}
+.rail a{transition:background .2s,transform .2s}.rail a:hover{background:rgba(252,239,243,.14);transform:scale(1.08)}
+.th{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s;cursor:pointer}.th:hover{transform:translateY(-6px) rotate(-.6deg);box-shadow:0 24px 44px -26px rgba(58,18,64,.55)}
+.pv,.pv *{transition:background-color .6s ease,color .6s ease,border-color .6s ease}
+.btn{transition:transform .2s,box-shadow .2s;cursor:pointer}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px -12px rgba(58,18,64,.5)}
+.tg{transition:background .25s;cursor:pointer}
+</style>
+</helmet>
+<div dir="rtl" style="display:flex;flex-wrap:wrap;min-height:1000px;color:#2A0C30">
+
+<nav class="rail" aria-label="قائمة الإدارة" style="flex:0 0 92px;background:#2A0C30;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 0">
+  <svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" style="margin-bottom:12px"><path d="M20 2 36 11v18L20 38 4 29V11Z" fill="#E0577A"></path><path d="M27 13.5c-1.6-1.6-4-2.3-6.6-2.3-3.6 0-6 1.8-6 4.4 0 6 12.6 3.4 12.6 9.4 0 2.7-2.6 4.6-6.4 4.6-2.8 0-5.4-1-7-2.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"></path></svg>
+  <a href="#" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"></path></svg>الرئيسية</a>
+  <a href="Admin-Student.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>الطلبة</a>
+  <a href="Admin-AddStudent.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"></circle><path d="M2 21c1.5-4 4.5-6 8-6 1.6 0 3 .4 4.2 1M19 14v6M16 17h6"></path></svg>إضافة طالب</a>
+  <a href="Admin-Groups.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="3"></circle><circle cx="16" cy="9" r="3"></circle><path d="M2 20c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5M14.5 15.6c.5-.1 1-.1 1.5-.1 3 0 5.2 1.5 6 4.5"></path></svg>الجروبات</a>
+  <a href="Admin-Attendance.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"></path></svg>الحضور</a>
+  <a href="Admin-Bank.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"></path><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path></svg>بنك الأسئلة</a>
+  <a href="Admin-Builder.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM6 6h12v15H6zM9 12l2 2 4-4"></path></svg>الامتحانات</a>
+  <a href="Admin-Reports.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>التقارير</a>
+  <a href="Admin-Appearance.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;background:#E0577A;color:#fff;margin-top:auto"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="8" cy="10" r="1.3"></circle><circle cx="12" cy="7.5" r="1.3"></circle><circle cx="16" cy="10" r="1.3"></circle></svg>المظهر</a>
+</nav>
+
+<main style="flex:1 1 600px;min-width:0;padding:26px 30px;box-sizing:border-box">
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+    <div style="flex:1;min-width:0"><div style="font-size:13px;color:#8A4A64">الإعدادات</div><h1 style="margin:2px 0 0;font-size:28px;font-weight:700">المظهر</h1></div>
+    <button type="button" class="btn" style="height:46px;padding:0 24px;border-radius:14px;border:0;background:#3A1240;color:#fff;font:inherit;font-size:15px;font-weight:600">احفظ وطبّق على المنصة</button>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:22px;margin-top:22px;align-items:flex-start">
+    <section style="flex:1 1 520px;min-width:0">
+      <h2 style="margin:0 0 12px;font-size:17px;font-weight:600">اختاري ثيم</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px">
+        <sc-for list="{{themes}}" as="t" hint-placeholder-count="7">
+          <button type="button" class="th" onClick="{{t.pick}}" style="text-align:right;padding:0;border-radius:20px;overflow:hidden;border:{{t.ring}};background:#fff;font:inherit">
+            <div style="position:relative;height:84px;background:{{t.bg}};overflow:hidden"><div style="position:absolute;width:110px;height:110px;border-radius:50%;background:{{t.accent}};opacity:.45;left:-30px;top:-40px"></div><span style="position:absolute;bottom:10px;right:12px;padding:4px 10px;border-radius:999px;background:{{t.accent}};color:{{t.onAccent}};font-size:11px">ابدأ</span></div>
+            <div style="padding:10px 12px;display:flex;align-items:center;gap:6px"><span style="flex:1;font-size:13px;font-weight:500;color:#2A0C30">{{t.name}}</span><sc-if value="{{t.on}}" hint-placeholder-val="{{false}}"><span style="width:22px;height:22px;border-radius:50%;background:#E0577A;color:#fff;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg></span></sc-if></div>
+          </button>
+        </sc-for>
+      </div>
+
+      <div style="margin-top:22px;border-radius:22px;background:#fff;border:1px solid #F3D3DD;padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
+        <div><div style="font-size:14px;font-weight:600">لون مخصص</div><div style="font-size:12px;color:#8A4A64;margin-top:2px">لو عايزة ألوان مش في الثيمات</div>
+          <div style="display:flex;gap:10px;margin-top:10px"><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#6B3E58"><input type="color" value="{{custBg}}" onChange="{{setCustBg}}" style="width:40px;height:40px;border:0;border-radius:10px;background:transparent;cursor:pointer">الأساسي</label><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#6B3E58"><input type="color" value="{{custAccent}}" onChange="{{setCustAccent}}" style="width:40px;height:40px;border:0;border-radius:10px;background:transparent;cursor:pointer">المميز</label></div></div>
+        <div><div style="font-size:14px;font-weight:600">الطالب يقدر يختار</div><div style="font-size:12px;color:#8A4A64;margin-top:2px">فاتح أو غامق بس، والثيم من عندك</div>
+          <button type="button" class="tg" onClick="{{toggleDark}}" aria-label="تبديل الوضع الغامق في المعاينة" style="margin-top:10px;display:flex;align-items:center;gap:10px;border:0;background:transparent;font:inherit;font-size:13px;color:#6B3E58;padding:0"><span style="width:52px;height:30px;border-radius:999px;background:{{tgBg}};position:relative;display:block"><span style="position:absolute;top:3px;right:{{tgPos}};width:24px;height:24px;border-radius:50%;background:#fff;transition:right .25s"></span></span>{{modeText}}</button></div>
+        <div><div style="font-size:14px;font-weight:600">اللوجو وصورة الدكتورة</div><div style="display:flex;gap:10px;margin-top:10px"><div data-picture-slot="contain" style="width:64px;height:64px;border-radius:16px;background:#FCEFF3;border:1px dashed #F3B6C6;display:flex;align-items:center;justify-content:center;font-size:11px;color:#B0426A">اللوجو</div><div style="width:64px;height:64px;border-radius:16px;background:#E0577A;overflow:hidden"><img src="/_blob/3c24af074d0b86dc7838580b460c30b1" alt="د. سعاد حسن" style="width:80px;margin:4px 0 0 -8px"></div></div></div>
+      </div>
+    </section>
+
+    <aside style="flex:0 1 420px;min-width:300px">
+      <h2 style="margin:0 0 12px;font-size:17px;font-weight:600">معاينة مباشرة</h2>
+      <div class="pv" style="border-radius:28px;background:{{pvPage}};border:1px solid {{pvLine}};padding:18px">
+        <div style="display:flex;align-items:center;gap:8px"><span style="width:30px;height:30px;border-radius:9px;background:{{pvBg}}"></span><strong style="font-size:13px;color:{{pvText}}">Dr. Soad Hassan</strong><span style="margin-inline-start:auto;width:30px;height:30px;border-radius:50%;background:{{pvSoft}}"></span></div>
+        <div style="margin-top:14px;border-radius:22px;background:{{pvBg}};color:{{pvOnBg}};padding:18px;position:relative;overflow:hidden"><div style="position:absolute;width:150px;height:150px;border-radius:50%;background:{{pvAccent}};opacity:.35;left:-40px;top:-60px"></div><div style="position:relative;font-size:12px;opacity:.85">صباح الخير يا يوسف</div><div style="position:relative;font-size:18px;font-weight:700;margin-top:4px">فاضلك 3 دروس وتخلص البيزكس</div><div style="position:relative;height:8px;border-radius:8px;background:rgba(255,255,255,.18);margin-top:12px"><div style="width:82%;height:8px;border-radius:8px;background:{{pvAccent}}"></div></div></div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px">
+          <div style="border-radius:18px;background:{{pvAccent}};color:{{pvOnAccent}};padding:14px"><div style="font-size:11px;opacity:.85">الخطوة الجاية</div><div style="font-size:14px;font-weight:600;margin-top:4px">Quiz · Linear</div><span style="display:inline-block;margin-top:10px;padding:5px 12px;border-radius:999px;background:{{pvBg}};color:{{pvOnBg}};font-size:11px">ابدأ</span></div>
+          <div style="border-radius:18px;background:{{pvCard}};border:1px solid {{pvLine}};padding:14px;color:{{pvText}}"><div style="font-size:11px;opacity:.75">متوسطك</div><div style="font-family:'Space Grotesk';font-size:26px;font-weight:700;margin-top:2px">78%</div><div style="height:6px;border-radius:6px;background:{{pvSoft}};margin-top:8px"><div style="width:78%;height:6px;border-radius:6px;background:{{pvAccent}}"></div></div></div>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:10px;font-size:11px"><span style="padding:4px 10px;border-radius:999px;background:#E6F5EC;color:#17663C">Mastered</span><span style="padding:4px 10px;border-radius:999px;background:#FFF5E0;color:#8A5A00">Needs work</span><span style="padding:4px 10px;border-radius:999px;background:#FDEDEB;color:#9B2C22">Needs improvement</span></div>
+      </div>
+      <div style="font-size:12px;color:#8A4A64;margin-top:10px;line-height:1.7">ألوان التحليلات (أخضر/أصفر/أحمر) ثابتة في كل الثيمات عشان معناها ميتغيرش.</div>
+    </aside>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { theme: 0, dark: false, cBg: '#3A1240', cAcc: '#E0577A' }; }
+  renderVals() {
+    var self = this, s = this.state;
+    var T = [
+      { name: 'برقوقي وروز · الافتراضي', bg: '#3A1240', accent: '#E0577A', onAccent: '#fff', onBg: '#FCEFF3', page: '#FFF8F5', soft: '#FCEFF3' },
+      { name: 'برقوقي وليموني', bg: '#3A1240', accent: '#D7F171', onAccent: '#2A0C30', onBg: '#F7F2FA', page: '#FBFAF4', soft: '#F2F7DC' },
+      { name: 'برقوقي وسماوي', bg: '#3A1240', accent: '#9AD8F5', onAccent: '#2A0C30', onBg: '#EEF8FD', page: '#F7FBFD', soft: '#E3F3FB' },
+      { name: 'جرافيت وماجنتا', bg: '#1F1A24', accent: '#FF4F9A', onAccent: '#fff', onBg: '#F5EEF5', page: '#F7F5F8', soft: '#FBE4EF' },
+      { name: 'موف وزيتوني', bg: '#5B3A5E', accent: '#A8C3A0', onAccent: '#2A1B2B', onBg: '#F6F2EA', page: '#FAF8F3', soft: '#EAF1E7' },
+      { name: 'ليلكي حليبي · فاتح', bg: '#2D1846', accent: '#9B7BE0', onAccent: '#fff', onBg: '#F3EEFB', page: '#F3EEFB', soft: '#E7DEF8' },
+      { name: 'خوخي وبرقوقي · فاتح', bg: '#3A1240', accent: '#FF8F6B', onAccent: '#2A0C30', onBg: '#FFF0E8', page: '#FFF0E8', soft: '#FFE1D4' },
+      { name: 'لون مخصص', bg: s.cBg, accent: s.cAcc, onAccent: '#fff', onBg: '#fff', page: '#FBF8F8', soft: '#F2ECEE' }
+    ];
+    var cur = T[s.theme];
+    var themes = T.map(function (t, i) { return Object.assign({}, t, { on: i === s.theme, ring: i === s.theme ? '2.5px solid #E0577A' : '1px solid #F3D3DD', pick: function () { self.setState({ theme: i }); } }); });
+    var dk = s.dark;
+    return {
+      themes: themes,
+      custBg: s.cBg, custAccent: s.cAcc,
+      setCustBg: function (e) { self.setState({ cBg: e.target.value, theme: 7 }); },
+      setCustAccent: function (e) { self.setState({ cAcc: e.target.value, theme: 7 }); },
+      toggleDark: function () { self.setState({ dark: !dk }); },
+      tgBg: dk ? '#3A1240' : '#E8D9DF', tgPos: dk ? '25px' : '3px', modeText: dk ? 'المعاينة: غامق' : 'المعاينة: فاتح',
+      pvPage: dk ? '#17121A' : cur.page, pvCard: dk ? '#221B26' : '#fff', pvLine: dk ? '#3A2E40' : '#F1E4EA',
+      pvText: dk ? '#F4EDF5' : '#2A0C30', pvSoft: dk ? '#2E2533' : cur.soft,
+      pvBg: cur.bg, pvOnBg: cur.onBg, pvAccent: cur.accent, pvOnAccent: cur.onAccent
+    };
+  }
+}
+</script>
+</body>
+</html>

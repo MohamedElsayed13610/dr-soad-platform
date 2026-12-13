@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>وضع الامتحان</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Readex Pro',sans-serif}
+a{color:#3A1240;text-decoration:none}a:hover{color:#E0577A}
+@keyframes qin{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+@keyframes tick{0%,100%{opacity:1}50%{opacity:.55}}
+.qin{animation:qin .45s cubic-bezier(.2,.8,.2,1) both}
+.choice{transition:transform .2s,border-color .2s,background .2s,box-shadow .2s;cursor:pointer}.choice:hover{transform:translateX(-4px);border-color:#E0577A;box-shadow:0 14px 30px -20px rgba(58,18,64,.5)}
+.bead{transition:transform .2s;cursor:pointer}.bead:hover{transform:translateY(-4px) scale(1.1)}
+.tool{transition:background .2s,transform .2s;cursor:pointer}.tool:hover{background:#FCEFF3;transform:translateY(-2px)}
+.btn{transition:transform .2s,box-shadow .2s;cursor:pointer}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px -12px rgba(58,18,64,.6)}
+.tick{animation:tick 1s steps(1) infinite}
+</style>
+</helmet>
+<div dir="rtl" style="width:1440px;height:900px;box-sizing:border-box;background:#FBF6EF;color:#2A0C30;display:flex;flex-direction:column;position:relative;overflow:hidden">
+  <svg aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;opacity:.5" viewBox="0 0 1440 900" preserveAspectRatio="none"><g stroke="#EFE3D6" stroke-width="1"><path d="M0 60H1440M0 120H1440M0 180H1440M0 240H1440M0 300H1440M0 360H1440M0 420H1440M0 480H1440M0 540H1440M0 600H1440M0 660H1440M0 720H1440M0 780H1440M0 840H1440"></path></g></svg>
+
+  <header style="position:relative;display:flex;align-items:center;gap:14px;padding:18px 40px;border-bottom:1px solid #EADBCB;background:rgba(251,246,239,.9)">
+    <div style="flex:1;min-width:0">
+      <div style="font-size:12px;color:#8A4A64">البيزكس · كويز</div>
+      <div style="font-size:18px;font-weight:600">Quiz · Linear Equations</div>
+    </div>
+    <button type="button" class="tool" aria-label="الآلة الحاسبة" style="height:44px;padding:0 16px;border-radius:14px;border:1px solid #EADBCB;background:#fff;display:flex;align-items:center;gap:8px;font:inherit;font-size:14px;color:#3A1240">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"></path></svg>Desmos</button>
+    <button type="button" class="tool" aria-label="ورقة القوانين" style="height:44px;padding:0 16px;border-radius:14px;border:1px solid #EADBCB;background:#fff;display:flex;align-items:center;gap:8px;font:inherit;font-size:14px;color:#3A1240">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h12l4 4v12H4zM8 12h8M8 16h5"></path></svg>القوانين</button>
+    <div style="display:flex;align-items:center;gap:10px;height:44px;padding:0 18px;border-radius:999px;background:#2A0C30;color:#FCEFF3">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3B6C6" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2M9 2h6"></path></svg>
+      <strong style="font-family:'Space Grotesk';font-size:18px;letter-spacing:1px">18<span class="tick">:</span>42</strong>
+    </div>
+    <a href="Result.dc.html" class="btn" style="height:44px;display:flex;align-items:center;padding:0 22px;border-radius:999px;background:#E0577A;color:#fff;font-weight:600">سلّم الامتحان</a>
+  </header>
+
+  <main style="position:relative;flex:1;display:flex;justify-content:center;padding:34px 40px 0;min-height:0">
+    <div style="width:880px;display:flex;flex-direction:column;gap:18px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <span style="font-family:'Space Grotesk';font-size:15px;font-weight:700;padding:6px 14px;border-radius:999px;background:#3A1240;color:#FCEFF3">{{qLabel}}</span>
+        <span style="font-size:14px;color:#8A4A64">{{answeredLabel}}</span>
+        <button type="button" onClick="{{toggleFlag}}" class="tool" style="margin-inline-start:auto;height:40px;padding:0 14px;border-radius:12px;border:1px solid {{flagBorder}};background:{{flagBg}};font:inherit;font-size:13px;color:{{flagFg}};display:flex;align-items:center;gap:6px">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h11l-2 4 2 4H5"></path></svg>{{flagText}}</button>
+      </div>
+
+      <section class="qin" style="border-radius:28px;background:#fff;border:1px solid #EADBCB;padding:30px 34px;box-shadow:0 30px 60px -40px rgba(58,18,64,.35)">
+        <p dir="ltr" style="margin:0;font-size:22px;line-height:1.7;text-align:left;font-family:'Space Grotesk',sans-serif;font-weight:500">{{qText}}</p>
+      </section>
+
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <sc-for list="{{choices}}" as="c" hint-placeholder-count="4">
+          <div class="choice" onClick="{{c.pick}}" style="display:flex;align-items:center;gap:16px;padding:14px 18px;border-radius:20px;border:1.5px solid {{c.border}};background:{{c.bg}}">
+            <span style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-weight:700;flex:none;background:{{c.dotBg}};color:{{c.dotFg}}">{{c.label}}</span>
+            <span dir="ltr" style="flex:1;text-align:left;font-family:'Space Grotesk';font-size:20px;font-weight:500;color:{{c.textColor}};text-decoration:{{c.deco}}">{{c.text}}</span>
+            <button type="button" onClick="{{c.strike}}" aria-label="شطب الاختيار" style="width:36px;height:36px;border-radius:10px;border:1px solid #EADBCB;background:#FBF6EF;color:#8A4A64;cursor:pointer;font:inherit;font-size:14px;text-decoration:line-through">{{c.label}}</button>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </main>
+
+  <footer style="position:relative;display:flex;align-items:center;gap:18px;padding:18px 40px 22px;border-top:1px solid #EADBCB;background:rgba(251,246,239,.95)">
+    <button type="button" onClick="{{prev}}" class="btn" style="height:46px;padding:0 20px;border-radius:999px;border:1px solid #EADBCB;background:#fff;font:inherit;font-size:14px;color:#3A1240">السابق</button>
+    <div style="flex:1;display:flex;gap:7px;justify-content:center;flex-wrap:wrap">
+      <sc-for list="{{beads}}" as="b" hint-placeholder-count="20">
+        <button type="button" class="bead" onClick="{{b.go}}" aria-label="سؤال {{b.n}}" style="position:relative;width:34px;height:34px;border-radius:11px;font:inherit;font-family:'Space Grotesk';font-size:13px;font-weight:700;border:2px solid {{b.border}};background:{{b.bg}};color:{{b.fg}}">{{b.n}}
+          <sc-if value="{{b.flag}}" hint-placeholder-val="{{false}}"><span style="position:absolute;top:-5px;left:-5px;width:11px;height:11px;border-radius:50%;background:#F2A93B;border:2px solid #FBF6EF"></span></sc-if>
+        </button>
+      </sc-for>
+    </div>
+    <button type="button" onClick="{{next}}" class="btn" style="height:46px;padding:0 24px;border-radius:999px;border:0;background:#3A1240;font:inherit;font-size:14px;color:#fff">التالي</button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { q: 6, ans: {0:'B',1:'C',2:'A',3:'D',4:'B',5:'A'}, flags: {3:true}, struck: {} }; }
+  renderVals() {
+    var self = this, s = this.state, N = 20;
+    var bank = [
+      { t: 'If 3x − 7 = 2x + 5, what is the value of x ?', c: ['x = −2', 'x = 2', 'x = 12', 'x = 5'] },
+      { t: 'The line y = 2x + b passes through (3, 11). What is b ?', c: ['b = 3', 'b = 5', 'b = 8', 'b = 11'] },
+      { t: 'Which value of k makes 4(x + k) = 4x + 20 true for all x ?', c: ['k = 4', 'k = 5', 'k = 16', 'k = 20'] }
+    ];
+    var Q = bank[s.q % bank.length];
+    var labels = ['A', 'B', 'C', 'D'];
+    var picked = s.ans[s.q];
+    var choices = Q.c.map(function (txt, i) {
+      var L = labels[i], on = picked === L, st = !!s.struck[s.q + L];
+      return {
+        label: L, text: txt,
+        border: on ? '#E0577A' : '#EADBCB', bg: on ? '#FCEFF3' : '#fff',
+        dotBg: on ? '#E0577A' : '#FBF6EF', dotFg: on ? '#fff' : '#3A1240',
+        textColor: st ? '#B9A3AE' : '#2A0C30', deco: st ? 'line-through' : 'none',
+        pick: function () { var a = Object.assign({}, s.ans); a[s.q] = L; self.setState({ ans: a }); },
+        strike: function (e) { if (e && e.stopPropagation) e.stopPropagation(); var k = Object.assign({}, s.struck); k[s.q + L] = !k[s.q + L]; self.setState({ struck: k }); }
+      };
+    });
+    var beads = [];
+    for (var i = 0; i < N; i++) {
+      (function (i) {
+        var cur = i === s.q, done = !!s.ans[i];
+        beads.push({ n: i + 1, flag: !!s.flags[i],
+          border: cur ? '#E0577A' : (done ? '#3A1240' : '#E3D2C2'),
+          bg: done ? '#3A1240' : (cur ? '#FCEFF3' : '#fff'),
+          fg: done ? '#fff' : '#3A1240',
+          go: function () { self.setState({ q: i }); } });
+      })(i);
+    }
+    var flagged = !!s.flags[s.q];
+    var answered = Object.keys(s.ans).length;
+    return {
+      qLabel: 'سؤال ' + (s.q + 1) + ' من ' + N, answeredLabel: 'حلّيت ' + answered + ' · فاضل ' + (N - answered),
+      qText: Q.t, choices: choices, beads: beads,
+      flagText: flagged ? 'متعلّم للمراجعة' : 'راجعه بعدين',
+      flagBg: flagged ? '#FFF1DC' : '#fff', flagBorder: flagged ? '#F2A93B' : '#EADBCB', flagFg: flagged ? '#8A5A00' : '#3A1240',
+      toggleFlag: function () { var f = Object.assign({}, s.flags); f[s.q] = !f[s.q]; self.setState({ flags: f }); },
+      prev: function () { self.setState({ q: Math.max(0, s.q - 1) }); },
+      next: function () { self.setState({ q: Math.min(N - 1, s.q + 1) }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

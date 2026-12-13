@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>الحضور والغياب</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFF8F5;font-family:'Readex Pro',sans-serif}
+a{color:#3A1240;text-decoration:none}a:hover{color:#E0577A}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.rise{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}.blink{animation:blink 1.4s infinite}
+.rail a{transition:background .2s,transform .2s}.rail a:hover{background:rgba(252,239,243,.14);transform:scale(1.06)}
+.row{transition:background .2s}.row:hover{background:#FFF8F5}
+.pen{opacity:.35;transition:opacity .2s,background .2s;cursor:pointer}.row:hover .pen{opacity:1}.pen:hover{background:#FCEFF3}
+.btn{transition:transform .2s,box-shadow .2s;cursor:pointer}.wa{transition:transform .2s,background .2s}.wa:hover{transform:scale(1.1);background:#C9F0D7}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px -12px rgba(58,18,64,.5)}
+.ses{transition:background .2s,color .2s;cursor:pointer}
+.badge{transition:background .4s,color .4s}
+input[type=range]{accent-color:#E0577A;width:100%;cursor:pointer}
+</style>
+</helmet>
+<div dir="rtl" style="display:flex;flex-wrap:wrap;min-height:1040px;color:#2A0C30">
+<nav class="rail" aria-label="قائمة الإدارة" style="flex:0 0 92px;background:#2A0C30;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 0">
+  <svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" style="margin-bottom:12px"><path d="M20 2 36 11v18L20 38 4 29V11Z" fill="#E0577A"></path><path d="M27 13.5c-1.6-1.6-4-2.3-6.6-2.3-3.6 0-6 1.8-6 4.4 0 6 12.6 3.4 12.6 9.4 0 2.7-2.6 4.6-6.4 4.6-2.8 0-5.4-1-7-2.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"></path></svg>
+  <a href="#" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"></path></svg>الرئيسية</a>
+  <a href="Admin-Student.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>الطلبة</a>
+  <a href="Admin-AddStudent.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"></circle><path d="M2 21c1.5-4 4.5-6 8-6 1.6 0 3 .4 4.2 1M19 14v6M16 17h6"></path></svg>إضافة طالب</a>
+  <a href="Admin-Groups.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="3"></circle><circle cx="16" cy="9" r="3"></circle><path d="M2 20c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5M14.5 15.6c.5-.1 1-.1 1.5-.1 3 0 5.2 1.5 6 4.5"></path></svg>الجروبات</a>
+  <a href="Admin-Attendance.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;background:#E0577A;color:#fff"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"></path></svg>الحضور</a>
+  <a href="Admin-Bank.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"></path><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path></svg>بنك الأسئلة</a>
+  <a href="Admin-Builder.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM6 6h12v15H6zM9 12l2 2 4-4"></path></svg>الامتحانات</a>
+  <a href="Admin-Reports.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>التقارير</a>
+  <a href="Admin-Appearance.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4;margin-top:auto"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="8" cy="10" r="1.3"></circle><circle cx="12" cy="7.5" r="1.3"></circle><circle cx="16" cy="10" r="1.3"></circle></svg>المظهر</a>
+</nav>
+
+<main style="flex:1 1 600px;min-width:0;padding:26px 30px;box-sizing:border-box">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <div style="flex:1;min-width:0"><div style="font-size:13px;color:#8A4A64">الحصص اللايف</div><h1 style="margin:2px 0 0;font-size:28px;font-weight:700">الحضور والغياب</h1></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{sessions}}" as="x" hint-placeholder-count="4"><button type="button" class="ses" style="height:38px;padding:0 14px;border-radius:999px;border:1px solid {{x.bd}};background:{{x.bg}};color:{{x.fg}};font:inherit;font-size:13px">{{x.t}}</button></sc-for></div>
+  </div>
+
+  <section style="margin-top:18px;border-radius:26px;background:#2A0C30;color:#FCEFF3;padding:20px 24px;position:relative;overflow:hidden">
+    <div style="position:absolute;width:320px;height:320px;border-radius:50%;background:#E0577A;opacity:.25;filter:blur(60px);left:-80px;top:-140px"></div>
+    <div style="position:relative;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <span class="blink" style="display:flex;align-items:center;gap:6px;font-size:12px;padding:6px 12px;border-radius:999px;background:rgba(126,224,176,.16);color:#9BEBC4"><span style="width:8px;height:8px;border-radius:50%;background:#7EE0B0"></span>لايف دلوقتي</span>
+      <div style="flex:1;min-width:200px"><div style="font-size:19px;font-weight:700">EST بيزكس · السبت · Systems of Equations</div><div style="font-size:13px;color:#E9C9D3">بدأت 5:00 م · مدتها 90 دقيقة · 12 طالب في الجروب</div></div>
+      <div style="display:flex;gap:8px"><sc-for list="{{counts}}" as="c" hint-placeholder-count="4"><div style="min-width:70px;text-align:center;padding:8px 10px;border-radius:14px;background:{{c.bg}}"><div class="badge" style="font-family:'Space Grotesk';font-size:22px;font-weight:700;color:{{c.fg}}">{{c.n}}</div><div style="font-size:11px;color:{{c.fg}}">{{c.t}}</div></div></sc-for></div>
+    </div>
+    <div style="position:relative;margin-top:16px;display:flex;align-items:center;gap:14px">
+      <span style="font-size:12px;color:#F3B6C6;white-space:nowrap">معاينة الوقت</span>
+      <label style="flex:1"><span style="position:absolute;width:1px;height:1px;overflow:hidden">الدقيقة من بداية الحصة</span><input type="range" min="0" max="90" step="1" value="{{t}}" onChange="{{setT}}"></label>
+      <strong style="font-family:'Space Grotesk';font-size:15px;min-width:110px;text-align:left">{{tLabel}}</strong>
+    </div>
+  </section>
+
+  <div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:18px;align-items:flex-start">
+    <section style="flex:1 1 560px;min-width:0;border-radius:26px;background:#fff;border:1px solid #F3D3DD;padding:8px 12px">
+      <div style="display:grid;grid-template-columns:minmax(0,1.4fr) 90px minmax(0,1.6fr) 110px 72px;gap:12px;padding:10px;font-size:12px;color:#8A4A64"><span>الطالب</span><span>دخل الساعة</span><span>وقته في الحصة</span><span>الحالة</span><span></span></div>
+      <sc-for list="{{roster}}" as="r" hint-placeholder-count="12">
+        <div class="row" style="display:grid;grid-template-columns:minmax(0,1.4fr) 90px minmax(0,1.6fr) 110px 72px;gap:12px;align-items:center;padding:9px 10px;background:{{r.rowBg}};border-top:1px solid #F4EEF1;border-radius:12px">
+          <span style="display:flex;align-items:center;gap:10px;min-width:0"><span style="width:34px;height:34px;border-radius:11px;background:{{r.avBg}};color:{{r.avFg}};display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex:none">{{r.i}}</span><span style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{r.n}}</span></span>
+          <span style="font-family:'Space Grotesk';font-size:13px;color:#6B3E58">{{r.join}}</span>
+          <span style="display:flex;align-items:center;gap:8px"><span style="flex:1;height:8px;border-radius:8px;background:#F4EEF1;overflow:hidden;position:relative"><span style="position:absolute;top:0;bottom:0;right:{{r.off}};width:{{r.w}};border-radius:8px;background:{{r.bar}}"></span></span><span style="font-family:'Space Grotesk';font-size:11px;color:#8A4A64;min-width:44px">{{r.mins}}</span></span>
+          <span class="badge" style="justify-self:start;font-size:12px;padding:5px 12px;border-radius:999px;background:{{r.sBg}};color:{{r.sFg}}">{{r.s}}</span>
+          <span style="display:flex;gap:4px">
+          <sc-if value="{{r.wa}}" hint-placeholder-val="{{false}}"><button type="button" class="wa" onClick="{{r.pickWa}}" aria-label="واتساب لولي أمر {{r.n}}" style="width:32px;height:32px;border-radius:10px;border:0;background:#E3F7EA;color:#128C4B;cursor:pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"></path><path d="M9 9.5c.3 1.6 1.9 3.3 3.5 3.8l1-1 2 1"></path></svg></button></sc-if>
+          <button type="button" class="pen" aria-label="تعديل حالة {{r.n}}" style="width:32px;height:32px;border-radius:10px;border:0;background:transparent;color:#3A1240"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg></button>
+          </span>
+        </div>
+      </sc-for>
+    </section>
+
+    <aside style="flex:0 1 330px;min-width:280px;display:flex;flex-direction:column;gap:14px">
+      <div style="border-radius:24px;background:#FCEFF3;padding:18px">
+        <div style="font-size:15px;font-weight:600">بيتسجّل لوحده</div>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;font-size:13px;line-height:1.6">
+          <div style="display:flex;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#2FB572;margin-top:5px;flex:none"></span><span><strong>حاضر:</strong> دخل الحصة من المنصة قبل ما يعدّي 15 دقيقة</span></div>
+          <div style="display:flex;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#E9A23B;margin-top:5px;flex:none"></span><span><strong>متأخر:</strong> دخل بعد أول 15 دقيقة</span></div>
+          <div style="display:flex;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#E5534B;margin-top:5px;flex:none"></span><span><strong>غايب:</strong> الحصة خلصت وهو مادخلش</span></div>
+          <div style="display:flex;gap:10px"><span style="width:10px;height:10px;border-radius:50%;background:#6B7BD6;margin-top:5px;flex:none"></span><span><strong>بعذر:</strong> بالقلم بس، لو ولي الأمر بلّغ</span></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:#6B3E58">التأخير يبدأ بعد<span style="width:48px;height:34px;border-radius:10px;background:#fff;border:1px solid #F3D3DD;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-weight:700;color:#B0426A">15</span>دقيقة</div>
+      </div>
+      <div style="border-radius:24px;background:#fff;border:1px solid #F3D3DD;padding:18px">
+        <div style="display:flex;align-items:center;gap:8px"><span style="width:32px;height:32px;border-radius:10px;background:#E3F7EA;color:#128C4B;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"></path><path d="M9 9.5c.3 1.6 1.9 3.3 3.5 3.8l1-1 2 1"></path></svg></span><div style="flex:1"><div style="font-size:14px;font-weight:600">رسالة لولي أمر {{waName}}</div><div style="font-size:12px;color:#8A4A64" dir="ltr">{{waPhone}}</div></div></div>
+        <div style="margin-top:12px;border-radius:16px 16px 4px 16px;background:#E3F7EA;padding:12px 14px;font-size:13px;line-height:1.8;color:#163F2A;white-space:pre-line">{{waText}}</div>
+        <a href="#" class="btn" style="margin-top:12px;height:46px;border-radius:14px;background:#128C4B;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"></path><path d="M9 9.5c.3 1.6 1.9 3.3 3.5 3.8l1-1 2 1"></path></svg>افتح واتساب بالرسالة دي</a>
+        <div style="font-size:11px;color:#8A4A64;margin-top:8px;line-height:1.6">مفيش حاجة بتتبعت لوحدها. الزرار بيفتح شات ولي الأمر والرسالة مكتوبة، وإنتي اللي بتدوسي إرسال.</div>
+      </div>
+      <div style="border-radius:24px;background:#FDEDEB;padding:18px">
+        <div style="font-size:14px;font-weight:600;color:#9B2C22">محتاجين متابعة</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+          <div style="background:#fff;border-radius:14px;padding:10px 12px;font-size:13px"><strong>كريم محمود</strong> · غاب آخر حصتين ورا بعض</div>
+          <div style="background:#fff;border-radius:14px;padding:10px 12px;font-size:13px"><strong>نور أحمد</strong> · اتأخرت 4 مرات الشهر ده</div>
+          <div style="background:#fff;border-radius:14px;padding:10px 12px;font-size:13px"><strong>زياد هشام</strong> · بيخرج من الحصة بدري</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { t: 22, wa: 'كريم محمود' }; }
+  renderVals() {
+    var self = this, s = this.state, t = s.t, LATE = 15, DUR = 90;
+    var S = [['يوسف خالد', -2, 90], ['مريم عادل', 1, 90], ['عمر سامي', 14, 90], ['سلمى حسن', -5, 90], ['كريم محمود', null], ['نور أحمد', 19, 90], ['آدم طارق', 'e'], ['ليلى مصطفى', 3, 90], ['حمزة علي', 31, 90], ['جنى وليد', 0, 90], ['زياد هشام', 6, 40], ['فرح ياسر', null]];
+    var fmt = function (m) { var mm = 5 * 60 + m, h = Math.floor(mm / 60), mi = mm % 60; return h + ':' + (mi < 10 ? '0' : '') + mi; };
+    var c = { p: 0, l: 0, a: 0, w: 0 };
+    var roster = S.map(function (x) {
+      var n = x[0], j = x[1], out = x[2], st, join = '—', w = '0%', off = '0%', mins = '';
+      if (j === 'e') { st = 'e'; }
+      else if (j === null || j > t) { st = t >= DUR ? 'a' : 'w'; }
+      else { st = j > LATE ? 'l' : 'p'; join = fmt(Math.max(j, -5)); var a = Math.max(j, 0), b = Math.min(out, t); off = Math.round(a / DUR * 100) + '%'; w = Math.max(Math.round((b - a) / DUR * 100), 2) + '%'; mins = Math.max(b - a, 0) + ' د'; }
+      var M = { p: ['حاضر', '#E6F5EC', '#17663C', '#2FB572'], l: ['متأخر', '#FFF5E0', '#8A5A00', '#E9A23B'], a: ['غايب', '#FDEDEB', '#9B2C22', '#E5534B'], e: ['بعذر', '#EEF1FE', '#3446A8', '#6B7BD6'], w: ['لسه مادخلش', '#F4EEF1', '#6B3E58', '#C9B6BF'] }[st];
+      if (st === 'p') c.p++; else if (st === 'l') c.l++; else if (st === 'a') c.a++; else if (st === 'w') c.w++;
+      var wa = st === 'l' || st === 'a' || st === 'w';
+      return { n: n, wa: wa, rowBg: s.wa === n ? '#FFF8F5' : 'transparent', pickWa: function () { self.setState({ wa: n }); }, i: n.charAt(0), join: join, w: w, off: off, mins: mins, s: M[0], sBg: M[1], sFg: M[2], bar: M[3], avBg: (st === 'w' || st === 'a') ? '#F4EEF1' : '#3A1240', avFg: (st === 'w' || st === 'a') ? '#8A4A64' : '#fff' };
+    });
+    var ses = ['النهارده · السبت', 'الثلاثاء 9 ديسمبر', 'السبت 6 ديسمبر', 'كل الحصص'];
+    return {
+      sessions: ses.map(function (x, i) { return { t: x, bg: i ? '#fff' : '#3A1240', fg: i ? '#3A1240' : '#fff', bd: i ? '#F3D3DD' : '#3A1240' }; }),
+      t: t, setT: function (e) { self.setState({ t: parseInt(e.target.value, 10) || 0 }); },
+      tLabel: t >= DUR ? 'الحصة خلصت' : 'الدقيقة ' + t + ' · ' + fmt(t),
+      roster: roster,
+      counts: [{ t: 'حاضر', n: c.p, bg: 'rgba(126,224,176,.14)', fg: '#9BEBC4' }, { t: 'متأخر', n: c.l, bg: 'rgba(242,196,107,.16)', fg: '#F7D58A' }, { t: t >= DUR ? 'غايب' : 'لسه', n: t >= DUR ? c.a : c.w, bg: 'rgba(255,123,123,.14)', fg: '#FFB1B1' }],
+      waName: s.wa, waPhone: '+20 12 8765 4321',
+      waText: (function () { var r = roster.filter(function (x) { return x.n === s.wa; })[0]; var late = r && r.s === 'متأخر';
+        return 'السلام عليكم يا فندم،\n' + (late ? 'بنبلّغ حضرتك إن ' + s.wa + ' دخل حصة الماث النهارده متأخر (' + r.join + ').' : 'بنبلّغ حضرتك إن ' + s.wa + ' مدخلش حصة الماث النهارده، السبت 13 ديسمبر الساعة 5 م.') + '\nلو فيه عذر ياريت تبلّغنا.\nفريق د. سعاد حسن'; })()
+    };
+  }
+}
+</script>
+</body>
+</html>

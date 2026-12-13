@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>تحليلاتي</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFF8F5;font-family:'Readex Pro',sans-serif}
+a{color:#3A1240;text-decoration:none}a:hover{color:#E0577A}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes draw{from{stroke-dashoffset:1400}to{stroke-dashoffset:0}}
+@keyframes up{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.rise{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.line{stroke-dasharray:1400;animation:draw 1.8s cubic-bezier(.2,.8,.2,1) both}
+.bar{transform-origin:bottom;animation:up 1s cubic-bezier(.2,.8,.2,1) both}
+.card{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}.card:hover{transform:translateY(-4px);box-shadow:0 22px 44px -26px rgba(58,18,64,.4)}
+.tile{transition:transform .2s,box-shadow .2s}.tile:hover{transform:scale(1.05);box-shadow:0 12px 24px -14px rgba(58,18,64,.5)}
+.dock a{transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s}.dock a:hover{transform:translateY(-10px) scale(1.12);background:rgba(252,239,243,.16)}
+.seg button{transition:background .25s,color .25s;cursor:pointer}
+</style>
+</helmet>
+<div dir="rtl" style="color:#2A0C30;position:relative;padding-bottom:140px;min-height:1400px">
+
+<header style="max-width:1240px;margin:0 auto;padding:26px 32px 0;display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap">
+  <div style="flex:1;min-width:0">
+    <div style="font-size:14px;color:#E0577A;font-weight:600">تحليلاتي</div>
+    <h1 style="margin:4px 0 0;font-size:34px;font-weight:700">{{pageTitle}}</h1><div style="font-size:13px;color:#8A4A64;margin-top:4px">كل كورس ليه تحليلاته لوحده · بيظهر الكورس اللي إنت فيه، واللي خلصته بيفضل موجود للرجوع ليه</div>
+  </div>
+  <div class="seg" style="display:flex;background:#FCEFF3;border-radius:999px;padding:4px">
+    <button type="button" onClick="{{setEst}}" style="border:0;border-radius:999px;padding:9px 20px;font:inherit;font-size:14px;background:{{estBg}};color:{{estFg}}">كورس البيزكس</button>
+    <button type="button" onClick="{{setSat}}" style="border:0;border-radius:999px;padding:9px 20px;font:inherit;font-size:14px;background:{{satBg}};color:{{satFg}}">كورس الأدفانسد</button>
+  </div>
+</header>
+
+<section style="max-width:1240px;margin:24px auto 0;padding:0 32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px">
+  <sc-for list="{{kpis}}" as="k" hint-placeholder-count="5">
+    <div class="card rise" style="border-radius:24px;padding:20px;background:{{k.bg}};color:{{k.fg}}">
+      <div style="font-size:13px;opacity:.85">{{k.label}}</div>
+      <div style="font-family:'Space Grotesk';font-size:34px;font-weight:700;margin-top:6px;line-height:1.1">{{k.value}}<span style="font-size:15px;opacity:.7">{{k.unit}}</span></div>
+      <div style="font-size:12px;margin-top:6px;opacity:.85">{{k.note}}</div>
+    </div>
+  </sc-for>
+</section>
+
+<section style="max-width:1240px;margin:16px auto 0;padding:0 32px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px">
+  <div class="card" style="grid-column:span 8;border-radius:28px;background:#fff;border:1px solid #F3D3DD;padding:24px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><h2 style="margin:0;font-size:17px;font-weight:600">{{chartTitle}}</h2><span style="font-size:13px;color:#1F7A4D;background:#E6F5EC;padding:5px 12px;border-radius:999px">{{trendNote}}</span></div>
+    <svg role="img" aria-label="خط بياني لدرجات البيزكس" width="100%" height="250" viewBox="0 0 720 250" preserveAspectRatio="none" style="margin-top:12px">
+      <g stroke="#F4EEF1"><path d="M40 30H710M40 85H710M40 140H710M40 195H710"></path></g>
+      <g font-family="Space Grotesk" font-size="11" fill="#A68797"><text x="30" y="34" text-anchor="end">{{ax0}}</text><text x="30" y="89" text-anchor="end">{{ax1}}</text><text x="30" y="144" text-anchor="end">{{ax2}}</text><text x="30" y="199" text-anchor="end">{{ax3}}</text></g>
+      <path d="M60 195H690" stroke="#F3B6C6" stroke-dasharray="4 6"></path>
+      <polygon points="{{areaPts}}" fill="rgba(224,87,122,.1)"></polygon>
+      <polyline class="line" points="{{linePts}}" fill="none" stroke="#E0577A" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"></polyline>
+      <sc-for list="{{dots}}" as="d" hint-placeholder-count="10"><circle cx="{{d.x}}" cy="{{d.y}}" r="6" fill="#fff" stroke="#3A1240" stroke-width="2.5"></circle></sc-for>
+      <sc-for list="{{dots}}" as="d" hint-placeholder-count="10"><text x="{{d.x}}" y="232" text-anchor="middle" font-family="Readex Pro" font-size="11" fill="#8A4A64">{{d.lbl}}</text></sc-for>
+    </svg>
+  </div>
+  <div class="card" style="grid-column:span 4;border-radius:28px;background:#2A0C30;color:#FCEFF3;padding:24px;position:relative;overflow:hidden">
+    <div style="position:absolute;width:260px;height:260px;border-radius:50%;background:#E0577A;opacity:.25;filter:blur(60px);left:-80px;bottom:-100px"></div>
+    <h2 style="position:relative;margin:0;font-size:17px;font-weight:600">{{sideTitle}}</h2>
+    <div style="position:relative;display:flex;flex-direction:column;gap:12px;margin-top:18px">
+      <sc-for list="{{mocks}}" as="m" hint-placeholder-count="4">
+        <div style="display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center">
+          <span style="font-size:14px">{{m.name}}</span><strong style="font-family:'Space Grotesk';font-size:18px">{{m.score}}</strong>
+          <div style="grid-column:span 2;height:8px;border-radius:8px;background:rgba(252,239,243,.12)"><div style="width:{{m.w}};height:8px;border-radius:8px;background:{{m.c}}"></div></div>
+        </div>
+      </sc-for>
+    </div>
+    <div style="position:relative;margin-top:18px;font-size:13px;color:#F3B6C6">{{mockNote}}</div>
+  </div>
+
+  <div class="card" style="grid-column:span 8;border-radius:28px;background:#fff;border:1px solid #F3D3DD;padding:24px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <h2 style="margin:0;font-size:17px;font-weight:600">{{mapTitle}}</h2>
+      <div style="display:flex;gap:12px;font-size:12px;color:#6B3E58"><span style="display:flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#2FB572"></i>80%+</span><span style="display:flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#E9A23B"></i>50–79%</span><span style="display:flex;align-items:center;gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#E5534B"></i>أقل من 50%</span></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:16px">
+      <sc-for list="{{lessons}}" as="l" hint-placeholder-count="16">
+        <div class="tile" style="border-radius:18px;padding:14px;background:{{l.soft}};border:1px solid {{l.line}}">
+          <div dir="ltr" style="font-size:13px;font-weight:500;text-align:left;color:#2A0C30;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{l.name}}</div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px"><strong style="font-family:'Space Grotesk';font-size:24px;color:{{l.fg}}">{{l.pct}}</strong><span style="font-size:11px;color:#8A4A64">{{l.q}}</span></div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="grid-column:span 4;display:flex;flex-direction:column;gap:16px">
+    <div class="card" style="border-radius:28px;background:#E6F5EC;padding:22px">
+      <h2 style="margin:0;font-size:16px;font-weight:600;color:#17663C">أقوى 3 دروس</h2>
+      <sc-for list="{{top3}}" as="t" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;margin-top:12px;font-size:14px"><span dir="ltr">{{t.name}}</span><strong style="font-family:'Space Grotesk';color:#17663C">{{t.pct}}</strong></div></sc-for>
+    </div>
+    <div class="card" style="border-radius:28px;background:#FDEDEB;padding:22px">
+      <h2 style="margin:0;font-size:16px;font-weight:600;color:#9B2C22">أضعف 3 دروس</h2>
+      <sc-for list="{{low3}}" as="t" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;margin-top:12px;font-size:14px"><span dir="ltr">{{t.name}}</span><strong style="font-family:'Space Grotesk';color:#9B2C22">{{t.pct}}</strong></div></sc-for>
+    </div>
+    <div class="card" style="border-radius:28px;background:#fff;border:1px solid #F3D3DD;padding:22px">
+      <h2 style="margin:0;font-size:16px;font-weight:600">نشاطك في آخر 8 أسابيع</h2>
+      <div style="display:flex;align-items:flex-end;gap:10px;height:110px;margin-top:16px">
+        <sc-for list="{{weeks}}" as="w" hint-placeholder-count="8"><div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end"><div class="bar" style="width:100%;height:{{w.h}};border-radius:8px;background:{{w.c}}"></div></div></sc-for>
+      </div>
+      <div style="font-size:12px;color:#8A4A64;margin-top:8px">عدد الأسئلة اللي حلّيتها كل أسبوع</div>
+    </div>
+  </div>
+</section>
+
+<nav class="dock" aria-label="القائمة" style="position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:10px;border-radius:28px;background:rgba(42,12,48,.88);backdrop-filter:blur(16px);border:1px solid rgba(243,182,198,.25)">
+  <a href="Student-Home.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"></path></svg>الرئيسية</a>
+  <a href="Student-Lessons.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7v14H4zM13 5h7v14h-7z"></path></svg>الدروس</a>
+  <a href="Student-Live.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path></svg>اللايف</a>
+  <a href="Exam.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM6 6h12v15H6zM9 12l2 2 4-4"></path></svg>الامتحانات</a>
+  <a href="Student-Mistakes.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M9 9l6 6M15 9l-6 6"></path></svg>أخطائي</a>
+  <a href="Analytics.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;background:#E0577A;color:#fff;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>تحليلاتي</a>
+  <a href="#" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>حسابي</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { track: 'basics' }; }
+  renderVals() {
+    var self = this, est = this.state.track === 'basics';
+    var tone = function (p) {
+      if (p >= 80) return { fg: '#17663C', soft: '#EEF8F2', line: '#CDEBD9', c: '#2FB572' };
+      if (p >= 50) return { fg: '#8A5A00', soft: '#FFF7E6', line: '#F5E1B5', c: '#E9A23B' };
+      return { fg: '#9B2C22', soft: '#FDF0EE', line: '#F5CFCB', c: '#E5534B' };
+    };
+    var raw = !est ? [['Solving Equations',94,48],['Inequalities',88,32],['Functions',85,40],['Powers',91,22],['Absolute Values',83,18],['Probability',80,20],['Percentages',86,44],['Ratios',78,26],['Parabola',74,24],['Triangles & Angles',81,30],['Trigonometry',69,16],['Equation of Line',55,36],['Combinations',52,14],['Direct / Inverse',38,12],['Long Division',90,10],['Median',72,12]]
+      : [['Dealing with Variables',96,30],['Solving Equations',92,44],['Isolations',88,20],['Keywords in Equations',84,18],['Linear Equations',90,40],['Systems',81,28],['Inequalities',76,24],['Quadratics',72,30],['Powers',86,16],['Ratios',47,15],['Percentages',63,22],['Equation of Line',55,20]];
+    var L = raw.map(function (r) { var t = tone(r[1]); return { name: r[0], p: r[1], pct: r[1] + '%', q: r[2] + ' سؤال', fg: t.fg, soft: t.soft, line: t.line }; });
+    var s = L.slice().sort(function (a, b) { return b.p - a.p; });
+    var series = est ? [58, 62, 60, 68, 71, 70, 76, 79, 82, 84] : [620, 690, 760];
+    var X0 = 70, X1 = 680, dots = [], pts = [];
+    series.forEach(function (v, i) { var x = X0 + i * (X1 - X0) / (series.length - 1), y = 250 - 30 - (v / 100) * 220 + 25;
+      y = est ? 195 - (v - 25) * (165 / 75) : 195 - (v - 500) * (165 / 300); pts.push(x.toFixed(0) + ',' + y.toFixed(0)); dots.push({ x: x.toFixed(0), y: y.toFixed(0), lbl: (est ? 'كويز ' : 'موك ') + (i + 1) }); });
+    var area = pts.join(' ') + ' ' + X1 + ',195 ' + X0 + ',195';
+    var mocks = !est ? [['EST يناير 2025', 620], ['EST يونيو 2025', 690], ['Dec EST Camp Mock', 760], ['EST مارس 2025', 0]] : [['Algebra Basics', 100], ['Equations & Systems', 100], ['Functions & Quadratics', 75], ['Ratios & Geometry', 20]];
+    var weeks = [12, 30, 22, 46, 38, 52, 60, 48].map(function (v, i) { return { h: Math.round(v / 60 * 100) + '%', c: i === 6 ? '#E0577A' : '#F3B6C6' }; });
+    return {
+      setEst: function () { self.setState({ track: 'est' }); }, setSat: function () { self.setState({ track: 'sat' }); },
+      estBg: est ? '#3A1240' : 'transparent', estFg: est ? '#fff' : '#6B3E58', satBg: est ? 'transparent' : '#3A1240', satFg: est ? '#6B3E58' : '#fff',
+      pageTitle: est ? 'مستواك في كورس البيزكس' : 'مستواك في كورس الأدفانسد',
+      chartTitle: est ? 'نسبتك في الكويزات على مدار الكورس' : 'سكورك في الموك من موك للتاني',
+      ax0: est ? '100%' : '800', ax1: est ? '75%' : '700', ax2: est ? '50%' : '600', ax3: est ? '25%' : '500',
+      sideTitle: est ? 'تقدمك في أجزاء الكورس' : 'الموك بتاعتك', mapTitle: est ? 'خريطة الدروس' : 'أداءك في الموك حسب الدرس',
+      kpis: est ? [
+        { label: 'متوسط الكويزات', value: '39', unit: ' / 50', note: '78% في المتوسط', bg: '#3A1240', fg: '#FCEFF3' },
+        { label: 'كويزات اتحلت', value: '14', unit: '', note: 'من 17 كويز في الكورس', bg: '#E0577A', fg: '#fff' },
+        { label: 'دروس خلصتها', value: '14', unit: ' / 17', note: 'فاضل 3 دروس', bg: '#fff', fg: '#2A0C30' },
+        { label: 'الحضور', value: '92', unit: '%', note: 'غبت حصة واحدة', bg: '#FCEFF3', fg: '#3A1240' },
+        { label: 'نقطك', value: '1,240', unit: '', note: 'الترتيب 4 في الجروب', bg: '#fff', fg: '#2A0C30' }
+      ] : [
+        { label: 'متوسط السكور', value: '690', unit: ' / 800', note: 'من 3 موك', bg: '#3A1240', fg: '#FCEFF3' },
+        { label: 'أعلى سكور', value: '760', unit: '', note: 'Dec EST Camp Mock', bg: '#E0577A', fg: '#fff' },
+        { label: 'موك اتحل', value: '3', unit: ' / 8', note: 'الجاي السبت', bg: '#fff', fg: '#2A0C30' },
+        { label: 'الحضور', value: '100', unit: '%', note: 'مغبتش ولا مرة', bg: '#FCEFF3', fg: '#3A1240' },
+        { label: 'نقطك', value: '1,980', unit: '', note: 'الترتيب 2 في الجروب', bg: '#fff', fg: '#2A0C30' }
+      ],
+      trendNote: est ? '↑ 26% من أول كويز' : '↑ 140 نقطة من أول موك',
+      linePts: pts.join(' '), areaPts: area, dots: dots,
+      mocks: mocks.map(function (m) { return est ? { name: m[0], score: m[1] + '%', w: m[1] + '%', c: m[1] === 100 ? '#7EE0B0' : '#F3B6C6' } : { name: m[0], score: m[1] ? m[1] : 'لسه', w: m[1] ? Math.round(m[1] / 8) + '%' : '0%', c: m[1] >= 700 ? '#7EE0B0' : '#F3B6C6' }; }),
+      mockNote: est ? 'لما تخلص البيزكس، الدكتورة بتنقلك لكورس الأدفانسد' : 'زوّدت 140 نقطة من أول موك',
+      lessons: L, top3: s.slice(0, 3), low3: s.slice(-3).reverse(), weeks: weeks
+    };
+  }
+}
+</script>
+</body>
+</html>

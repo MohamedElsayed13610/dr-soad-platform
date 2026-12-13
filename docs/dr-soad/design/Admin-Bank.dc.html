@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>بنك الأسئلة</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFF8F5;font-family:'Readex Pro',sans-serif}
+a{color:#3A1240;text-decoration:none}a:hover{color:#E0577A}
+@keyframes slide{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.slide{animation:slide .45s cubic-bezier(.2,.8,.2,1) both}.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.rail a{transition:background .2s,transform .2s}.rail a:hover{background:rgba(252,239,243,.14);transform:scale(1.08)}
+.qc{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s,border-color .3s}.qc:hover{transform:translateY(-5px);box-shadow:0 22px 40px -24px rgba(58,18,64,.45);border-color:#F3B6C6}
+.qc .acts{opacity:0;transition:opacity .25s}.qc:hover .acts{opacity:1}
+.les{transition:background .2s;cursor:pointer}.les:hover{background:#FCEFF3}
+.btn{transition:transform .2s,box-shadow .2s;cursor:pointer}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px -12px rgba(224,87,122,.6)}
+.chip{transition:background .2s,color .2s;cursor:pointer}
+</style>
+</helmet>
+<div dir="rtl" style="display:flex;flex-wrap:wrap;min-height:1000px;color:#2A0C30">
+
+<nav class="rail" aria-label="قائمة الإدارة" style="flex:0 0 92px;background:#2A0C30;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 0">
+  <svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" style="margin-bottom:12px"><path d="M20 2 36 11v18L20 38 4 29V11Z" fill="#E0577A"></path><path d="M27 13.5c-1.6-1.6-4-2.3-6.6-2.3-3.6 0-6 1.8-6 4.4 0 6 12.6 3.4 12.6 9.4 0 2.7-2.6 4.6-6.4 4.6-2.8 0-5.4-1-7-2.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"></path></svg>
+  <a href="#" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"></path></svg>الرئيسية</a>
+  <a href="Admin-Student.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>الطلبة</a>
+  <a href="Admin-AddStudent.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"></circle><path d="M2 21c1.5-4 4.5-6 8-6 1.6 0 3 .4 4.2 1M19 14v6M16 17h6"></path></svg>إضافة طالب</a>
+  <a href="Admin-Groups.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="3"></circle><circle cx="16" cy="9" r="3"></circle><path d="M2 20c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5M14.5 15.6c.5-.1 1-.1 1.5-.1 3 0 5.2 1.5 6 4.5"></path></svg>الجروبات</a>
+  <a href="Admin-Attendance.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"></path></svg>الحضور</a>
+  <a href="Admin-Bank.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;background:#E0577A;color:#fff"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"></path><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path></svg>بنك الأسئلة</a>
+  <a href="Admin-Builder.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM6 6h12v15H6zM9 12l2 2 4-4"></path></svg>الامتحانات</a>
+  <a href="Admin-Reports.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>التقارير</a>
+  <a href="Admin-Appearance.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4;margin-top:auto"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="8" cy="10" r="1.3"></circle><circle cx="12" cy="7.5" r="1.3"></circle><circle cx="16" cy="10" r="1.3"></circle></svg>المظهر</a>
+</nav>
+
+<aside style="flex:0 0 270px;background:#fff;border-inline-start:1px solid #F3D3DD;padding:24px 16px;box-sizing:border-box">
+  <div style="display:flex;background:#FCEFF3;border-radius:999px;padding:4px;margin-bottom:18px"><button type="button" style="flex:1;border:0;border-radius:999px;padding:8px;font:inherit;font-size:13px;background:#3A1240;color:#fff">EST</button><button type="button" style="flex:1;border:0;border-radius:999px;padding:8px;font:inherit;font-size:13px;background:transparent;color:#6B3E58">SAT</button></div>
+  <div style="font-size:12px;color:#8A4A64;font-weight:600;padding:0 8px 8px">الدروس</div>
+  <sc-for list="{{lessons}}" as="l" hint-placeholder-count="12">
+    <div class="les" onClick="{{l.pick}}" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:{{l.bg}};font-size:14px;color:{{l.fg}}"><span dir="ltr">{{l.name}}</span><span style="font-family:'Space Grotesk';font-size:12px;padding:2px 9px;border-radius:999px;background:{{l.countBg}}">{{l.count}}</span></div>
+  </sc-for>
+</aside>
+
+<main style="flex:1 1 560px;min-width:0;padding:26px 30px;box-sizing:border-box;position:relative">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <div style="flex:1;min-width:0"><div style="font-size:13px;color:#8A4A64">بنك الأسئلة · EST</div><h1 style="margin:2px 0 0;font-size:28px;font-weight:700">{{activeName}} <span style="font-family:'Space Grotesk';font-size:18px;color:#E0577A">{{activeCount}} سؤال</span></h1></div>
+    <button type="button" class="btn" style="height:44px;padding:0 16px;border-radius:14px;border:1px solid #F3D3DD;background:#fff;font:inherit;font-size:14px;color:#3A1240">استيراد Excel</button>
+    <button type="button" class="btn" onClick="{{openUpload}}" style="height:44px;padding:0 16px;border-radius:14px;border:1px solid #F3D3DD;background:#fff;font:inherit;font-size:14px;color:#3A1240">رفع صور + مفتاح إجابة</button>
+    <button type="button" class="btn" style="height:44px;padding:0 18px;border-radius:14px;border:0;background:#E0577A;font:inherit;font-size:14px;color:#fff;font-weight:600">+ سؤال جديد</button>
+  </div>
+
+  <div style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap;align-items:center">
+    <sc-for list="{{filters}}" as="f" hint-placeholder-count="6"><button type="button" class="chip" onClick="{{f.pick}}" style="height:36px;padding:0 14px;border-radius:999px;border:1px solid {{f.bd}};background:{{f.bg}};color:{{f.fg}};font:inherit;font-size:13px">{{f.t}}</button></sc-for>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:20px">
+    <sc-for list="{{qs}}" as="q" hint-placeholder-count="9">
+      <article class="qc rise" style="border-radius:22px;background:#fff;border:1px solid #F3D3DD;padding:16px;position:relative">
+        <div style="height:110px;border-radius:14px;background:#FBF6EF;border:1px solid #EFE3D6;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box"><span dir="ltr" style="font-family:'Space Grotesk';font-size:14px;line-height:1.5;text-align:center;color:#3A1240">{{q.text}}</span></div>
+        <div style="display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;font-size:12px">
+          <span style="padding:4px 10px;border-radius:999px;background:{{q.dBg}};color:{{q.dFg}}">{{q.diff}}</span>
+          <span style="padding:4px 10px;border-radius:999px;background:#F4EEF1;color:#6B3E58">{{q.type}}</span>
+          <span style="padding:4px 10px;border-radius:999px;background:{{q.sBg}};color:{{q.sFg}}">{{q.src}}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12px;color:#8A4A64"><span>الإجابة: <strong style="font-family:'Space Grotesk';color:#2FB572;font-size:14px">{{q.ans}}</strong></span><span>اتستخدم في {{q.used}} امتحان</span></div>
+        <div class="acts" style="position:absolute;top:24px;left:24px;display:flex;gap:6px">
+          <button type="button" aria-label="اعمليه تحدي الأسبوع" title="اعمليه تحدي الأسبوع" style="width:34px;height:34px;border-radius:10px;border:0;background:#FFF1D2;color:#B07A10;cursor:pointer"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.6 6.7 19.5l1.1-6-4.4-4.2 6-.8z"></path></svg></button>
+          <button type="button" aria-label="تعديل" style="width:34px;height:34px;border-radius:10px;border:0;background:#3A1240;color:#fff;cursor:pointer"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg></button>
+          <button type="button" aria-label="حذف" style="width:34px;height:34px;border-radius:10px;border:0;background:#FDEDEB;color:#9B2C22;cursor:pointer"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg></button>
+        </div>
+      </article>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{showUpload}}" hint-placeholder-val="{{true}}">
+    <div class="slide" style="position:absolute;top:16px;left:16px;width:400px;border-radius:28px;background:#2A0C30;color:#FCEFF3;padding:24px;box-shadow:0 40px 80px -30px rgba(42,12,48,.7);z-index:2">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:19px;font-weight:600">رفع أسئلة بالجملة</h2><button type="button" onClick="{{closeUpload}}" aria-label="إغلاق" style="width:36px;height:36px;border-radius:12px;border:0;background:rgba(252,239,243,.1);color:#fff;cursor:pointer">×</button></div>
+      <div style="margin-top:18px;font-size:13px;color:#F3B6C6">1 · الدرس والصعوبة</div>
+      <div style="display:flex;gap:8px;margin-top:8px"><span dir="ltr" style="flex:1;padding:10px 12px;border-radius:12px;background:rgba(252,239,243,.08);border:1px solid rgba(243,182,198,.25);font-size:14px">{{activeName}}</span><span style="padding:10px 12px;border-radius:12px;background:rgba(252,239,243,.08);border:1px solid rgba(243,182,198,.25);font-size:14px">متوسط</span></div>
+      <div style="margin-top:16px;font-size:13px;color:#F3B6C6">2 · صور الأسئلة</div>
+      <div style="margin-top:8px;border-radius:18px;border:1.5px dashed rgba(243,182,198,.5);padding:18px;text-align:center;font-size:14px;color:#E9C9D3">اسحب الصور هنا أو الصقها بـ Ctrl+V<div style="display:flex;gap:6px;justify-content:center;margin-top:12px"><span style="width:44px;height:44px;border-radius:10px;background:rgba(252,239,243,.12)"></span><span style="width:44px;height:44px;border-radius:10px;background:rgba(252,239,243,.12)"></span><span style="width:44px;height:44px;border-radius:10px;background:rgba(252,239,243,.12)"></span><span style="width:44px;height:44px;border-radius:10px;background:#E0577A;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-size:13px">+9</span></div><div style="font-size:12px;margin-top:8px;color:#F3B6C6">12 صورة جاهزة</div></div>
+      <div style="margin-top:16px;font-size:13px;color:#F3B6C6">3 · مفتاح الإجابة</div>
+      <label style="display:block;margin-top:8px"><span style="position:absolute;width:1px;height:1px;overflow:hidden">مفتاح الإجابة</span><input dir="ltr" value="{{keyText}}" onChange="{{setKey}}" style="width:100%;box-sizing:border-box;height:46px;border-radius:12px;border:1px solid rgba(243,182,198,.35);background:rgba(252,239,243,.08);color:#fff;font-family:'Space Grotesk';font-size:17px;letter-spacing:3px;padding:0 14px;outline:0"></label>
+      <div dir="ltr" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:10px">
+        <sc-for list="{{keyChips}}" as="k" hint-placeholder-count="12"><span style="width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-size:12px;background:{{k.bg}};color:{{k.fg}}">{{k.t}}</span></sc-for>
+      </div>
+      <div style="margin-top:8px;font-size:12px;color:{{keyStateColor}}">{{keyState}}</div>
+      <button type="button" class="btn" style="margin-top:18px;width:100%;height:48px;border-radius:14px;border:0;background:#E0577A;color:#fff;font:inherit;font-size:15px;font-weight:600">أضف 12 سؤال للبنك</button>
+    </div>
+  </sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { lesson: 2, filter: 'all', upload: true, key: 'ABDCABCDABCA' }; }
+  renderVals() {
+    var self = this, s = this.state;
+    var names = [['Solving Equations',42],['Isolations',18],['Equation of Line',36],['Inequalities',30],['Functions',40],['Powers',22],['Absolute Values',16],['Percentages',44],['Ratios',26],['Probability',20],['Triangles & Angles',34],['Direct / Inverse',12]];
+    var lessons = names.map(function (n, i) { var on = i === s.lesson;
+      return { name: n[0], count: n[1], bg: on ? '#3A1240' : 'transparent', fg: on ? '#fff' : '#2A0C30', countBg: on ? '#E0577A' : '#FCEFF3', pick: function () { self.setState({ lesson: i }); } }; });
+    var fl = [['all','الكل'],['easy','سهل'],['medium','متوسط'],['hard','صعب'],['real','من امتحان حقيقي'],['numeric','إجابة رقمية']];
+    var filters = fl.map(function (f) { var on = f[0] === s.filter;
+      return { t: f[1], bg: on ? '#3A1240' : '#fff', fg: on ? '#fff' : '#3A1240', bd: on ? '#3A1240' : '#F3D3DD', pick: function () { self.setState({ filter: f[0] }); } }; });
+    var D = { easy: ['سهل', '#E6F5EC', '#17663C'], medium: ['متوسط', '#FFF5E0', '#8A5A00'], hard: ['صعب', '#FDEDEB', '#9B2C22'] };
+    var all = [
+      ['Find the slope of the line through (1, 2) and (4, 11).', 'easy', 'اختيار', 'basic', 'C', 3],
+      ['Line L is perpendicular to y = −½x + 4 and passes through (2, 1).', 'medium', 'اختيار', 'real', 'A', 1],
+      ['What is the y-intercept of 3x − 2y = 12 ?', 'easy', 'رقمي', 'basic', '−6', 2],
+      ['Two lines are parallel; one passes through (0, 5) …', 'hard', 'اختيار', 'real', 'D', 1],
+      ['Which equation has a slope of 3 and passes through (−1, 2)?', 'medium', 'اختيار', 'basic', 'B', 4],
+      ['The graph of y = mx + b crosses the axes at (4, 0) and (0, 6).', 'hard', 'رقمي', 'real', '6', 0],
+      ['Write the equation of the line with x-intercept 3 …', 'medium', 'اختيار', 'basic', 'A', 2],
+      ['If the line y = kx − 3 passes through (2, 5), k = ?', 'easy', 'رقمي', 'basic', '4', 5],
+      ['Which point lies on the line 2x + y = 7 ?', 'easy', 'اختيار', 'real', 'C', 2]
+    ];
+    var qs = all.filter(function (q) { return s.filter === 'all' || q[1] === s.filter || (s.filter === 'real' && q[3] === 'real') || (s.filter === 'numeric' && q[2] === 'رقمي'); })
+      .map(function (q) { var d = D[q[1]]; return { text: q[0], diff: d[0], dBg: d[1], dFg: d[2], type: q[2], src: q[3] === 'real' ? 'امتحان حقيقي' : 'بيزكس', sBg: q[3] === 'real' ? '#F6EEFB' : '#FCEFF3', sFg: q[3] === 'real' ? '#6B2A8F' : '#B0426A', ans: q[4], used: q[5] }; });
+    var letters = (s.key || '').toUpperCase().replace(/[^A-Z]/g, '').split('');
+    var bad = letters.filter(function (c) { return 'ABCD'.indexOf(c) < 0; }).length;
+    var keyChips = letters.slice(0, 24).map(function (c) { var ok = 'ABCD'.indexOf(c) >= 0; return { t: c, bg: ok ? 'rgba(126,224,176,.18)' : 'rgba(255,123,123,.25)', fg: ok ? '#9BEBC4' : '#FFB1B1' }; });
+    var stateText = bad ? bad + ' حرف مش من A إلى D' : (letters.length === 12 ? '12 إجابة · مطابقة لعدد الصور' : letters.length + ' إجابة · المفروض 12');
+    return {
+      lessons: lessons, filters: filters, qs: qs,
+      activeName: names[s.lesson][0], activeCount: names[s.lesson][1],
+      showUpload: s.upload, openUpload: function () { self.setState({ upload: true }); }, closeUpload: function () { self.setState({ upload: false }); },
+      keyText: s.key, setKey: function (e) { self.setState({ key: e.target.value }); }, keyChips: keyChips,
+      keyState: stateText, keyStateColor: (!bad && letters.length === 12) ? '#9BEBC4' : '#F7D58A'
+    };
+  }
+}
+</script>
+</body>
+</html>

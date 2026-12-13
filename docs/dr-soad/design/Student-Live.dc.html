@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>الحصص اللايف</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFF8F5;font-family:'Readex Pro',sans-serif}
+a{color:#3A1240;text-decoration:none}a:hover{color:#E0577A}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(224,87,122,.65)}50%{box-shadow:0 0 0 16px rgba(224,87,122,0)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes eq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}.glow{animation:glow 1.8s infinite}.blink{animation:blink 1.2s infinite}
+.eq span{display:block;width:4px;border-radius:2px;background:#7EE0B0;transform-origin:bottom;animation:eq .9s ease-in-out infinite}
+.day{transition:transform .25s,box-shadow .25s}.day:hover{transform:translateY(-4px);box-shadow:0 16px 30px -22px rgba(58,18,64,.5)}
+.row{transition:background .2s}.row:hover{background:#FCEFF3}
+.dock a{transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s}.dock a:hover{transform:translateY(-10px) scale(1.12);background:rgba(252,239,243,.16)}
+.btn{transition:transform .2s,box-shadow .2s;cursor:pointer}.btn:hover{transform:translateY(-2px) scale(1.03)}
+.pv button{transition:background .25s,color .25s;cursor:pointer}
+</style>
+</helmet>
+<div dir="rtl" style="min-height:1200px;color:#2A0C30;position:relative;padding-bottom:130px">
+
+<header style="max-width:1280px;margin:0 auto;padding:24px 32px 0;display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap">
+  <div style="flex:1;min-width:0"><div style="font-size:14px;color:#E0577A;font-weight:600">الحصص اللايف</div><h1 style="margin:4px 0 0;font-size:32px;font-weight:700">EST بيزكس · السبت والثلاثاء 5 م</h1></div>
+  <div class="pv" style="display:flex;align-items:center;gap:6px;padding:4px;border-radius:999px;border:1px dashed #F3B6C6;font-size:12px;color:#8A4A64">
+    <span style="padding:0 8px">معاينة:</span>
+    <button type="button" onClick="{{setSoon}}" style="border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:12px;background:{{soonBg}};color:{{soonFg}}">قبل الحصة</button>
+    <button type="button" onClick="{{setLive}}" style="border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:12px;background:{{liveBg}};color:{{liveFg}}">الحصة شغالة</button>
+  </div>
+</header>
+
+<main style="max-width:1280px;margin:20px auto 0;padding:0 32px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px">
+  <section class="rise" style="grid-column:span 8;position:relative;overflow:hidden;border-radius:34px;background:#2A0C30;color:#FCEFF3;padding:30px;min-height:300px;display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+    <div style="position:absolute;width:460px;height:460px;border-radius:50%;background:#E0577A;opacity:.3;filter:blur(80px);left:-140px;top:-180px"></div>
+    <div style="position:relative;flex:1 1 320px;min-width:0">
+      <sc-if value="{{isLive}}" hint-placeholder-val="{{false}}">
+        <div style="display:inline-flex;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;background:rgba(126,224,176,.15);color:#9BEBC4;font-size:13px"><span class="eq" style="display:flex;align-items:flex-end;gap:2px;height:14px"><span style="height:14px"></span><span style="height:14px;animation-delay:.2s"></span><span style="height:14px;animation-delay:.4s"></span></span>لايف دلوقتي · بدأت من 8 دقايق</div>
+      </sc-if>
+      <sc-if value="{{isSoon}}" hint-placeholder-val="{{true}}">
+        <div style="display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(252,239,243,.1);color:#F3B6C6;font-size:13px">الحصة الجاية · النهارده 5:00 م</div>
+      </sc-if>
+      <h2 dir="ltr" style="margin:14px 0 6px;font-size:30px;font-weight:700;text-align:right">Systems of Equations</h2>
+      <div style="font-size:15px;color:#E9C9D3">مع د. سعاد حسن · 90 دقيقة</div>
+      <sc-if value="{{isSoon}}" hint-placeholder-val="{{true}}">
+        <div style="display:flex;gap:10px;margin-top:20px"><sc-for list="{{count}}" as="c" hint-placeholder-count="3"><div style="text-align:center;min-width:70px;padding:10px;border-radius:16px;background:rgba(252,239,243,.08)"><div style="font-family:'Space Grotesk';font-size:30px;font-weight:700">{{c.v}}</div><div style="font-size:11px;color:#F3B6C6">{{c.l}}</div></div></sc-for></div>
+        <div style="margin-top:14px;font-size:13px;color:#E9C9D3">زرار الدخول بيفتح قبل الحصة بـ 10 دقايق</div>
+      </sc-if>
+      <sc-if value="{{isLive}}" hint-placeholder-val="{{false}}">
+        <a href="#" class="btn glow" style="display:inline-flex;align-items:center;gap:10px;margin-top:22px;padding:16px 30px;border-radius:999px;background:#E0577A;color:#fff;font-size:18px;font-weight:700">ادخل الحصة
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg></a>
+        <div style="margin-top:14px;font-size:13px;color:#F7D58A">حضورك بيتسجّل أول ما تدخل · لو دخلت بعد 5:15 هتتسجّل متأخر</div>
+      </sc-if>
+    </div>
+    <div style="position:relative;width:200px;height:200px;border-radius:50%;background:#E0577A;overflow:hidden;border:5px solid rgba(243,182,198,.5);flex:none"><img src="/_blob/3c24af074d0b86dc7838580b460c30b1" alt="د. سعاد حسن" style="width:250px;margin:8px 0 0 -25px"></div>
+  </section>
+
+  <section class="rise" style="grid-column:span 4;border-radius:30px;background:#fff;border:1px solid #F3D3DD;padding:24px">
+    <h2 style="margin:0;font-size:17px;font-weight:600">حضوري</h2>
+    <div style="display:flex;align-items:center;gap:16px;margin-top:14px">
+      <svg aria-hidden="true" width="110" height="110" viewBox="0 0 110 110"><circle cx="55" cy="55" r="44" fill="none" stroke="#E6F5EC" stroke-width="13"></circle><circle cx="55" cy="55" r="44" fill="none" stroke="#2FB572" stroke-width="13" stroke-dasharray="254 277" stroke-linecap="round" transform="rotate(-90 55 55)"></circle><text x="55" y="62" text-anchor="middle" font-family="Space Grotesk" font-size="22" font-weight="700" fill="#2A0C30">92%</text></svg>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:13px"><span style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:3px;background:#2FB572"></i>حاضر 21</span><span style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:3px;background:#E9A23B"></i>متأخر 2</span><span style="display:flex;align-items:center;gap:8px"><i style="width:10px;height:10px;border-radius:3px;background:#E5534B"></i>غايب 1</span></div>
+    </div>
+    <div style="margin-top:14px;font-size:12px;color:#8A4A64;line-height:1.7">كل حصة بتحضرها بتظهر لولي أمرك في البوابة</div>
+  </section>
+
+  <section style="grid-column:span 12">
+    <h2 style="margin:0 0 12px;font-size:18px;font-weight:700">الأسبوع ده</h2>
+    <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px">
+      <sc-for list="{{week}}" as="d" hint-placeholder-count="7"><div class="day" style="border-radius:22px;padding:14px;min-height:110px;background:{{d.bg}};border:1px solid {{d.bd}};color:{{d.fg}}"><div style="font-size:12px;opacity:.8">{{d.day}}</div><div style="font-family:'Space Grotesk';font-size:24px;font-weight:700">{{d.date}}</div><sc-if value="{{d.has}}" hint-placeholder-val="{{false}}"><div style="margin-top:8px;font-size:12px;padding:6px 8px;border-radius:10px;background:{{d.chipBg}}">{{d.what}}</div></sc-if></div></sc-for>
+    </div>
+  </section>
+
+  <section style="grid-column:span 12;border-radius:28px;background:#fff;border:1px solid #F3D3DD;padding:10px 14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px"><h2 style="margin:0;font-size:17px;font-weight:600">الحصص اللي فاتت</h2><span style="font-size:13px;color:#8A4A64">التسجيل بيتحط في الدروس بعد الحصة</span></div>
+    <sc-for list="{{past}}" as="p" hint-placeholder-count="5"><div class="row" style="display:grid;grid-template-columns:110px minmax(0,1fr) 120px 150px;gap:12px;align-items:center;padding:12px 10px;border-top:1px solid #F4EEF1;border-radius:12px"><span style="font-size:13px;color:#8A4A64">{{p.d}}</span><span dir="ltr" style="text-align:right;font-size:15px;font-weight:500">{{p.t}}</span><span style="justify-self:start;font-size:12px;padding:4px 12px;border-radius:999px;background:{{p.bg}};color:{{p.fg}}">{{p.s}}</span><a href="Student-Lessons.dc.html" style="font-size:13px;color:#E0577A;display:flex;align-items:center;gap:6px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>شوف التسجيل</a></div></sc-for>
+  </section>
+</main>
+
+<nav class="dock" aria-label="القائمة" style="position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:10px;border-radius:28px;background:rgba(42,12,48,.88);backdrop-filter:blur(16px);border:1px solid rgba(243,182,198,.25)">
+  <a href="Student-Home.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"></path></svg>الرئيسية</a>
+  <a href="Student-Lessons.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7v14H4zM13 5h7v14h-7z"></path></svg>الدروس</a>
+  <a href="Student-Live.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;background:#E0577A;color:#fff;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path></svg>اللايف</a>
+  <a href="Exam.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM6 6h12v15H6zM9 12l2 2 4-4"></path></svg>الامتحانات</a>
+  <a href="Student-Mistakes.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M9 9l6 6M15 9l-6 6"></path></svg>أخطائي</a>
+  <a href="Analytics.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>تحليلاتي</a>
+  <a href="#" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>حسابي</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { live: false }; }
+  renderVals() {
+    var self = this, L = this.state.live;
+    var days = [['السبت', 13, 'Systems · 5 م', 1], ['الأحد', 14], ['الاثنين', 15], ['الثلاثاء', 16, 'Inequalities · 5 م', 2], ['الأربعاء', 17], ['الخميس', 18, 'كويز Linear', 3], ['الجمعة', 19]];
+    var week = days.map(function (d, i) { var today = i === 0;
+      return { day: d[0], date: d[1], has: !!d[2], what: d[2] || '', bg: today ? '#3A1240' : (d[2] ? '#fff' : '#FBF4F6'), bd: today ? '#3A1240' : '#F3D3DD', fg: today ? '#FCEFF3' : '#2A0C30',
+        chipBg: today ? '#E0577A' : (d[3] === 3 ? '#F6EEFB' : '#FCEFF3') }; });
+    var P = [['الثلاثاء 9 ديسمبر', 'Linear Equations', 'p'], ['السبت 6 ديسمبر', 'Keywords in Equations', 'l'], ['الثلاثاء 2 ديسمبر', 'Isolations', 'p'], ['السبت 29 نوفمبر', 'Solving Equations', 'a'], ['الثلاثاء 25 نوفمبر', 'Dealing with Variables', 'p']];
+    var M = { p: ['حضرت', '#E6F5EC', '#17663C'], l: ['متأخر 18 د', '#FFF5E0', '#8A5A00'], a: ['غبت', '#FDEDEB', '#9B2C22'] };
+    return {
+      isLive: L, isSoon: !L,
+      setSoon: function () { self.setState({ live: false }); }, setLive: function () { self.setState({ live: true }); },
+      soonBg: L ? 'transparent' : '#3A1240', soonFg: L ? '#8A4A64' : '#fff', liveBg: L ? '#3A1240' : 'transparent', liveFg: L ? '#fff' : '#8A4A64',
+      count: [{ v: '02', l: 'ساعة' }, { v: '14', l: 'دقيقة' }, { v: '36', l: 'ثانية' }],
+      week: week, past: P.map(function (p) { var m = M[p[2]]; return { d: p[0], t: p[1], s: m[0], bg: m[1], fg: m[2] }; })
+    };
+  }
+}
+</script>
+</body>
+</html>

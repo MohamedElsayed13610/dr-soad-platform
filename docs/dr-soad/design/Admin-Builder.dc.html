@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>إنشاء امتحان بيزكس</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFF8F5;font-family:'Readex Pro',sans-serif}
+a{color:#3A1240;text-decoration:none}a:hover{color:#E0577A}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.rail a{transition:background .2s,transform .2s}.rail a:hover{background:rgba(252,239,243,.14);transform:scale(1.08)}
+.row{transition:box-shadow .25s,border-color .25s}.row:hover{border-color:#F3B6C6;box-shadow:0 16px 30px -24px rgba(58,18,64,.5)}
+.btn{transition:transform .2s,box-shadow .2s;cursor:pointer}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px -12px rgba(224,87,122,.6)}
+.pick{transition:background .2s,color .2s,border-color .2s;cursor:pointer}
+input[type=range]{accent-color:#E0577A;width:100%;height:28px;cursor:pointer}
+.seg{transition:flex-grow .5s cubic-bezier(.2,.8,.2,1)}
+</style>
+</helmet>
+<div dir="rtl" style="display:flex;flex-wrap:wrap;min-height:1000px;color:#2A0C30">
+
+<nav class="rail" aria-label="قائمة الإدارة" style="flex:0 0 92px;background:#2A0C30;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 0">
+  <svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" style="margin-bottom:12px"><path d="M20 2 36 11v18L20 38 4 29V11Z" fill="#E0577A"></path><path d="M27 13.5c-1.6-1.6-4-2.3-6.6-2.3-3.6 0-6 1.8-6 4.4 0 6 12.6 3.4 12.6 9.4 0 2.7-2.6 4.6-6.4 4.6-2.8 0-5.4-1-7-2.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"></path></svg>
+  <a href="#" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"></path></svg>الرئيسية</a>
+  <a href="Admin-Student.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>الطلبة</a>
+  <a href="Admin-AddStudent.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"></circle><path d="M2 21c1.5-4 4.5-6 8-6 1.6 0 3 .4 4.2 1M19 14v6M16 17h6"></path></svg>إضافة طالب</a>
+  <a href="Admin-Groups.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="3"></circle><circle cx="16" cy="9" r="3"></circle><path d="M2 20c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5M14.5 15.6c.5-.1 1-.1 1.5-.1 3 0 5.2 1.5 6 4.5"></path></svg>الجروبات</a>
+  <a href="Admin-Attendance.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"></path></svg>الحضور</a>
+  <a href="Admin-Bank.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"></path><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path></svg>بنك الأسئلة</a>
+  <a href="Admin-Builder.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;background:#E0577A;color:#fff"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM6 6h12v15H6zM9 12l2 2 4-4"></path></svg>الامتحانات</a>
+  <a href="Admin-Reports.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>التقارير</a>
+  <a href="Admin-Appearance.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4;margin-top:auto"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="8" cy="10" r="1.3"></circle><circle cx="12" cy="7.5" r="1.3"></circle><circle cx="16" cy="10" r="1.3"></circle></svg>المظهر</a>
+</nav>
+
+<main style="flex:1 1 600px;min-width:0;padding:26px 30px;box-sizing:border-box">
+  <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+    <div style="flex:1;min-width:0"><div style="font-size:13px;color:#8A4A64">الامتحانات / جديد</div><h1 style="margin:2px 0 0;font-size:28px;font-weight:700">امتحان بيزكس جديد</h1></div>
+    <div style="display:flex;gap:6px;align-items:center;font-size:13px">
+      <span style="display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:#3A1240;color:#fff"><b style="font-family:'Space Grotesk'">1</b>الدروس والنسب</span><span style="width:22px;height:2px;background:#F3D3DD"></span>
+      <span style="display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:#fff;border:1px solid #F3D3DD;color:#6B3E58"><b style="font-family:'Space Grotesk'">2</b>معاينة الأسئلة</span><span style="width:22px;height:2px;background:#F3D3DD"></span>
+      <span style="display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:#fff;border:1px solid #F3D3DD;color:#6B3E58"><b style="font-family:'Space Grotesk'">3</b>الميعاد والنشر</span>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:22px;align-items:flex-start">
+    <section style="flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#6B3E58">اسم الامتحان<input value="Quiz · Linear Equations" style="height:46px;border-radius:14px;border:1px solid #F3D3DD;padding:0 14px;font:inherit;font-size:15px;color:#2A0C30;background:#fff"></label>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#6B3E58">عدد الأسئلة
+          <div style="display:flex;align-items:center;height:46px;border-radius:14px;border:1px solid #F3D3DD;background:#fff;overflow:hidden">
+            <button type="button" onClick="{{minus}}" aria-label="أقل" style="width:46px;height:46px;border:0;background:#FCEFF3;font-size:20px;color:#3A1240;cursor:pointer">−</button>
+            <strong style="flex:1;text-align:center;font-family:'Space Grotesk';font-size:20px;color:#2A0C30">{{total}}</strong>
+            <button type="button" onClick="{{plus}}" aria-label="أكتر" style="width:46px;height:46px;border:0;background:#FCEFF3;font-size:20px;color:#3A1240;cursor:pointer">+</button>
+          </div></div>
+        <label style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#6B3E58">المدة بالدقايق<input value="30" style="height:46px;border-radius:14px;border:1px solid #F3D3DD;padding:0 14px;font:inherit;font-size:15px;color:#2A0C30;background:#fff;font-family:'Space Grotesk'"></label>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><h2 style="margin:0;font-size:17px;font-weight:600">الدروس ونسبة كل درس</h2><span style="font-size:13px;color:#8A4A64">حرّك الشريط عشان تغيّر النسبة</span></div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+        <div class="row rise" style="border-radius:22px;background:#fff;border:1px solid #F3D3DD;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:16px;align-items:center">
+          <div><div dir="ltr" style="font-size:15px;font-weight:600;text-align:right">{{r.name}}</div><div style="font-size:12px;color:{{r.availColor}};margin-top:2px">{{r.avail}}</div></div>
+          <label style="display:block"><span style="position:absolute;width:1px;height:1px;overflow:hidden">نسبة {{r.name}}</span><input type="range" min="0" max="100" step="5" value="{{r.p}}" onChange="{{r.set}}"></label>
+          <div style="display:flex;align-items:center;gap:10px"><strong style="font-family:'Space Grotesk';font-size:20px;min-width:52px;text-align:center;color:#E0577A">{{r.pct}}</strong><span style="padding:6px 12px;border-radius:999px;background:#3A1240;color:#fff;font-family:'Space Grotesk';font-size:13px;min-width:56px;text-align:center">{{r.count}} س</span></div>
+        </div>
+      </sc-for>
+      <button type="button" class="pick" style="height:50px;border-radius:18px;border:1.5px dashed #F3B6C6;background:transparent;font:inherit;font-size:14px;color:#B0426A">+ أضف درس من البنك</button>
+
+      <div style="border-radius:22px;background:#fff;border:1px solid #F3D3DD;padding:18px">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:16px;font-weight:600">توزيع الصعوبة</h2><span style="font-size:12px;color:#8A4A64">اختياري</span></div>
+        <div style="display:flex;height:40px;border-radius:14px;overflow:hidden;margin-top:12px;font-size:13px;font-weight:600">
+          <div class="seg" style="flex:30;background:#E6F5EC;color:#17663C;display:flex;align-items:center;justify-content:center">سهل 30%</div>
+          <div class="seg" style="flex:50;background:#FFF5E0;color:#8A5A00;display:flex;align-items:center;justify-content:center">متوسط 50%</div>
+          <div class="seg" style="flex:20;background:#FDEDEB;color:#9B2C22;display:flex;align-items:center;justify-content:center">صعب 20%</div>
+        </div>
+      </div>
+    </section>
+
+    <aside style="flex:0 1 340px;min-width:280px;position:relative;overflow:hidden;border-radius:28px;background:#2A0C30;color:#FCEFF3;padding:24px">
+      <div style="position:absolute;width:260px;height:260px;border-radius:50%;background:#E0577A;opacity:.25;filter:blur(60px);left:-90px;top:-90px"></div>
+      <div style="position:relative">
+        <div style="font-size:13px;color:#F3B6C6">ملخص الامتحان</div>
+        <div style="font-family:'Space Grotesk';font-size:48px;font-weight:700;line-height:1.1;margin-top:6px">{{total}}<span style="font-size:16px;color:#E9C9D3"> سؤال · 30 دقيقة</span></div>
+        <div style="display:flex;height:16px;border-radius:10px;overflow:hidden;margin-top:16px;background:rgba(252,239,243,.1)">
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><div class="seg" style="flex:{{r.p}};background:{{r.c}}"></div></sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;font-size:14px">
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:3px;background:{{r.c}}"></span><span dir="ltr" style="flex:1;text-align:right">{{r.name}}</span><strong style="font-family:'Space Grotesk'">{{r.count}}</strong></div></sc-for>
+        </div>
+        <div style="margin-top:16px;padding:12px 14px;border-radius:14px;background:{{sumBg}};color:{{sumFg}};font-size:13px">{{sumText}}</div>
+        <div style="margin-top:10px;font-size:12px;color:#E9C9D3;line-height:1.7">الأسئلة بتتسحب عشوائي من البنك مرة واحدة، وكل الطلبة بياخدوا نفس الأسئلة. تقدر تبدّل أي سؤال في الخطوة الجاية.</div>
+        <button type="button" class="btn" style="margin-top:18px;width:100%;height:50px;border-radius:16px;border:0;background:#E0577A;color:#fff;font:inherit;font-size:16px;font-weight:600">اسحب الأسئلة وعاين</button>
+      </div>
+    </aside>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { total: 20, p: [50, 30, 20, 0] }; }
+  renderVals() {
+    var self = this, s = this.state;
+    var meta = [['Linear Equations', 42, '#E0577A'], ['Systems of Equations', 28, '#F3B6C6'], ['Inequalities', 30, '#C77DDB'], ['Word Problems', 6, '#7EE0B0']];
+    var sum = s.p.reduce(function (a, b) { return a + b; }, 0);
+    var raw = s.p.map(function (p) { return sum ? s.total * p / sum : 0; });
+    var counts = raw.map(Math.floor), left = s.total - counts.reduce(function (a, b) { return a + b; }, 0);
+    raw.map(function (r, i) { return [r - Math.floor(r), i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, left).forEach(function (x) { counts[x[1]]++; });
+    var rows = meta.map(function (m, i) { var short = counts[i] > m[1];
+      return { name: m[0], p: s.p[i], pct: s.p[i] + '%', count: counts[i], c: m[2],
+        avail: short ? 'البنك فيه ' + m[1] + ' بس — زوّد أسئلة' : m[1] + ' سؤال في البنك', availColor: short ? '#B23A33' : '#8A4A64',
+        set: function (e) { var np = s.p.slice(); np[i] = parseInt(e.target.value, 10) || 0; self.setState({ p: np }); } }; });
+    var ok = sum === 100;
+    return {
+      total: s.total, rows: rows,
+      plus: function () { self.setState({ total: Math.min(100, s.total + 5) }); }, minus: function () { self.setState({ total: Math.max(5, s.total - 5) }); },
+      sumText: ok ? 'مجموع النسب 100% — جاهز' : 'مجموع النسب ' + sum + '% — لازم يبقى 100%',
+      sumBg: ok ? 'rgba(126,224,176,.15)' : 'rgba(242,196,107,.18)', sumFg: ok ? '#9BEBC4' : '#F7D58A'
+    };
+  }
+}
+</script>
+</body>
+</html>

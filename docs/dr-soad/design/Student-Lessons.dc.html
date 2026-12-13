@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>الدروس</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFF8F5;font-family:'Readex Pro',sans-serif}
+a{color:#3A1240;text-decoration:none}a:hover{color:#E0577A}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes drift{0%{transform:translate(0,0)}25%{transform:translate(-180px,60px)}50%{transform:translate(-60px,170px)}75%{transform:translate(-260px,110px)}100%{transform:translate(0,0)}}
+@keyframes ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.7);opacity:0}}
+.rise{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}.wm{animation:drift 24s ease-in-out infinite}
+.ping{animation:ping 1.8s ease-out infinite}
+.les{transition:background .2s,transform .2s;cursor:pointer}.les:hover{background:#FCEFF3;transform:translateX(-3px)}
+.play{transition:transform .3s cubic-bezier(.2,.8,.2,1)}.play:hover{transform:scale(1.1)}
+.mat{transition:transform .25s,box-shadow .25s}.mat:hover{transform:translateY(-3px);box-shadow:0 16px 28px -20px rgba(58,18,64,.5)}
+.dock a{transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s}.dock a:hover{transform:translateY(-10px) scale(1.12);background:rgba(252,239,243,.16)}
+.btn{transition:transform .2s,box-shadow .2s;cursor:pointer}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px -12px rgba(224,87,122,.6)}
+</style>
+</helmet>
+<div dir="rtl" style="min-height:1100px;color:#2A0C30;position:relative;padding-bottom:130px">
+
+<header style="max-width:1280px;margin:0 auto;padding:24px 32px 0;display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap">
+  <div style="flex:1;min-width:0"><div style="font-size:14px;color:#E0577A;font-weight:600">الدروس · كورس البيزكس</div><h1 style="margin:4px 0 0;font-size:32px;font-weight:700">خلّصت 14 من 17 درس</h1></div>
+  <div style="flex:0 1 320px;min-width:220px"><div style="height:12px;border-radius:12px;background:#F3D3DD"><div style="width:82%;height:12px;border-radius:12px;background:#E0577A"></div></div><div style="display:flex;justify-content:space-between;font-size:12px;color:#8A4A64;margin-top:6px"><span>82%</span><span>فاضل حوالي ساعتين</span></div></div>
+</header>
+
+<main style="max-width:1280px;margin:20px auto 0;padding:0 32px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+  <aside style="flex:0 1 330px;min-width:280px;border-radius:28px;background:#fff;border:1px solid #F3D3DD;padding:14px">
+    <sc-for list="{{sections}}" as="sec" hint-placeholder-count="4">
+      <div style="padding:8px 8px 4px;display:flex;justify-content:space-between;align-items:center"><strong style="font-size:14px">{{sec.t}}</strong><span style="font-family:'Space Grotesk';font-size:12px;color:#8A4A64">{{sec.done}}</span></div>
+      <sc-for list="{{sec.items}}" as="l" hint-placeholder-count="3">
+        <div class="les" onClick="{{l.pick}}" style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;background:{{l.bg}}">
+          <span style="width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none;background:{{l.icBg}};color:{{l.icFg}};font-family:'Space Grotesk';font-size:11px;font-weight:700">{{l.ic}}</span>
+          <span style="flex:1;min-width:0"><span dir="ltr" style="display:block;text-align:right;font-size:13px;font-weight:{{l.w}};color:{{l.fg}};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{l.n}}</span><span style="display:block;font-size:11px;color:#8A4A64">{{l.meta}}</span></span>
+        </div>
+      </sc-for>
+    </sc-for>
+  </aside>
+
+  <section style="flex:1 1 600px;min-width:0;display:flex;flex-direction:column;gap:16px">
+    <div class="rise" style="position:relative;aspect-ratio:16/9;border-radius:30px;overflow:hidden;background:#2A0C30">
+      <div style="position:absolute;width:520px;height:520px;border-radius:50%;background:#E0577A;opacity:.22;filter:blur(90px);left:-120px;top:-160px"></div>
+      <svg aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;opacity:.12" viewBox="0 0 800 450" preserveAspectRatio="none"><g stroke="#F3B6C6" fill="none"><path d="M0 75H800M0 150H800M0 225H800M0 300H800M0 375H800M100 0V450M200 0V450M300 0V450M400 0V450M500 0V450M600 0V450M700 0V450"></path><path d="M120 380 Q 320 40 520 380" stroke-width="3"></path></g><text x="560" y="120" fill="#F3B6C6" font-size="30" font-family="serif">y = ax² + bx + c</text></svg>
+      <div class="wm" style="position:absolute;top:40px;left:70%;font-family:'Space Grotesk';font-size:13px;color:rgba(252,239,243,.35);white-space:nowrap">S-24031 · يوسف خالد</div>
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+        <button type="button" class="play" aria-label="تشغيل" style="position:relative;width:92px;height:92px;border-radius:50%;border:0;background:#E0577A;color:#fff;cursor:pointer"><span class="ping" style="position:absolute;inset:0;border-radius:50%;border:2px solid #F3B6C6"></span><svg aria-hidden="true" width="34" height="34" viewBox="0 0 24 24" fill="currentColor" style="margin-right:-4px"><path d="M8 5v14l11-7z"></path></svg></button>
+      </div>
+      <div style="position:absolute;bottom:0;left:0;right:0;padding:18px 22px;display:flex;align-items:center;gap:12px;color:#FCEFF3">
+        <span style="font-family:'Space Grotesk';font-size:13px">{{pos}}</span>
+        <div style="flex:1;height:6px;border-radius:6px;background:rgba(252,239,243,.2)"><div style="width:{{watched}};height:6px;border-radius:6px;background:#F3B6C6"></div></div>
+        <span style="font-family:'Space Grotesk';font-size:13px">{{dur}}</span>
+        <span style="font-size:12px;padding:4px 10px;border-radius:8px;background:rgba(252,239,243,.12)">1.25x</span>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;color:#8A4A64">{{secName}} · الدرس {{num}}</div>
+        <h2 dir="ltr" style="margin:4px 0 0;font-size:26px;font-weight:700;text-align:right">{{title}}</h2>
+        <p style="margin:8px 0 0;font-size:15px;line-height:1.8;color:#6B3E58;max-width:640px">{{desc}}</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn" style="height:48px;padding:0 20px;border-radius:999px;border:0;background:#E0577A;color:#fff;font:inherit;font-size:15px;font-weight:600">خلّصت الدرس</button>
+        <a href="Exam.dc.html" class="btn" style="height:48px;padding:0 20px;border-radius:999px;background:#3A1240;color:#fff;display:flex;align-items:center;font-size:15px">كويز الدرس</a>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
+      <a href="#" class="mat" style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;background:#fff;border:1px solid #F3D3DD;color:#2A0C30"><span style="width:44px;height:44px;border-radius:14px;background:#FCEFF3;color:#E0577A;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-size:12px;font-weight:700">PDF</span><span><span style="display:block;font-size:14px;font-weight:500">ملزمة الدرس</span><span style="display:block;font-size:12px;color:#8A4A64">12 صفحة</span></span></a>
+      <a href="#" class="mat" style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;background:#fff;border:1px solid #F3D3DD;color:#2A0C30"><span style="width:44px;height:44px;border-radius:14px;background:#F6EEFB;color:#6B2A8F;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg></span><span><span style="display:block;font-size:14px;font-weight:500">واجب الدرس</span><span style="display:block;font-size:12px;color:#8A4A64">15 سؤال</span></span></a>
+      <a href="Student-Live.dc.html" class="mat" style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;background:#fff;border:1px solid #F3D3DD;color:#2A0C30"><span style="width:44px;height:44px;border-radius:14px;background:#E6F5EC;color:#17663C;display:flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path></svg></span><span><span style="display:block;font-size:14px;font-weight:500">تسجيل اللايف</span><span style="display:block;font-size:12px;color:#8A4A64">حصة السبت 6 ديسمبر</span></span></a>
+    </div>
+  </section>
+</main>
+
+<nav class="dock" aria-label="القائمة" style="position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:10px;border-radius:28px;background:rgba(42,12,48,.88);backdrop-filter:blur(16px);border:1px solid rgba(243,182,198,.25)">
+  <a href="Student-Home.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"></path></svg>الرئيسية</a>
+  <a href="Student-Lessons.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;background:#E0577A;color:#fff;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7v14H4zM13 5h7v14h-7z"></path></svg>الدروس</a>
+  <a href="Student-Live.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path></svg>اللايف</a>
+  <a href="Exam.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM6 6h12v15H6zM9 12l2 2 4-4"></path></svg>الامتحانات</a>
+  <a href="Student-Mistakes.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M9 9l6 6M15 9l-6 6"></path></svg>أخطائي</a>
+  <a href="Analytics.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>تحليلاتي</a>
+  <a href="#" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>حسابي</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { sel: 'Quadratics · Part 2' }; }
+  renderVals() {
+    var self = this, s = this.state;
+    var S = [
+      ['Algebra Basics', [['Dealing with Variables', 'd', 24], ['Solving Equations', 'd', 31], ['Isolations', 'd', 18], ['Keywords in Equations', 'd', 22]]],
+      ['Linear', [['Linear Equations', 'd', 35], ['Systems of Equations', 'd', 40], ['Inequalities', 'd', 28]]],
+      ['Functions & Quadratics', [['Functions & Domain', 'd', 33], ['Quadratics · Part 1', 'd', 37], ['Quadratics · Part 2', 'n', 30], ['Parabola', 'l', 26]]],
+      ['Ratios & Geometry', [['Ratios', 'd', 20], ['Percentages', 'd', 25], ['Equation of Line', 'd', 34], ['Area & Perimeter', 'd', 22], ['Triangles & Angles', 'l', 30], ['Trigonometry', 'l', 28]]]
+    ];
+    var num = 0, cur = null;
+    var sections = S.map(function (sec) { var done = 0;
+      var items = sec[1].map(function (l) { num++; var on = l[0] === s.sel; if (l[1] === 'd') done++; if (on) cur = { t: l[0], sec: sec[0], n: num, d: l[2], st: l[1] };
+        var ic = l[1] === 'd' ? '✓' : (l[1] === 'n' ? '▶' : String(num));
+        return { n: l[0], meta: l[2] + ' دقيقة' + (l[1] === 'n' ? ' · بتتفرج عليه' : ''), ic: ic, bg: on ? '#FCEFF3' : 'transparent', fg: '#2A0C30', w: on ? 600 : 400,
+          icBg: l[1] === 'd' ? '#E6F5EC' : (l[1] === 'n' ? '#E0577A' : '#F4EEF1'), icFg: l[1] === 'd' ? '#17663C' : (l[1] === 'n' ? '#fff' : '#8A4A64'),
+          pick: function () { self.setState({ sel: l[0] }); } }; });
+      return { t: sec[0], done: done + ' / ' + sec[1].length, items: items }; });
+    var w = cur.st === 'd' ? 100 : (cur.st === 'n' ? 60 : 0);
+    var m = Math.round(cur.d * w / 100);
+    return { sections: sections, title: cur.t, secName: cur.sec, num: cur.n,
+      desc: 'شرح د. سعاد للدرس خطوة بخطوة، مع أمثلة من امتحانات EST اللي فاتت. اتفرج للآخر عشان الدرس يتعلّم إنه خلص.',
+      pos: m + ':00', dur: cur.d + ':00', watched: w + '%' };
+  }
+}
+</script>
+</body>
+</html>

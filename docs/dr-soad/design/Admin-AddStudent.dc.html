@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>إضافة طالب</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFF8F5;font-family:'Readex Pro',sans-serif}
+a{color:#3A1240;text-decoration:none}a:hover{color:#E0577A}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-8px) rotate(1deg)}}
+.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}.float{animation:float 6s ease-in-out infinite}
+.rail a{transition:background .2s,transform .2s}.rail a:hover{background:rgba(252,239,243,.14);transform:scale(1.06)}
+.fld input,.fld select{height:46px;border-radius:14px;border:1px solid #F3D3DD;padding:0 14px;font:inherit;font-size:15px;color:#2A0C30;background:#fff;outline:0;transition:border-color .2s,box-shadow .2s}
+.fld input:focus{border-color:#E0577A;box-shadow:0 0 0 4px rgba(224,87,122,.15)}
+.opt{transition:background .2s,border-color .2s,transform .2s;cursor:pointer}.opt:hover{transform:translateY(-2px)}
+.btn{transition:transform .2s,box-shadow .2s;cursor:pointer}.btn:hover{transform:translateY(-2px);box-shadow:0 12px 24px -12px rgba(224,87,122,.6)}
+</style>
+</helmet>
+<div dir="rtl" style="display:flex;flex-wrap:wrap;min-height:1140px;color:#2A0C30">
+<nav class="rail" aria-label="قائمة الإدارة" style="flex:0 0 92px;background:#2A0C30;display:flex;flex-direction:column;align-items:center;gap:4px;padding:18px 0">
+  <svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" style="margin-bottom:12px"><path d="M20 2 36 11v18L20 38 4 29V11Z" fill="#E0577A"></path><path d="M27 13.5c-1.6-1.6-4-2.3-6.6-2.3-3.6 0-6 1.8-6 4.4 0 6 12.6 3.4 12.6 9.4 0 2.7-2.6 4.6-6.4 4.6-2.8 0-5.4-1-7-2.8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"></path></svg>
+  <a href="#" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"></path></svg>الرئيسية</a>
+  <a href="Admin-Student.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>الطلبة</a>
+  <a href="Admin-AddStudent.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;background:#E0577A;color:#fff"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"></circle><path d="M2 21c1.5-4 4.5-6 8-6 1.6 0 3 .4 4.2 1M19 14v6M16 17h6"></path></svg>إضافة طالب</a>
+  <a href="Admin-Groups.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="9" r="3"></circle><circle cx="16" cy="9" r="3"></circle><path d="M2 20c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5M14.5 15.6c.5-.1 1-.1 1.5-.1 3 0 5.2 1.5 6 4.5"></path></svg>الجروبات</a>
+  <a href="Admin-Attendance.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"></path></svg>الحضور</a>
+  <a href="Admin-Bank.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"></path><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path></svg>بنك الأسئلة</a>
+  <a href="Admin-Builder.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM6 6h12v15H6zM9 12l2 2 4-4"></path></svg>الامتحانات</a>
+  <a href="Admin-Reports.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>التقارير</a>
+  <a href="Admin-Appearance.dc.html" style="width:76px;padding:8px 0;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#F7DCE4;margin-top:auto"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><circle cx="8" cy="10" r="1.3"></circle><circle cx="12" cy="7.5" r="1.3"></circle><circle cx="16" cy="10" r="1.3"></circle></svg>المظهر</a>
+</nav>
+
+<main style="flex:1 1 600px;min-width:0;padding:26px 30px;box-sizing:border-box">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <div style="flex:1;min-width:0"><div style="font-size:13px;color:#8A4A64">الطلبة / جديد</div><h1 style="margin:2px 0 0;font-size:28px;font-weight:700">إضافة طالب</h1></div>
+    <button type="button" class="btn" style="height:44px;padding:0 16px;border-radius:14px;border:1px solid #F3D3DD;background:#fff;font:inherit;font-size:14px;color:#3A1240">استيراد من Excel</button>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:22px;align-items:flex-start">
+    <div style="flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px">
+
+      <section class="rise" style="border-radius:26px;background:#fff;border:1px solid #F3D3DD;padding:22px">
+        <h2 style="margin:0 0 14px;font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px"><span style="width:26px;height:26px;border-radius:8px;background:#3A1240;color:#fff;font-family:'Space Grotesk';font-size:13px;display:flex;align-items:center;justify-content:center">1</span>بيانات الطالب</h2>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+          <label class="fld" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#6B3E58">الاسم بالكامل<input value="{{name}}" onChange="{{setName}}"></label>
+          <label class="fld" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#6B3E58">موبايل الطالب<input dir="ltr" value="010 2345 6789" style="text-align:right;font-family:'Space Grotesk'"></label>
+          <label class="fld" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#6B3E58">المدرسة<input value="[اسم المدرسة]"></label>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#6B3E58">السنة الدراسية<div style="display:flex;gap:6px"><sc-for list="{{grades}}" as="g" hint-placeholder-count="3"><button type="button" class="opt" onClick="{{g.pick}}" style="flex:1;height:46px;border-radius:14px;border:1.5px solid {{g.bd}};background:{{g.bg}};color:{{g.fg}};font:inherit;font-size:14px">{{g.t}}</button></sc-for></div></div>
+        </div>
+      </section>
+
+      <section class="rise" style="border-radius:26px;background:#fff;border:1px solid #F3D3DD;padding:22px">
+        <h2 style="margin:0 0 14px;font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px"><span style="width:26px;height:26px;border-radius:8px;background:#3A1240;color:#fff;font-family:'Space Grotesk';font-size:13px;display:flex;align-items:center;justify-content:center">2</span>المسار والجروب</h2>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#6B3E58">الامتحان<div style="display:flex;gap:6px"><sc-for list="{{tracks}}" as="t" hint-placeholder-count="2"><button type="button" class="opt" onClick="{{t.pick}}" style="flex:1;height:46px;border-radius:14px;border:1.5px solid {{t.bd}};background:{{t.bg}};color:{{t.fg}};font:inherit;font-size:14px;font-family:'Space Grotesk';font-weight:700">{{t.t}}</button></sc-for></div></div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#6B3E58">الكورس اللي هيبدأ بيه<div style="display:flex;gap:6px"><sc-for list="{{stages}}" as="t" hint-placeholder-count="2"><button type="button" class="opt" onClick="{{t.pick}}" style="flex:1;height:46px;border-radius:14px;border:1.5px solid {{t.bd}};background:{{t.bg}};color:{{t.fg}};font:inherit;font-size:14px">{{t.t}}</button></sc-for></div></div>
+        </div>
+        <div style="font-size:13px;color:#6B3E58;margin:14px 0 8px">الجروب</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">
+          <sc-for list="{{groups}}" as="g" hint-placeholder-count="3"><button type="button" class="opt" onClick="{{g.pick}}" style="text-align:right;padding:12px 14px;border-radius:16px;border:1.5px solid {{g.bd}};background:{{g.bg}};font:inherit;color:#2A0C30"><div style="font-size:14px;font-weight:600">{{g.n}}</div><div style="font-size:12px;color:#8A4A64;margin-top:2px">{{g.w}}</div></button></sc-for>
+        </div>
+      </section>
+
+      <section class="rise" style="border-radius:26px;background:#FCEFF3;border:1px solid #F3D3DD;padding:22px">
+        <h2 style="margin:0 0 14px;font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px"><span style="width:26px;height:26px;border-radius:8px;background:#E0577A;color:#fff;font-family:'Space Grotesk';font-size:13px;display:flex;align-items:center;justify-content:center">3</span>ولي الأمر</h2>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+          <label class="fld" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#6B3E58">اسم ولي الأمر<input value="أ. خالد سعيد"></label>
+          <label class="fld" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#6B3E58">موبايل (واتساب)<input dir="ltr" value="012 8765 4321" style="text-align:right;font-family:'Space Grotesk'"></label>
+          <label class="fld" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#6B3E58">صلة القرابة<input value="الأب"></label>
+        </div>
+        <button type="button" onClick="{{toggleParent}}" style="margin-top:16px;width:100%;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;border:0;background:#fff;font:inherit;text-align:right;cursor:pointer">
+          <span style="width:52px;height:30px;border-radius:999px;background:{{pBg}};position:relative;display:block;flex:none"><span style="position:absolute;top:3px;right:{{pPos}};width:24px;height:24px;border-radius:50%;background:#fff;transition:right .25s"></span></span>
+          <span style="flex:1"><span style="display:block;font-size:15px;font-weight:600;color:#2A0C30">فعّل بوابة ولي الأمر</span><span style="display:block;font-size:12px;color:#8A4A64">يشوف الحضور والدرجات والتقارير الشهرية من موبايله</span></span>
+        </button>
+      </section>
+
+      <section class="rise" style="border-radius:26px;background:#fff;border:1px solid #F3D3DD;padding:22px">
+        <h2 style="margin:0 0 14px;font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px"><span style="width:26px;height:26px;border-radius:8px;background:#3A1240;color:#fff;font-family:'Space Grotesk';font-size:13px;display:flex;align-items:center;justify-content:center">4</span>الاشتراك</h2>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+          <label class="fld" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#6B3E58">ينتهي في<input dir="ltr" value="31 / 01 / 2027" style="text-align:right;font-family:'Space Grotesk'"></label>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#6B3E58">الحالة<span style="height:46px;border-radius:14px;background:#E6F5EC;color:#17663C;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600">نشط</span></div>
+        </div>
+      </section>
+    </div>
+
+    <aside style="flex:0 1 360px;min-width:300px;display:flex;flex-direction:column;gap:14px">
+      <div class="float" style="position:relative;overflow:hidden;border-radius:30px;background:#2A0C30;color:#FCEFF3;padding:24px">
+        <div style="position:absolute;width:240px;height:240px;border-radius:50%;background:#E0577A;opacity:.3;filter:blur(50px);left:-80px;top:-90px"></div>
+        <div style="position:relative;display:flex;align-items:center;gap:8px;font-size:12px;color:#F3B6C6"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 40 40"><path d="M20 2 36 11v18L20 38 4 29V11Z" fill="#E0577A"></path></svg>Dr. Soad Hassan · كارنيه الطالب</div>
+        <div style="position:relative;display:flex;align-items:center;gap:14px;margin-top:18px">
+          <span style="width:62px;height:62px;border-radius:20px;background:#F3B6C6;color:#3A1240;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700">{{initial}}</span>
+          <div style="min-width:0"><div style="font-size:19px;font-weight:700">{{name}}</div><div style="font-size:13px;color:#E9C9D3">{{cardMeta}}</div></div>
+        </div>
+        <div style="position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px">
+          <div style="border-radius:14px;background:rgba(252,239,243,.08);padding:10px 12px"><div style="font-size:11px;color:#F3B6C6">كود الطالب</div><div style="font-family:'Space Grotesk';font-size:20px;font-weight:700;letter-spacing:1px">S-24031</div></div>
+          <div style="border-radius:14px;background:rgba(252,239,243,.08);padding:10px 12px"><div style="font-size:11px;color:#F3B6C6">كلمة السر المؤقتة</div><div style="font-family:'Space Grotesk';font-size:20px;font-weight:700;letter-spacing:1px">pk7-92m</div></div>
+        </div>
+        <div style="position:relative;margin-top:14px;font-size:12px;color:#E9C9D3;line-height:1.7;padding:10px 12px;border-radius:12px;background:rgba(252,239,243,.06)">بيدخل الحصص اللايف من المنصة، وحضوره بيتسجّل لوحده</div>
+      </div>
+      <button type="button" class="btn" style="height:52px;border-radius:16px;border:0;background:#E0577A;color:#fff;font:inherit;font-size:16px;font-weight:600">احفظ الطالب</button>
+      <div style="border-radius:22px;background:#fff;border:1px solid #F3D3DD;padding:16px;display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:14px;font-weight:600">ابعتي البيانات على واتساب</div>
+        <div style="font-size:12px;color:#8A4A64;line-height:1.6">الزرار بيفتح الشات والرسالة جاهزة فيها الكود وكلمة السر ولينك المنصة</div>
+        <a href="#" class="btn" style="height:44px;border-radius:14px;background:#E3F7EA;color:#128C4B;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"></path><path d="M9 9.5c.3 1.6 1.9 3.3 3.5 3.8l1-1 2 1"></path></svg>للطالب</a>
+        <sc-if value="{{parentOn}}" hint-placeholder-val="{{true}}"><a href="#" class="btn" style="height:44px;border-radius:14px;background:#128C4B;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"></path><path d="M9 9.5c.3 1.6 1.9 3.3 3.5 3.8l1-1 2 1"></path></svg>لولي الأمر · لينك البوابة</a></sc-if>
+      </div>
+      <button type="button" style="height:46px;border-radius:16px;border:1px solid #F3D3DD;background:#fff;color:#3A1240;font:inherit;font-size:14px;cursor:pointer">احفظ وضيف طالب تاني</button>
+    </aside>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1140}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { name: 'يوسف خالد سعيد', grade: 1, track: 0, stage: 0, group: 0, parent: true }; }
+  renderVals() {
+    var self = this, s = this.state;
+    var mk = function (list, key, dark) { return list.map(function (t, i) { var on = s[key] === i; var o = {}; o[key] = i;
+      return { t: t, bd: on ? '#3A1240' : '#F3D3DD', bg: on ? (dark ? '#3A1240' : '#FCEFF3') : '#fff', fg: on && dark ? '#fff' : '#2A0C30', pick: function () { self.setState(o); } }; }); };
+    var G = s.stage === 0 ? [['EST بيزكس · السبت', 'السبت والثلاثاء · 5 م'], ['EST بيزكس · الأحد', 'الأحد والأربعاء · 7 م'], ['SAT بيزكس', 'الاثنين والخميس · 6 م']]
+      : [['EST أدفانسد · الجمعة', 'الجمعة · 3 م'], ['EST أدفانسد · أونلاين', 'الثلاثاء · 9 م']];
+    var gi = Math.min(s.group, G.length - 1);
+    var groups = G.map(function (g, i) { var on = gi === i; return { n: g[0], w: g[1], bd: on ? '#E0577A' : '#F3D3DD', bg: on ? '#FCEFF3' : '#fff', pick: function () { self.setState({ group: i }); } }; });
+    var grades = ['Grade 10', 'Grade 11', 'Grade 12'];
+    return {
+      name: s.name, setName: function (e) { self.setState({ name: e.target.value }); }, initial: (s.name || '؟').charAt(0),
+      grades: mk(grades, 'grade', true), tracks: mk(['EST', 'SAT'], 'track', true), stages: mk(['البيزكس', 'الأدفانسد'], 'stage', true).map(function (x) { var f = x.pick; return Object.assign(x, { pick: function () { f(); self.setState({ group: 0 }); } }); }),
+      groups: groups,
+      cardMeta: G[gi][0] + ' · ' + grades[s.grade],
+      toggleParent: function () { self.setState({ parent: !s.parent }); },
+      pBg: s.parent ? '#E0577A' : '#D9C6CE', pPos: s.parent ? '25px' : '3px',
+      parentOn: s.parent
+    };
+  }
+}
+</script>
+</body>
+</html>

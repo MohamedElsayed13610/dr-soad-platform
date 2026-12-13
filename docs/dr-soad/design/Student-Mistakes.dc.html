@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>أخطائي</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFF8F5;font-family:'Readex Pro',sans-serif}
+a{color:#3A1240;text-decoration:none}a:hover{color:#E0577A}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.rise{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+.chip{transition:background .2s,color .2s,transform .2s;cursor:pointer}.chip:hover{transform:translateY(-2px)}
+.mq{transition:transform .25s,box-shadow .25s}.mq:hover{transform:translateY(-4px);box-shadow:0 18px 32px -22px rgba(58,18,64,.5)}
+.dock a{transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s}.dock a:hover{transform:translateY(-10px) scale(1.12);background:rgba(252,239,243,.16)}
+.btn{transition:transform .2s,box-shadow .2s;cursor:pointer}.btn:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 14px 28px -12px rgba(224,87,122,.7)}
+input[type=range]{accent-color:#E0577A;width:100%;cursor:pointer}
+</style>
+</helmet>
+<div dir="rtl" style="min-height:1250px;color:#2A0C30;position:relative;padding-bottom:130px">
+
+<header style="max-width:1280px;margin:0 auto;padding:24px 32px 0;display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap">
+  <div style="flex:1;min-width:0"><div style="font-size:14px;color:#E0577A;font-weight:600">أخطائي</div><h1 style="margin:4px 0 0;font-size:32px;font-weight:700">23 سؤال مستنيينك تقفلهم</h1><div style="font-size:13px;color:#8A4A64;margin-top:4px">كل سؤال بتغلط فيه في أي امتحان بييجي هنا · لما تحله صح مرتين بيخرج لوحده</div></div>
+  <div style="display:flex;gap:10px"><div style="text-align:center;padding:10px 16px;border-radius:18px;background:#E6F5EC"><div style="font-family:'Space Grotesk';font-size:24px;font-weight:700;color:#17663C">31</div><div style="font-size:11px;color:#17663C">قفلتهم</div></div><div style="text-align:center;padding:10px 16px;border-radius:18px;background:#FDEDEB"><div style="font-family:'Space Grotesk';font-size:24px;font-weight:700;color:#9B2C22">23</div><div style="font-size:11px;color:#9B2C22">لسه</div></div></div>
+</header>
+
+<main style="max-width:1280px;margin:20px auto 0;padding:0 32px;display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+  <aside class="rise" style="flex:0 1 360px;min-width:290px;position:relative;overflow:hidden;border-radius:30px;background:#2A0C30;color:#FCEFF3;padding:24px">
+    <div style="position:absolute;width:260px;height:260px;border-radius:50%;background:#E0577A;opacity:.28;filter:blur(55px);left:-80px;top:-100px"></div>
+    <h2 style="position:relative;margin:0;font-size:19px;font-weight:700">اعمل كويز مراجعة</h2>
+    <div style="position:relative;font-size:13px;color:#E9C9D3;margin-top:4px">من الدروس اللي تختارها</div>
+    <div style="position:relative;display:flex;flex-wrap:wrap;gap:6px;margin-top:16px">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="6"><button type="button" class="chip" onClick="{{c.pick}}" style="height:34px;padding:0 12px;border-radius:999px;border:1px solid {{c.bd}};background:{{c.bg}};color:{{c.fg}};font:inherit;font-size:12px"><span dir="ltr">{{c.n}}</span> · {{c.k}}</button></sc-for>
+    </div>
+    <div style="position:relative;display:flex;justify-content:space-between;font-size:13px;margin-top:18px"><span>عدد الأسئلة</span><strong style="font-family:'Space Grotesk'">{{count}}</strong></div>
+    <label style="position:relative;display:block;margin-top:6px"><span style="position:absolute;width:1px;height:1px;overflow:hidden">عدد الأسئلة</span><input type="range" min="1" max="{{max}}" step="1" value="{{count}}" onChange="{{setCount}}"></label>
+    <div style="position:relative;font-size:12px;color:#F3B6C6">متاح {{max}} سؤال من الدروس اللي اخترتها</div>
+    <a href="Exam.dc.html" class="btn" style="position:relative;margin-top:18px;height:50px;border-radius:16px;background:#E0577A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700">ابدأ المراجعة</a>
+  </aside>
+
+  <section style="flex:1 1 600px;min-width:0;display:flex;flex-direction:column;gap:18px">
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><strong dir="ltr" style="font-size:17px">{{g.n}}</strong><span style="font-size:12px;padding:3px 10px;border-radius:999px;background:#FDEDEB;color:#9B2C22">{{g.k}} سؤال</span></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">
+          <sc-for list="{{g.qs}}" as="q" hint-placeholder-count="2">
+            <div class="mq rise" style="border-radius:22px;background:#fff;border:1px solid #F3D3DD;padding:16px">
+              <p dir="ltr" style="margin:0;font-family:'Space Grotesk';font-size:14px;line-height:1.6;text-align:left">{{q.t}}</p>
+              <div style="display:flex;gap:6px;margin-top:12px;font-size:12px;flex-wrap:wrap"><span style="padding:4px 10px;border-radius:999px;background:#FDEDEB;color:#9B2C22">إجابتك {{q.y}}</span><span style="padding:4px 10px;border-radius:999px;background:#E6F5EC;color:#17663C">الصح {{q.c}}</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;color:#8A4A64"><span>{{q.from}}</span><span style="display:flex;align-items:center;gap:4px">اتحل صح<span style="width:12px;height:12px;border-radius:50%;background:{{q.d1}}"></span><span style="width:12px;height:12px;border-radius:50%;background:{{q.d2}}"></span></span></div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </section>
+</main>
+
+<nav class="dock" aria-label="القائمة" style="position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:10px;border-radius:28px;background:rgba(42,12,48,.88);backdrop-filter:blur(16px);border:1px solid rgba(243,182,198,.25)">
+  <a href="Student-Home.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"></path></svg>الرئيسية</a>
+  <a href="Student-Lessons.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7v14H4zM13 5h7v14h-7z"></path></svg>الدروس</a>
+  <a href="Student-Live.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path></svg>اللايف</a>
+  <a href="Exam.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM6 6h12v15H6zM9 12l2 2 4-4"></path></svg>الامتحانات</a>
+  <a href="Student-Mistakes.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;background:#E0577A;color:#fff;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M9 9l6 6M15 9l-6 6"></path></svg>أخطائي</a>
+  <a href="Analytics.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>تحليلاتي</a>
+  <a href="#" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>حسابي</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { on: { 0: true, 1: true, 2: false, 3: false, 4: false, 5: false }, count: 10 }; }
+  renderVals() {
+    var self = this, s = this.state;
+    var L = [['Equation of Line', 6], ['Ratios', 5], ['Combinations', 4], ['Direct / Inverse', 3], ['Percentages', 3], ['Quadratics', 2]];
+    var max = 0; L.forEach(function (l, i) { if (s.on[i]) max += l[1]; }); max = Math.max(max, 1);
+    var chips = L.map(function (l, i) { var on = !!s.on[i]; return { n: l[0], k: l[1], bg: on ? '#E0577A' : 'rgba(252,239,243,.08)', fg: '#fff', bd: on ? '#E0577A' : 'rgba(243,182,198,.3)',
+      pick: function () { var o = Object.assign({}, s.on); o[i] = !o[i]; self.setState({ on: o }); } }; });
+    var Q = {
+      'Equation of Line': [['A line passes through (0, 3) and (2, 7). Which equation represents the line?', 'C', 'A', 'Dec EST Mock · س 24', 1], ['Line L is perpendicular to y = −½x + 4 and passes through (2, 1).', 'B', 'D', 'EST يونيو 2025 · س 31', 0], ['What is the slope of 3x − 2y = 12 ?', 'A', 'C', 'Quiz · Linear · س 7', 0]],
+      'Ratios': [['If a : b = 3 : 5 and b : c = 2 : 7, what is a : c ?', 'D', 'B', 'Quiz · Ratios · س 4', 1], ['A recipe uses 2 cups of flour for 3 cups of milk …', 'A', 'C', 'Quiz · Ratios · س 9', 0]],
+      'Combinations': [['How many ways can 4 students be chosen from 9 ?', '3024', '126', 'Dec EST Mock · س 41', 0]]
+    };
+    var groups = Object.keys(Q).map(function (k) { var cnt = L.filter(function (l) { return l[0] === k; })[0][1];
+      return { n: k, k: cnt, qs: Q[k].map(function (q) { return { t: q[0], y: q[1], c: q[2], from: q[3], d1: q[4] >= 1 ? '#2FB572' : '#F1E4EA', d2: q[4] >= 2 ? '#2FB572' : '#F1E4EA' }; }) }; });
+    var count = Math.min(s.count, max);
+    return { chips: chips, max: max, count: count, setCount: function (e) { self.setState({ count: parseInt(e.target.value, 10) || 1 }); }, groups: groups };
+  }
+}
+</script>
+</body>
+</html>

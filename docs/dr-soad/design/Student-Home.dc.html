@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<title>الطالب — الرئيسية</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFF8F5;font-family:'Readex Pro',sans-serif}
+a{color:#3A1240;text-decoration:none}a:hover{color:#E0577A}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.6)}50%{box-shadow:0 0 0 10px rgba(255,255,255,0)}}
+.rise{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}
+.card{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}.card:hover{transform:translateY(-5px);box-shadow:0 26px 50px -28px rgba(58,18,64,.4)}
+.dock a{transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s}.dock a:hover{transform:translateY(-10px) scale(1.12);background:rgba(252,239,243,.16)}
+.row{transition:background .25s}.row:hover{background:#FCEFF3}
+.btn{transition:transform .25s,box-shadow .25s}.btn:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 12px 26px -10px rgba(42,12,48,.6)}
+.live{animation:pulse 2s infinite}
+.pv button{transition:background .25s,color .25s;cursor:pointer}
+.stop{transition:transform .3s}.stop:hover{transform:scale(1.08)}
+.lb{transition:transform .2s,background .2s}.lb:hover{transform:translateX(-4px)}
+.stk{transition:transform .3s cubic-bezier(.2,.8,.2,1)}.stk:hover{transform:translateY(-8px) rotate(-6deg) scale(1.06)}
+</style>
+</helmet>
+<div dir="rtl" style="min-height:1820px;color:#2A0C30;position:relative;padding-bottom:130px">
+
+<header style="max-width:1280px;margin:0 auto;padding:22px 32px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+  <a href="Main.dc.html" style="display:flex;align-items:center;gap:10px">
+    <svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40"><path d="M20 2 36 11v18L20 38 4 29V11Z" fill="#3A1240"></path><path d="M27 13.5c-1.6-1.6-4-2.3-6.6-2.3-3.6 0-6 1.8-6 4.4 0 6 12.6 3.4 12.6 9.4 0 2.7-2.6 4.6-6.4 4.6-2.8 0-5.4-1-7-2.8" fill="none" stroke="#F3B6C6" stroke-width="2.6" stroke-linecap="round"></path></svg>
+    <strong style="font-size:16px;font-weight:600">Dr. Soad Hassan</strong>
+  </a>
+  <div class="pv" style="margin-inline-start:auto;display:flex;align-items:center;gap:6px;padding:4px;border-radius:999px;border:1px dashed #F3B6C6;font-size:12px;color:#8A4A64">
+    <span style="padding:0 8px">معاينة التصميم:</span>
+    <button type="button" onClick="{{setBasics}}" style="border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:12px;background:{{bBg}};color:{{bFg}}">طالب في البيزكس</button>
+    <button type="button" onClick="{{setAdv}}" style="border:0;border-radius:999px;padding:7px 14px;font:inherit;font-size:12px;background:{{aBg}};color:{{aFg}}">طالب في الأدفانسد</button>
+  </div>
+  <button type="button" aria-label="الإشعارات" style="position:relative;width:44px;height:44px;border-radius:50%;border:1px solid #F3D3DD;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer">
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3A1240" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+    <span style="position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;background:#E0577A;border:2px solid #fff"></span>
+  </button>
+  <div style="width:44px;height:44px;border-radius:50%;background:#F3B6C6;color:#3A1240;display:flex;align-items:center;justify-content:center;font-weight:600">ي</div>
+</header>
+
+<main style="max-width:1280px;margin:0 auto;padding:0 32px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px">
+
+  <section class="rise" style="grid-column:span 12;position:relative;overflow:hidden;border-radius:34px;background:#2A0C30;color:#FCEFF3;padding:30px 36px;display:flex;align-items:center;gap:28px;flex-wrap:wrap">
+    <div style="position:absolute;width:420px;height:420px;border-radius:50%;background:#E0577A;opacity:.3;filter:blur(70px);left:-100px;top:-180px"></div>
+    <div style="position:relative;flex:1 1 520px;min-width:0">
+      <div style="font-size:14px;color:#F3B6C6">صباح الخير يا يوسف · EST I Math</div>
+      <h1 style="margin:6px 0 18px;font-size:30px;font-weight:700;line-height:1.3">{{heroTitle}}</h1>
+      <div style="display:flex;align-items:center;gap:0;max-width:560px">
+        <div class="stop" style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:none">
+          <span style="width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:{{s1Bg}};color:{{s1Fg}};border:2px solid #E0577A">
+            <sc-if value="{{s1Done}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg></sc-if>
+            <sc-if value="{{s1Now}}" hint-placeholder-val="{{true}}"><strong style="font-family:'Space Grotesk'">1</strong></sc-if></span>
+          <span style="font-size:13px">البيزكس</span></div>
+        <div style="flex:1;height:6px;border-radius:6px;background:rgba(252,239,243,.14);margin:0 10px 26px"><div style="width:{{lineW}};height:6px;border-radius:6px;background:#E0577A"></div></div>
+        <div class="stop" style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:none">
+          <span style="width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:{{s2Bg}};color:{{s2Fg}};border:2px solid {{s2Bd}}"><strong style="font-family:'Space Grotesk'">2</strong></span>
+          <span style="font-size:13px">الأدفانسد · موك</span></div>
+        <div style="flex:1;height:6px;border-radius:6px;background:rgba(252,239,243,.14);margin:0 10px 26px"></div>
+        <div class="stop" style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:none">
+          <span style="width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:transparent;color:#F3B6C6;border:2px dashed rgba(243,182,198,.5)"><strong style="font-family:'Space Grotesk';font-size:12px">800</strong></span>
+          <span style="font-size:13px">الامتحان</span></div>
+      </div>
+    </div>
+    <div style="position:relative;display:flex;align-items:flex-end;gap:12px;flex:0 1 440px">
+      <div style="background:#FCEFF3;color:#3A1240;border-radius:22px 22px 6px 22px;padding:14px 18px;font-size:15px;line-height:1.7;max-width:300px">
+        <div style="font-size:12px;color:#B0426A;font-weight:600">د. سعاد بتقولك</div>{{tip}}</div>
+      <div style="width:96px;height:96px;border-radius:50%;background:#E0577A;overflow:hidden;flex:none;border:3px solid #F3B6C6"><img src="/_blob/3c24af074d0b86dc7838580b460c30b1" alt="د. سعاد حسن" style="width:120px;margin:4px 0 0 -12px"></div>
+    </div>
+  </section>
+
+  <section class="rise d1" style="grid-column:span 7;position:relative;overflow:hidden;border-radius:30px;background:#FFE6EE;border:1px solid #F7C6D4;padding:24px 28px;display:flex;flex-wrap:wrap;align-items:center;gap:26px">
+    <svg aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;opacity:.55" viewBox="0 0 1200 220" preserveAspectRatio="none"><g fill="#F3B6C6"><circle cx="80" cy="30" r="4"></circle><circle cx="300" cy="190" r="3"></circle><circle cx="520" cy="24" r="5"></circle><circle cx="760" cy="200" r="3"></circle><circle cx="1010" cy="40" r="4"></circle><circle cx="1150" cy="170" r="5"></circle></g><g fill="#E0577A" opacity=".5"><path d="M200 50l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"></path><path d="M900 160l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"></path></g></svg>
+    <div style="position:relative;flex:0 1 300px;min-width:240px">
+      <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#B0426A;font-weight:600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#E0577A"><path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.6 6.7 19.5l1.1-6-4.4-4.2 6-.8z"></path></svg>نقطي في الجروب</div>
+      <div class="pts" style="font-family:'Space Grotesk';font-size:64px;font-weight:700;line-height:1;color:#3A1240;margin-top:6px">{{pts}}</div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><span style="padding:5px 12px;border-radius:999px;background:#3A1240;color:#fff;font-size:13px">الترتيب {{rank}}</span><span style="padding:5px 12px;border-radius:999px;background:#fff;color:#6B3E58;font-size:13px">{{groupName}}</span></div>
+      <div style="margin-top:14px;font-size:13px;color:#6B3E58">{{nextSticker}}</div>
+      <div style="height:8px;border-radius:8px;background:#fff;margin-top:6px"><div style="width:{{nextW}};height:8px;border-radius:8px;background:#E0577A"></div></div>
+    </div>
+    <div style="position:relative;flex:1 1 520px;min-width:0">
+      <div style="font-size:13px;color:#8A4A64;margin-bottom:10px">ستيكرات مس سعاد · بتتفتح كل ما نقطك تزيد</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <sc-for list="{{stickers}}" as="k" hint-placeholder-count="5">
+          <div class="stk" style="display:flex;flex-direction:column;align-items:center;gap:6px;width:92px;filter:{{k.filter}};opacity:{{k.op}}">
+            <div style="position:relative;width:86px;height:86px;border-radius:50%;background:{{k.bg}};border:4px solid #fff;box-shadow:0 10px 22px -12px rgba(58,18,64,.6);overflow:hidden"><img src="/_blob/3c24af074d0b86dc7838580b460c30b1" alt="" style="width:104px;margin:4px 0 0 -9px"></div>
+            <span style="margin-top:-18px;position:relative;padding:4px 10px;border-radius:999px;background:#fff;color:#3A1240;font-size:12px;font-weight:700;transform:rotate({{k.rot}});box-shadow:0 6px 14px -8px rgba(58,18,64,.5);white-space:nowrap">{{k.t}}</span>
+            <span style="font-family:'Space Grotesk';font-size:11px;color:#8A4A64">{{k.req}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section class="rise d1" style="grid-column:span 5;border-radius:30px;background:#fff;border:1px solid #F3D3DD;padding:20px 18px">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:0 4px"><h2 style="margin:0;font-size:17px;font-weight:600">ترتيب الجروب</h2><span style="font-size:12px;color:#8A4A64">{{groupName}}</span></div>
+    <div style="display:flex;flex-direction:column;gap:4px;margin-top:12px">
+      <sc-for list="{{board}}" as="b" hint-placeholder-count="8">
+        <div class="lb" style="display:grid;grid-template-columns:34px 36px minmax(0,1fr) auto 70px;gap:10px;align-items:center;padding:7px 8px;border-radius:14px;background:{{b.bg}};border:1.5px solid {{b.bd}}">
+          <span style="width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-size:13px;font-weight:700;background:{{b.rBg}};color:{{b.rFg}}">{{b.rank}}</span>
+          <span style="width:34px;height:34px;border-radius:50%;background:{{b.av}};color:{{b.avFg}};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">{{b.i}}</span>
+          <span style="font-size:14px;font-weight:{{b.w}};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{b.n}}</span>
+          <span style="font-size:11px;color:{{b.tc}}">{{b.trend}}</span>
+          <strong style="font-family:'Space Grotesk';font-size:15px;text-align:left;color:#3A1240">{{b.pts}}</strong>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section class="card rise d1" style="grid-column:span 5;border-radius:30px;background:#E0577A;color:#fff;padding:28px;position:relative;overflow:hidden;min-height:240px">
+    <div style="position:absolute;width:220px;height:220px;border-radius:50%;background:#fff;opacity:.12;left:-50px;bottom:-80px"></div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#FFE3EA"><span class="live" style="width:9px;height:9px;border-radius:50%;background:#fff"></span>{{nextKicker}}</div>
+    <h2 style="margin:12px 0 4px;font-size:26px;font-weight:700">{{nextTitle}}</h2>
+    <div style="font-size:15px;color:#FFE3EA">{{nextMeta}}</div>
+    <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;font-size:12px"><sc-for list="{{nextChips}}" as="c" hint-placeholder-count="3"><span style="padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.18)">{{c}}</span></sc-for></div>
+    <a href="Exam.dc.html" class="btn" style="position:relative;display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:13px 24px;border-radius:999px;background:#2A0C30;color:#fff;font-weight:600">{{nextCta}}
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg></a>
+  </section>
+
+  <section class="card rise d2" style="grid-column:span 4;border-radius:30px;background:#fff;border:1px solid #F3D3DD;padding:26px;min-height:240px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:17px;font-weight:600">{{avgTitle}}</h2><a href="Analytics.dc.html" style="font-size:13px;color:#E0577A">تحليلاتي</a></div>
+    <div style="display:flex;align-items:center;gap:20px;margin-top:16px">
+      <svg aria-hidden="true" width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" stroke="#FCEFF3" stroke-width="14"></circle><circle cx="60" cy="60" r="48" fill="none" stroke="#E0577A" stroke-width="14" stroke-dasharray="{{avgDash}}" stroke-linecap="round" transform="rotate(-90 60 60)"></circle><text x="60" y="67" text-anchor="middle" fill="#2A0C30" font-family="Space Grotesk" font-size="24" font-weight="700">{{avgPct}}</text></svg>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div><div style="font-size:12px;color:#8A4A64">{{avgLabel}}</div><div style="font-family:'Space Grotesk';font-size:26px;font-weight:700">{{avgBig}}<span style="font-size:13px;color:#8A4A64">{{avgOf}}</span></div></div>
+        <div><div style="font-size:12px;color:#8A4A64">{{countLabel}}</div><div style="font-family:'Space Grotesk';font-size:20px;font-weight:700">{{countVal}}</div></div>
+      </div>
+    </div>
+    <div style="margin-top:14px;font-size:13px;color:#1F7A4D;background:#E3F4EA;border-radius:12px;padding:8px 12px">{{avgTrend}}</div>
+  </section>
+
+  <section class="card rise d3" style="grid-column:span 3;border-radius:30px;background:#3A1240;color:#FCEFF3;padding:26px;min-height:240px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:17px;font-weight:600">محتاج مراجعة</h2><a href="Student-Mistakes.dc.html" style="font-size:12px;color:#F3B6C6">أخطائي ←</a></div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+      <sc-for list="{{weak}}" as="w" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:14px;background:{{w.bg}}"><span dir="ltr" style="font-size:14px">{{w.n}}</span><strong style="color:{{w.fg}};font-family:'Space Grotesk'">{{w.p}}</strong></div></sc-for>
+    </div>
+  </section>
+
+  <section class="card rise d3" style="grid-column:span 7;border-radius:30px;background:#fff;border:1px solid #F3D3DD;padding:26px">
+    <h2 style="margin:0;font-size:17px;font-weight:600">{{resultsTitle}}</h2>
+    <div style="display:flex;flex-direction:column;margin-top:12px">
+      <sc-for list="{{results}}" as="r" hint-placeholder-count="3">
+        <a href="Result.dc.html" class="row" style="display:flex;align-items:center;gap:14px;padding:12px 10px;border-radius:16px;color:#2A0C30">
+          <span style="width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-weight:700;font-size:14px;background:{{r.bg}};color:{{r.fg}}">{{r.pct}}</span>
+          <span style="flex:1;min-width:0"><span style="display:block;font-size:15px;font-weight:500">{{r.title}}</span><span style="display:block;font-size:12px;color:#8A4A64">{{r.meta}}</span></span>
+          <strong style="font-family:'Space Grotesk';font-size:18px">{{r.score}}</strong>
+        </a>
+      </sc-for>
+    </div>
+  </section>
+
+  <section class="card rise d3" style="grid-column:span 5;border-radius:30px;background:#FCEFF3;padding:26px">
+    <h2 style="margin:0;font-size:17px;font-weight:600">{{sideTitle}}</h2>
+    <div style="margin-top:16px;border-radius:22px;background:#3A1240;color:#FCEFF3;padding:18px;display:flex;gap:14px;align-items:center">
+      <span style="width:52px;height:52px;border-radius:16px;background:#E0577A;display:flex;align-items:center;justify-content:center;flex:none"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"></path></svg></span>
+      <span style="flex:1;min-width:0"><span dir="ltr" style="display:block;font-size:15px;font-weight:600;text-align:right">{{sideItem}}</span><span style="display:block;font-size:12px;color:#E9C9D3">{{sideMeta}}</span>
+      <span style="display:block;height:6px;border-radius:6px;background:rgba(252,239,243,.14);margin-top:8px"><span style="display:block;width:{{sideW}};height:6px;border-radius:6px;background:#F3B6C6"></span></span></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:14px;padding:14px;border-radius:18px;background:#fff">
+      <span style="width:44px;height:44px;border-radius:14px;background:#FCEFF3;color:#E0577A;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-size:11px"><strong style="font-family:'Space Grotesk';font-size:17px;color:#2A0C30">18</strong>ديسمبر</span>
+      <span style="flex:1"><span style="display:block;font-size:14px;font-weight:500">{{sessionTitle}}</span><span style="display:block;font-size:12px;color:#8A4A64">السبت · 5:00 م · لايف على المنصة</span></span>
+      <span style="font-size:12px;padding:5px 10px;border-radius:999px;background:#E6F5EC;color:#17663C">حضورك 92%</span>
+    </div>
+  </section>
+  <section class="card rise" style="grid-column:span 6;border-radius:30px;background:#fff;border:1px solid #F3D3DD;padding:24px;position:relative;overflow:hidden">
+    <div style="position:absolute;width:200px;height:200px;border-radius:50%;background:#FCEFF3;left:-60px;bottom:-80px"></div>
+    <div style="position:relative;display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:17px;font-weight:600">هدفي</h2><button type="button" aria-label="تعديل الهدف" style="width:34px;height:34px;border-radius:10px;border:0;background:#FCEFF3;color:#3A1240;cursor:pointer"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg></button></div>
+    <div style="position:relative;display:flex;align-items:center;gap:22px;margin-top:12px;flex-wrap:wrap">
+      <div style="text-align:center;padding:14px 18px;border-radius:22px;background:#3A1240;color:#FCEFF3;min-width:110px"><div style="font-family:'Space Grotesk';font-size:44px;font-weight:700;line-height:1">84</div><div style="font-size:12px;color:#F3B6C6;margin-top:4px">يوم على امتحانك</div></div>
+      <div style="flex:1;min-width:200px">
+        <div style="font-size:13px;color:#8A4A64">EST I · السبت 7 مارس 2027</div>
+        <div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><span style="font-size:13px;color:#6B3E58">هدفك</span><strong style="font-family:'Space Grotesk';font-size:30px;color:#E0577A">750</strong><span style="font-size:13px;color:#6B3E58">· مستواك دلوقتي</span><strong style="font-family:'Space Grotesk';font-size:22px">{{goalNow}}</strong></div>
+        <div style="position:relative;height:12px;border-radius:12px;background:#F4EEF1;margin-top:10px"><div style="width:{{goalW}};height:12px;border-radius:12px;background:#E0577A"></div><span style="position:absolute;top:-4px;left:10%;width:3px;height:20px;border-radius:2px;background:#3A1240"></span></div>
+        <div style="font-size:12px;color:#8A4A64;margin-top:8px">{{goalNote}}</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card rise" style="grid-column:span 6;border-radius:30px;background:#3A1240;color:#FCEFF3;padding:24px;position:relative;overflow:hidden">
+    <div style="position:absolute;width:260px;height:260px;border-radius:50%;background:#E0577A;opacity:.28;filter:blur(50px);left:-80px;top:-100px"></div>
+    <div style="position:relative;display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#F2C46B"><path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.6 6.7 19.5l1.1-6-4.4-4.2 6-.8z"></path></svg>تحدي الأسبوع</h2><span style="font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(252,239,243,.1);color:#F3B6C6">فاضل 3 أيام</span></div>
+    <p dir="ltr" style="position:relative;margin:14px 0 0;font-family:'Space Grotesk';font-size:17px;line-height:1.6;text-align:left">If x² − 6x + k = 0 has exactly one real solution, what is the value of k ?</p>
+    <div style="position:relative;display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap">
+      <a href="Exam.dc.html" class="btn" style="padding:11px 22px;border-radius:999px;background:#F2C46B;color:#2A0C30;font-weight:700;font-size:14px">حل التحدي</a>
+      <span style="display:flex;align-items:center"><span style="width:30px;height:30px;border-radius:50%;background:#F3B6C6;color:#3A1240;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid #3A1240">م</span><span style="width:30px;height:30px;border-radius:50%;background:#FCEFF3;color:#3A1240;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid #3A1240;margin-right:-8px">س</span><span style="width:30px;height:30px;border-radius:50%;background:#E0577A;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid #3A1240;margin-right:-8px">ع</span></span>
+      <span style="font-size:13px;color:#E9C9D3">حلّوه 7 من 24 · أول 3 بيظهروا للجروب</span>
+    </div>
+  </section>
+</main>
+
+<nav class="dock" aria-label="القائمة" style="position:absolute;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:10px;border-radius:28px;background:rgba(42,12,48,.88);backdrop-filter:blur(16px);border:1px solid rgba(243,182,198,.25);box-shadow:0 24px 50px -20px rgba(42,12,48,.6)">
+  <a href="Student-Home.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;background:#E0577A;color:#fff;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9H3z"></path></svg>الرئيسية</a>
+  <a href="Student-Lessons.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h7v14H4zM13 5h7v14h-7z"></path></svg>الدروس</a>
+  <a href="Student-Live.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="m16 10 5-3v10l-5-3"></path></svg>اللايف</a>
+  <a href="Exam.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM6 6h12v15H6zM9 12l2 2 4-4"></path></svg>الامتحانات</a>
+  <a href="Student-Mistakes.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M9 9l6 6M15 9l-6 6"></path></svg>أخطائي</a>
+  <a href="Analytics.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>تحليلاتي</a>
+  <a href="#" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 13px;border-radius:20px;color:#F7DCE4;font-size:12px"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"></path></svg>حسابي</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1820}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { stage: 'basics' }; }
+  renderVals() {
+    var self = this, B = this.state.stage === 'basics';
+    var tone = function (p) {
+      if (p >= 80) return { bg: '#E3F4EA', fg: '#17663C' };
+      if (p >= 50) return { bg: '#FBF0D9', fg: '#8A5A00' };
+      return { bg: '#FBE5E3', fg: '#9B2C22' };
+    };
+    var res = B ? [
+      { title: 'Quiz · Quadratics', meta: 'أمس · 20 سؤال', p: 90, score: '18 / 20' },
+      { title: 'Quiz · Functions & Domain', meta: 'من 4 أيام · 25 سؤال', p: 72, score: '18 / 25' },
+      { title: 'Quiz · Ratios & Percentages', meta: 'من أسبوع · 15 سؤال', p: 47, score: '7 / 15' }
+    ] : [
+      { title: 'Dec EST Camp Mock', meta: '30 نوفمبر · 50 سؤال', p: 92, score: '760' },
+      { title: 'EST يونيو 2025', meta: '16 نوفمبر · 50 سؤال', p: 78, score: '690' },
+      { title: 'EST يناير 2025', meta: '2 نوفمبر · 50 سؤال', p: 64, score: '620' }
+    ];
+    var weak = (B ? [['Ratios', 47, 0], ['Equation of Line', 55, 1], ['Combinations', 60, 1]] : [['Direct / Inverse', 0, 0], ['Equation of Line', 50, 1], ['Combinations', 50, 1]])
+      .map(function (w) { return { n: w[0], p: w[1] + '%', bg: w[2] ? 'rgba(242,196,107,.16)' : 'rgba(255,123,123,.16)', fg: w[2] ? '#F7D58A' : '#FFB1B1' }; });
+    var C = 2 * Math.PI * 48, avgP = B ? 78 : 82;
+    return {
+      setBasics: function () { self.setState({ stage: 'basics' }); }, setAdv: function () { self.setState({ stage: 'adv' }); },
+      bBg: B ? '#3A1240' : 'transparent', bFg: B ? '#fff' : '#8A4A64', aBg: B ? 'transparent' : '#3A1240', aFg: B ? '#8A4A64' : '#fff',
+      heroTitle: B ? 'إنت في كورس البيزكس · فاضلك 3 دروس' : 'إنت في كورس الأدفانسد · حلّيت 3 موك من 8',
+      s1Done: !B, s1Now: B, s1Bg: B ? 'transparent' : '#E0577A', s1Fg: B ? '#FCEFF3' : '#fff',
+      s2Bg: B ? 'transparent' : 'transparent', s2Fg: B ? '#C9A9B8' : '#FCEFF3', s2Bd: B ? 'rgba(243,182,198,.35)' : '#E0577A',
+      lineW: B ? '82%' : '100%',
+      tip: B ? 'Ratios لسه محتاج شغل. حل كويز المراجعة قبل الدرس الجاي.' : 'راجع Equation of Line قبل موك السبت، آخر مرة جبت فيه 50%.',
+      nextKicker: B ? 'الكويز الجاي' : 'الموك الجاي',
+      nextTitle: B ? 'Quiz · Linear Equations' : 'EST Mock · مارس 2025',
+      nextMeta: B ? '20 سؤال · 30 دقيقة · مفتوح لحد الخميس' : '50 سؤال · موديول واحد · السبت 5:00 م',
+      nextChips: B ? ['Linear 50%', 'Systems 30%', 'Inequalities 20%'] : ['امتحان حقيقي', 'سكور من 800'],
+      nextCta: B ? 'ابدأ الكويز' : 'ادخل الموك',
+      avgTitle: B ? 'متوسطك في البيزكس' : 'متوسطك في الموك',
+      avgDash: (C * avgP / 100).toFixed(1) + ' ' + C.toFixed(1), avgPct: avgP + '%',
+      avgLabel: B ? 'متوسط النقط' : 'متوسط السكور', avgBig: B ? '39' : '690', avgOf: B ? ' / 50' : ' / 800',
+      countLabel: B ? 'كويزات اتحلت' : 'موك اتحل', countVal: B ? '14' : '3 من 8',
+      avgTrend: B ? '↑ 6% عن الشهر اللي فات' : '↑ 140 نقطة من أول موك',
+      weak: weak, resultsTitle: B ? 'آخر كويزات' : 'آخر موك', results: res.map(function (r) { var t = tone(r.p); return Object.assign({}, r, { pct: r.p + '%', bg: t.bg, fg: t.fg }); }),
+      sideTitle: B ? 'كمّل من مكانك' : 'حل الموك اللي فات مع الدكتورة',
+      sideItem: B ? 'Quadratics · Part 2' : 'شرح حل EST يونيو 2025', sideMeta: B ? 'الدرس 14 من 17 · فاضل 12 دقيقة' : 'فيديو · 48 دقيقة', sideW: B ? '60%' : '20%',
+      sessionTitle: B ? 'حصة البيزكس: Systems' : 'حصة الأدفانسد: حل موك',
+      board: (function () {
+        var L = B ? [['مريم عادل', 1610], ['سلمى حسن', 1475], ['عمر سامي', 1330], ['يوسف خالد', 1240, 1], ['جنى وليد', 1185], ['كريم محمود', 1020], ['نور أحمد', 940], ['آدم طارق', 880]]
+          : [['مريم عادل', 2140], ['يوسف خالد', 1980, 1], ['سلمى حسن', 1910], ['عمر سامي', 1720], ['جنى وليد', 1655], ['ليلى مصطفى', 1395], ['زياد هشام', 1310], ['فرح ياسر', 1205]];
+        var tr = ['—', '↑ 1', '↓ 1', '↑ 2', '—', '↓ 2', '↑ 1', '—'];
+        var medal = [['#F2C46B', '#5A3D00'], ['#E3DCE6', '#3A1240'], ['#F3C3A4', '#6B3214']];
+        return L.map(function (x, i) { var me = !!x[2], t = tr[i];
+          return { rank: i + 1, n: me ? x[0] + ' (إنت)' : x[0], i: x[0].charAt(0), pts: x[1].toLocaleString('en-US'), trend: t,
+            tc: t.charAt(0) === '↑' ? '#17663C' : (t.charAt(0) === '↓' ? '#9B2C22' : '#B9A3AE'),
+            bg: me ? '#FCEFF3' : 'transparent', bd: me ? '#E0577A' : 'transparent', w: me ? 700 : 400,
+            rBg: i < 3 ? medal[i][0] : '#F4EEF1', rFg: i < 3 ? medal[i][1] : '#8A4A64', av: me ? '#E0577A' : (i % 2 ? '#F3B6C6' : '#3A1240'), avFg: me ? '#fff' : (i % 2 ? '#3A1240' : '#fff') }; });
+      })(),
+      goalNow: B ? '—' : '690', goalW: B ? '0%' : '92%', goalNote: B ? 'مستواك هيتحسب بعد أول موك في الأدفانسد' : 'فاضلك 60 نقطة على هدفك · محسوب من آخر موك',
+      pts: (B ? 1240 : 1980).toLocaleString('en-US'), rank: B ? '4 من 24' : '2 من 19', groupName: B ? 'EST بيزكس · السبت' : 'EST أدفانسد · الجمعة',
+      nextSticker: B ? 'فاضلك 260 نقطة على ستيكر «خد قلبي»' : 'فاضلك 20 نقطة على ستيكر «أسطورة الماث»', nextW: B ? '48%' : '96%',
+      stickers: [['برافو', 250, '#F3B6C6', '-6deg'], ['شاطر', 500, '#E0577A', '4deg'], ['عاش يا بطل', 1000, '#C77DDB', '-3deg'], ['خد قلبي', 1500, '#FF8F6B', '5deg'], ['أسطورة الماث', 2000, '#3A1240', '-4deg']].map(function (k) { var on = (B ? 1240 : 1980) >= k[1];
+        return { t: k[0], req: on ? 'اتفتح' : k[1] + ' نقطة', bg: k[2], rot: k[3], filter: on ? 'none' : 'grayscale(1)', op: on ? 1 : .45 }; })
+    };
+  }
+}
+</script>
+</body>
+</html>
