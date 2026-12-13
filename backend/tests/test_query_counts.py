@@ -119,12 +119,10 @@ def test_student_exam_list_and_dashboard_query_count_does_not_grow_with_exams(ad
 
 
 def _image_exam(admin_client, course_id, n_images):
-    """A published exam of n image questions plus one passage with an image."""
+    """A published exam of n image questions."""
     exam = _create_exam_via_api(admin_client, course_id, title=f"Images x{n_images}")
     files = [("files", (f"q{i}.png", FAKE_PNG, "image/png")) for i in range(n_images)]
     assert admin_client.post(f"/api/v1/admin/exams/{exam['id']}/question-images", files=files).status_code == 201
-    passage = admin_client.post(f"/api/v1/admin/exams/{exam['id']}/passages", json={"title": "P", "body_text": "t"}).json()["passages"][0]
-    assert admin_client.post(f"/api/v1/admin/passages/{passage['id']}/image", files={"file": ("p.png", FAKE_PNG, "image/png")}).status_code == 201
     assert admin_client.post(f"/api/v1/admin/exams/{exam['id']}/answer-key", json={"answers": "A" * n_images}).status_code == 200
     return exam
 
@@ -146,8 +144,8 @@ def test_opening_an_attempt_does_not_query_once_per_image(admin_client, client, 
         with count_queries(engine) as statements:
             payload = student_client.get(f"/api/v1/me/attempts/{attempt_id}")
         assert payload.status_code == 200
-        urls = [q["image_url"] for q in payload.json()["questions"]] + [p["image_url"] for p in payload.json()["passages"]]
+        urls = [q["image_url"] for q in payload.json()["questions"]]
         assert all(urls) and len(set(urls)) == len(urls)
         counts.append(len(statements))
-    print(f"\n[query-count] GET /me/attempts/{{id}}: 2 images+1 passage image={counts[0]}, 8 images+1 passage image={counts[1]}")
+    print(f"\n[query-count] GET /me/attempts/{{id}}: 2 images={counts[0]}, 8 images={counts[1]}")
     assert counts[0] == counts[1], counts

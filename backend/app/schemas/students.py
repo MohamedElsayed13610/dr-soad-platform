@@ -6,7 +6,6 @@ from typing import Literal
 from pydantic import BaseModel, EmailStr, Field
 
 Grade = Literal["G10", "G11", "G12"]
-StudentTypeL = Literal["academy", "external"]
 SubscriptionL = Literal["active", "pending", "expired", "suspended"]
 
 
@@ -18,7 +17,6 @@ class StudentCreate(BaseModel):
     email: EmailStr | None = None
     guardian_phone: str = Field(default="", max_length=40)
     grade_level: Grade | None = None
-    student_type: StudentTypeL = "academy"
     subscription_status: SubscriptionL = "active"
     subscription_expires_at: datetime | None = None
     admin_notes: str = Field(default="", max_length=5000)
@@ -33,7 +31,6 @@ class StudentUpdate(BaseModel):
     email: EmailStr | None = None
     guardian_phone: str | None = Field(default=None, max_length=40)
     grade_level: Grade | None = None
-    student_type: StudentTypeL | None = None
     subscription_status: SubscriptionL | None = None
     subscription_expires_at: datetime | None = None
     admin_notes: str | None = Field(default=None, max_length=5000)
@@ -58,14 +55,12 @@ class StudentRow(BaseModel):
     student_code: str | None
     email: str | None
     grade_level: Grade | None
-    student_type: StudentTypeL
     effective_subscription: SubscriptionL
     guardian_phone: str
     is_active: bool
     last_login_at: datetime | None
     groups_count: int
     courses_count: int
-    total_points: int
 
 
 class StudentDetail(StudentRow):
@@ -95,7 +90,6 @@ class DeletePreviewOut(BaseModel):
     groups: int
     attempts: int
     attendance: int
-    points: int
     progress: int
 
 

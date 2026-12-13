@@ -18,7 +18,6 @@ class AcademySettingsOut(BaseModel):
     custom_primary: str | None
     custom_accent: str | None
     whatsapp_url: str
-    point_values: dict[str, int]
     late_threshold_minutes: int
     violation_limit: int
     join_open_minutes_before: int
@@ -31,7 +30,6 @@ class AcademySettingsUpdate(BaseModel):
     # Colours and logo moved to AppearanceUpdate (PUT /admin/settings/appearance, SPEC §2).
     display_name: str | None = Field(default=None, min_length=1, max_length=180)
     whatsapp_url: str | None = Field(default=None, max_length=500)
-    point_values: dict[str, int] | None = None
     late_threshold_minutes: int | None = Field(default=None, ge=0, le=120)
     violation_limit: int | None = Field(default=None, ge=1, le=20)
     join_open_minutes_before: int | None = Field(default=None, ge=0, le=180)

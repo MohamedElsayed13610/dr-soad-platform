@@ -7,10 +7,9 @@ from app.db.scope import get_default_academy_id
 from app.models.academy import Academy, AcademySettings
 from app.models.audit import AuditLog
 from app.models.courses import Course, CourseAccent
-from app.models.exams import ChoiceLabel, Exam, ExamAttempt, ExamChoice, ExamMode, ExamQuestion, QuestionType
+from app.models.exams import ChoiceLabel, Exam, ExamAttempt, ExamChoice, ExamQuestion, QuestionType
 from app.models.files import PendingFileDeletion
-from app.models.identity import StudentProfile, StudentType, SubscriptionStatus, User, UserRole
-from app.models.points import PointLedger, PointSource
+from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 
 FAKE_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 FAKE_JPEG = b"\xff\xd8\xff" + b"\x00" * 32
@@ -18,7 +17,7 @@ FAKE_JPEG = b"\xff\xd8\xff" + b"\x00" * 32
 
 def _make_course(db_session, title="ACT Math"):
     academy_id = get_default_academy_id(db_session)
-    course = Course(academy_id=academy_id, title=title, title_search=normalize_search_text(title), subject="Math", accent=CourseAccent.blue, is_published=True)
+    course = Course(academy_id=academy_id, title=title, title_search=normalize_search_text(title), accent=CourseAccent.blue, is_published=True)
     db_session.add(course)
     db_session.commit()
     return course
@@ -26,7 +25,7 @@ def _make_course(db_session, title="ACT Math"):
 
 def _create_exam_via_api(admin_client, course_id, **overrides):
     payload = {
-        "title": "Unit 1 Test", "course_id": course_id, "exam_mode": "answer_sheet",
+        "title": "Unit 1 Test", "course_id": course_id,
         "duration_minutes": 30, "passing_score": 50, "max_attempts": 1,
     }
     payload.update(overrides)
@@ -88,7 +87,7 @@ def test_anonymous_and_student_cannot_access_admin_exams(client, db_session):
     student = User(academy_id=academy_id, role=UserRole.student, full_name="S", student_code="TA-070001", password_hash=hash_password("Whatever123!"))
     db_session.add(student)
     db_session.flush()
-    db_session.add(StudentProfile(user_id=student.id, student_type=StudentType.academy, subscription_status=SubscriptionStatus.active))
+    db_session.add(StudentProfile(user_id=student.id, subscription_status=SubscriptionStatus.active))
     db_session.commit()
 
     anon = client.get("/api/v1/admin/exams")
@@ -104,10 +103,10 @@ def test_cross_academy_exam_returns_404(admin_client, db_session):
     db_session.add(other_academy)
     db_session.flush()
     db_session.add(AcademySettings(academy_id=other_academy.id))
-    other_course = Course(academy_id=other_academy.id, title="Other Course", title_search="other course", subject="X", accent=CourseAccent.gold)
+    other_course = Course(academy_id=other_academy.id, title="Other Course", title_search="other course", accent=CourseAccent.gold)
     db_session.add(other_course)
     db_session.flush()
-    other_exam = Exam(academy_id=other_academy.id, course_id=other_course.id, title="Other Exam", exam_mode=ExamMode.answer_sheet)
+    other_exam = Exam(academy_id=other_academy.id, course_id=other_course.id, title="Other Exam")
     db_session.add(other_exam)
     db_session.commit()
 
@@ -253,7 +252,6 @@ def test_upload_question_images_natural_sort_and_validation(admin_client, db_ses
     )
     assert response.status_code == 201, response.text
     body = response.json()
-    assert body["exam_mode"] == "full"
     questions = sorted(body["questions"], key=lambda q: q["position"])
     assert len(questions) == 3
     # Natural sort: q1, q2, q10 -- not lexical q1, q10, q2.
@@ -313,7 +311,8 @@ def test_answer_key_preview_does_not_modify_database(admin_client, db_session):
     assert body["parsed"] == ["B", "C", "A", "D"]
     assert body["count"] == 4
     assert body["question_count"] == 0
-    assert body["errors"] == []
+    # The key never creates questions, so the preview already says what is missing.
+    assert body["errors"] == ["ضيفي الأسئلة الأول وبعدين مفتاح الإجابة"]
 
     detail = admin_client.get(f"/api/v1/admin/exams/{exam['id']}").json()
     assert detail["question_count"] == 0  # preview never writes
@@ -327,25 +326,6 @@ def test_answer_key_preview_reports_count_mismatch(admin_client, db_session):
     preview = admin_client.post(f"/api/v1/admin/exams/{exam['id']}/answer-key/preview", json={"answers": "BCAD"})
     assert preview.status_code == 200
     assert preview.json()["errors"]  # 4 answers but only 2 questions
-
-
-def test_apply_answer_key_creates_bubble_questions_when_none_exist(admin_client, db_session):
-    course = _make_course(db_session)
-    exam = _create_exam_via_api(admin_client, course.id)
-    response = admin_client.post(f"/api/v1/admin/exams/{exam['id']}/answer-key", json={"answers": "BCAD", "points_per_question": 5})
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert body["is_published"] is True  # publish defaults to true
-    questions = sorted(body["questions"], key=lambda q: q["position"])
-    assert len(questions) == 4
-    assert all(q["question_type"] == "bubble" for q in questions)
-    assert all(q["points"] == 5 for q in questions)
-    correct_letters = []
-    for q in questions:
-        correct = [c["label"] for c in q["choices"] if c["is_correct"]]
-        assert len(correct) == 1
-        correct_letters.append(correct[0])
-    assert correct_letters == ["B", "C", "A", "D"]
 
 
 def test_apply_answer_key_updates_existing_questions_without_recreating(admin_client, db_session):
@@ -375,6 +355,8 @@ def test_apply_answer_key_rejects_invalid_format(admin_client, db_session):
 def test_apply_answer_key_publish_false_does_not_publish(admin_client, db_session):
     course = _make_course(db_session)
     exam = _create_exam_via_api(admin_client, course.id)
+    _add_text_question(admin_client, exam["id"])
+    _add_text_question(admin_client, exam["id"])
     response = admin_client.post(f"/api/v1/admin/exams/{exam['id']}/answer-key", json={"answers": "AB", "publish": False})
     assert response.status_code == 200
     assert response.json()["is_published"] is False
@@ -387,7 +369,7 @@ def _seed_attempt(db_session, exam_id):
     student = User(academy_id=academy_id, role=UserRole.student, full_name="Attempted Student", student_code="TA-070099", password_hash=hash_password("Whatever123!"))
     db_session.add(student)
     db_session.flush()
-    db_session.add(StudentProfile(user_id=student.id, student_type=StudentType.academy, subscription_status=SubscriptionStatus.active))
+    db_session.add(StudentProfile(user_id=student.id, subscription_status=SubscriptionStatus.active))
     db_session.flush()
     attempt = ExamAttempt(exam_id=exam_id, user_id=student.id, expires_at=utcnow() + timedelta(hours=1))
     db_session.add(attempt)
@@ -476,41 +458,30 @@ def test_delete_exam_cascades_and_queues_image_cleanup(admin_client, db_session,
         files=[("files", ("q1.png", FAKE_PNG, "image/png"))],
         data={"topic": "General", "difficulty": "medium", "points": "1"},
     )
-    attempt = _seed_attempt(db_session, exam["id"])
-    # event_key/source_id convention confirmed by Phase 6 (ARCHITECTURE.md §4.2): one ledger row
-    # per (student, exam) holding the best percentage across attempts, keyed by exam id -- not one
-    # row per attempt. (This test used source_id=attempt.id before Phase 6 clarified this; see the
-    # note in services/exams.py's delete_exam().)
-    db_session.add(PointLedger(user_id=attempt.user_id, event_key=f"exam:{exam['id']}", source_type=PointSource.exam, source_id=exam["id"], points=10, description="test", course_id=course.id))
-    db_session.commit()
-    profile = db_session.get(StudentProfile, attempt.user_id)
-    profile.total_points = 10
-    db_session.commit()
+    attempt_id = _seed_attempt(db_session, exam["id"]).id
 
     delete_response = admin_client.delete(f"/api/v1/admin/exams/{exam['id']}")
     assert delete_response.status_code == 204
 
     assert db_session.get(Exam, exam["id"]) is None
     assert db_session.query(ExamQuestion).filter(ExamQuestion.exam_id == exam["id"]).count() == 0
-    assert db_session.query(PointLedger).filter(PointLedger.source_type == PointSource.exam, PointLedger.source_id == exam["id"]).count() == 0
-    db_session.refresh(profile)
-    assert profile.total_points == 0
+    assert db_session.query(ExamAttempt).filter(ExamAttempt.id == attempt_id).count() == 0
     # The Phase-1 DB trigger on exam_questions.image_file_id queues the file for cleanup.
     assert db_session.query(PendingFileDeletion).count() >= 1
 
 
 # ------------------------------------------------------------------------------- audit log ----
 
-def test_audit_log_serializes_datetime_and_enum_summary(admin_client, db_session):
+def test_audit_log_serializes_datetime_summary(admin_client, db_session):
     course = _make_course(db_session)
     now = utcnow()
     exam = _create_exam_via_api(admin_client, course.id)
     response = admin_client.patch(f"/api/v1/admin/exams/{exam['id']}", json={
-        "starts_at": now.isoformat(), "ends_at": (now + timedelta(hours=2)).isoformat(), "exam_mode": "full",
+        "starts_at": now.isoformat(), "ends_at": (now + timedelta(hours=2)).isoformat(), "duration_minutes": 45,
     })
     assert response.status_code == 200, response.text
 
     rows = db_session.query(AuditLog).filter(AuditLog.action == "exam.update").all()
     assert len(rows) == 1
     assert "starts_at" in rows[0].summary
-    assert "exam_mode" in rows[0].summary
+    assert rows[0].summary["duration_minutes"] == 45

@@ -1,5 +1,5 @@
 from app.db.scope import get_default_academy_id
-from app.models.identity import GradeLevel, StudentProfile, StudentType, SubscriptionStatus, User, UserRole
+from app.models.identity import GradeLevel, StudentProfile, SubscriptionStatus, User, UserRole
 
 
 def _make_student(db_session, code, grade=GradeLevel.g10):
@@ -13,7 +13,7 @@ def _make_student(db_session, code, grade=GradeLevel.g10):
     )
     db_session.add(user)
     db_session.flush()
-    db_session.add(StudentProfile(user_id=user.id, grade_level=grade, student_type=StudentType.academy, subscription_status=SubscriptionStatus.active))
+    db_session.add(StudentProfile(user_id=user.id, grade_level=grade, subscription_status=SubscriptionStatus.active))
     db_session.commit()
     return user
 
@@ -69,7 +69,7 @@ def test_assign_and_remove_course(admin_client, db_session):
     from app.models.courses import Course, CourseAccent
 
     academy_id = get_default_academy_id(db_session)
-    course = Course(academy_id=academy_id, title="EST English", subject="English", accent=CourseAccent.gold)
+    course = Course(academy_id=academy_id, title="EST English", accent=CourseAccent.gold)
     db_session.add(course)
     db_session.commit()
 
@@ -91,7 +91,7 @@ def test_delete_group_blocked_when_in_use_by_live_session(admin_client, db_sessi
     from app.models.live import LiveSession
 
     academy_id = get_default_academy_id(db_session)
-    course = Course(academy_id=academy_id, title="ACT Science", subject="Science", accent=CourseAccent.teal)
+    course = Course(academy_id=academy_id, title="ACT Science", accent=CourseAccent.teal)
     db_session.add(course)
     db_session.flush()
 

@@ -11,7 +11,7 @@ from app.core.themes import CUSTOM_THEME_KEY, DEFAULT_THEME_KEY, THEME_KEYS, THE
 from app.core.thresholds import BEST_TOPIC_MIN_PERCENT, is_best_topic, lesson_level
 from app.db.scope import get_default_academy_id
 from app.main import app as fastapi_app
-from app.models.identity import AdminProfile, StudentProfile, StudentType, SubscriptionStatus, User, UserRole
+from app.models.identity import AdminProfile, StudentProfile, SubscriptionStatus, User, UserRole
 
 FAKE_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 FAKE_PDF = b"%PDF-1.4\n" + b"\x00" * 32
@@ -48,7 +48,7 @@ def _student_client(db_session):
     )
     db_session.add(user)
     db_session.flush()
-    db_session.add(StudentProfile(user_id=user.id, student_type=StudentType.academy, subscription_status=SubscriptionStatus.active))
+    db_session.add(StudentProfile(user_id=user.id, subscription_status=SubscriptionStatus.active))
     db_session.commit()
     return _authed("DS-090001", "Whatever123!")
 

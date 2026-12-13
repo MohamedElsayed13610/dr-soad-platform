@@ -14,9 +14,8 @@ from app.core.security import generate_password, hash_password
 from app.models.courses import Course
 from app.models.exams import ExamAttempt
 from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership, StudentGroup
-from app.models.identity import GradeLevel, StudentProfile, StudentType, SubscriptionStatus, User, UserRole
+from app.models.identity import GradeLevel, StudentProfile, SubscriptionStatus, User, UserRole
 from app.models.live import AttendanceRecord
-from app.models.points import PointLedger
 from app.services.access import effective_subscription_status
 from app.services.audit import record_audit
 from app.schemas.common import Page
@@ -34,7 +33,6 @@ from app.schemas.students import (
 _EFFECTIVE_STATUS_EXPR = case(
     (
         and_(
-            StudentProfile.student_type == StudentType.external,
             StudentProfile.subscription_expires_at.isnot(None),
             StudentProfile.subscription_expires_at <= func.now(),
         ),
@@ -51,14 +49,12 @@ def _to_row(user: User, profile: StudentProfile, groups_count: int, courses_coun
         student_code=user.student_code,
         email=user.email,
         grade_level=profile.grade_level.value if profile.grade_level else None,
-        student_type=profile.student_type.value,
         effective_subscription=effective_subscription_status(profile),
         guardian_phone=profile.guardian_phone or "",
         is_active=user.is_active,
         last_login_at=user.last_login_at,
         groups_count=groups_count,
         courses_count=courses_count,
-        total_points=profile.total_points or 0,
     )
 
 
@@ -67,7 +63,6 @@ def student_filter_stmt(
     *,
     q: str | None,
     grade: str | None,
-    student_type: str | None,
     subscription: str | None,
     group_id: int | None,
     course_id: int | None,
@@ -91,8 +86,6 @@ def student_filter_stmt(
         )
     if grade:
         stmt = stmt.where(StudentProfile.grade_level == GradeLevel(grade))
-    if student_type:
-        stmt = stmt.where(StudentProfile.student_type == StudentType(student_type))
     if subscription:
         stmt = stmt.where(_EFFECTIVE_STATUS_EXPR == subscription)
     if active is not None:
@@ -118,7 +111,6 @@ def list_students(
     *,
     q: str | None,
     grade: str | None,
-    student_type: str | None,
     subscription: str | None,
     group_id: int | None,
     course_id: int | None,
@@ -127,15 +119,13 @@ def list_students(
     page: int,
     page_size: int,
 ) -> Page[StudentRow]:
-    stmt = student_filter_stmt(academy_id, q=q, grade=grade, student_type=student_type, subscription=subscription, group_id=group_id, course_id=course_id, active=active)
+    stmt = student_filter_stmt(academy_id, q=q, grade=grade, subscription=subscription, group_id=group_id, course_id=course_id, active=active)
 
     total = db.scalar(select(func.count()).select_from(stmt.with_only_columns(User.id).subquery())) or 0
 
     sort_map = {
         "name": User.full_name.asc(),
         "-name": User.full_name.desc(),
-        "points": StudentProfile.total_points.desc(),
-        "-points": StudentProfile.total_points.asc(),
         "created": User.created_at.desc(),
     }
     stmt = stmt.order_by(sort_map.get(sort or "created", User.created_at.desc()))
@@ -281,7 +271,6 @@ def create_student(db: Session, academy_id: int, payload: StudentCreate, actor: 
             user_id=student.id,
             guardian_phone=payload.guardian_phone.strip(),
             grade_level=GradeLevel(payload.grade_level) if payload.grade_level else None,
-            student_type=StudentType(payload.student_type),
             subscription_status=SubscriptionStatus(payload.subscription_status),
             subscription_expires_at=payload.subscription_expires_at,
             admin_notes=payload.admin_notes.strip(),
@@ -331,8 +320,6 @@ def update_student(db: Session, academy_id: int, student: User, payload: Student
         profile.guardian_phone = data["guardian_phone"].strip()
     if "grade_level" in data:
         profile.grade_level = GradeLevel(data["grade_level"]) if data["grade_level"] else None
-    if "student_type" in data and data["student_type"] is not None:
-        profile.student_type = StudentType(data["student_type"])
     if "subscription_status" in data and data["subscription_status"] is not None:
         profile.subscription_status = SubscriptionStatus(data["subscription_status"])
     if "subscription_expires_at" in data:
@@ -353,7 +340,6 @@ def delete_preview(db: Session, student: User) -> DeletePreviewOut:
         groups=db.scalar(select(func.count()).where(GroupMembership.user_id == uid).select_from(GroupMembership)) or 0,
         attempts=db.scalar(select(func.count()).where(ExamAttempt.user_id == uid).select_from(ExamAttempt)) or 0,
         attendance=db.scalar(select(func.count()).where(AttendanceRecord.user_id == uid).select_from(AttendanceRecord)) or 0,
-        points=db.scalar(select(func.count()).where(PointLedger.user_id == uid).select_from(PointLedger)) or 0,
         progress=0,
     )
 

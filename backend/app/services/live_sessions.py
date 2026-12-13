@@ -1,7 +1,6 @@
 """Live sessions + attendance (ARCHITECTURE.md §4.3, §5.3, §8). One shared attendance-upsert path
-for admin one-tap/bulk/finalize and student self-join, so the points-per-status matrix
-(spec: self-join on-time=7, self-join late=2, admin-present-with-join=7, admin-present-manual=5,
-admin-late=2, absent/excused/unmarked=0) is defined in exactly one place.
+for admin one-tap/bulk/finalize and student self-join. Attendance earns no points (automatic
+points were removed in P0.5; per-group manual points come with P1).
 """
 
 from __future__ import annotations
@@ -22,8 +21,6 @@ from app.models.courses import Course
 from app.models.groups import GroupMembership, StudentGroup
 from app.models.identity import User
 from app.models.live import AttendanceRecord, AttendanceSource, AttendanceStatus, LiveSession
-from app.models.points import PointSource
-from app.services import points as points_svc
 from app.services.audit import record_audit
 from app.services.excel_style import write_report_sheet
 from app.schemas.live import (
@@ -100,24 +97,6 @@ def attendance_summary_by_user(db: Session, user_ids: list[int]) -> dict[int, di
         total = present + late + absent + excused
         out[user_id] = {"total": total, "present": present, "absent": absent, "late": late, "excused": excused, "rate": _rate(present, late, total)}
     return out
-
-
-# ---------------------------------------------------------------------------- points matrix ----
-
-def _attendance_points(db: Session, academy_id: int, status: AttendanceStatus, has_joined_at: bool) -> int:
-    if status == AttendanceStatus.present:
-        key = "attendance_on_time" if has_joined_at else "attendance_manual"
-        return points_svc.point_value(db, academy_id, key)
-    if status == AttendanceStatus.late:
-        return points_svc.point_value(db, academy_id, "attendance_late")
-    return 0
-
-
-def _award_attendance_points(db: Session, academy_id: int, session: LiveSession, student_id: int, points: int) -> None:
-    points_svc.award(
-        db, user_id=student_id, event_key=f"attendance:{session.id}", source_type=PointSource.attendance,
-        source_id=session.id, points=points, description=f"حضور: {session.title}", course_id=session.course_id,
-    )
 
 
 # ------------------------------------------------------------------------------- admin CRUD ----
@@ -225,7 +204,7 @@ def update_session(db: Session, academy_id: int, session: LiveSession, payload: 
 
 
 def delete_session(db: Session, academy_id: int, session: LiveSession, actor: User, request: Request | None) -> None:
-    # Cascades to attendance_records (ON DELETE CASCADE); points already awarded stay (Q7/§3).
+    # Cascades to attendance_records (ON DELETE CASCADE).
     record_audit(db, academy_id=academy_id, actor=actor, action="live_session.delete", entity_type="live_session", entity_id=str(session.id), summary={"title": session.title}, request=request)
     db.delete(session)
     db.commit()
@@ -258,13 +237,12 @@ def attendance_sheet(db: Session, academy_id: int, session: LiveSession) -> Atte
     return AttendanceSheetOut(session=_to_admin_out(db, session), counts=counts, students=out_rows)
 
 
-def _apply_attendance(db: Session, academy_id: int, session: LiveSession, student_id: int, status: str, note: str | None, actor: User) -> None:
+def _apply_attendance(db: Session, session: LiveSession, student_id: int, status: str, note: str | None, actor: User) -> None:
     row = db.scalar(select(AttendanceRecord).where(AttendanceRecord.live_session_id == session.id, AttendanceRecord.user_id == student_id))
     if status == "unmarked":
         if row:
             db.delete(row)
             db.flush()
-        _award_attendance_points(db, academy_id, session, student_id, 0)
         return
 
     enum_status = AttendanceStatus(status)
@@ -277,14 +255,12 @@ def _apply_attendance(db: Session, academy_id: int, session: LiveSession, studen
     if note is not None:
         row.note = note
     db.flush()
-    points = _attendance_points(db, academy_id, enum_status, row.joined_at is not None)
-    _award_attendance_points(db, academy_id, session, student_id, points)
 
 
 def update_one(db: Session, academy_id: int, session: LiveSession, student_id: int, status: str, note: str | None, actor: User, request: Request | None) -> AttendanceSheetOut:
     if student_id not in audience_ids(db, session.course_id, session.group_id):
         raise NotFoundError(code="STUDENT_NOT_IN_AUDIENCE", message="الطالب غير موجود في جمهور هذه الحصة")
-    _apply_attendance(db, academy_id, session, student_id, status, note, actor)
+    _apply_attendance(db, session, student_id, status, note, actor)
     # A change made after the session's attendance was already finalized is a correction, not the
     # original recording -- logged under a distinct action so the audit log itself shows which is
     # which (Scope C #7), not just via attendance_finalized_at's current value.
@@ -303,7 +279,7 @@ def bulk_update(db: Session, academy_id: int, session: LiveSession, records: lis
     for record in records:
         if record["student_id"] not in audience:
             continue
-        _apply_attendance(db, academy_id, session, record["student_id"], record["status"], record.get("note"), actor)
+        _apply_attendance(db, session, record["student_id"], record["status"], record.get("note"), actor)
     already_finalized = session.attendance_finalized_at is not None
     action = "attendance.correct" if already_finalized else "attendance.bulk_update"
     summary = {"count": len(records)}
@@ -440,14 +416,11 @@ def join_session(db: Session, academy_id: int, user: User, session_id: int, requ
         return JoinResponse(join_url=session.join_url, attendance_status=row.status.value)
 
     if row and row.status == AttendanceStatus.present:
-        # Never downgrade an existing "present" — but do record the join time and (re)price the
-        # points if this confirms an admin's manual mark with an actual join (5 -> 7).
+        # Never downgrade an existing "present" — but do record the join time if this confirms an
+        # admin's manual mark with an actual join.
         if row.joined_at is None:
             row.joined_at = now
             row.source = AttendanceSource.self_join if row.source != AttendanceSource.admin else row.source
-            db.flush()
-            points = _attendance_points(db, academy_id, row.status, True)
-            _award_attendance_points(db, academy_id, session, user.id, points)
         db.commit()
         return JoinResponse(join_url=session.join_url, attendance_status=row.status.value)
 
@@ -461,8 +434,6 @@ def join_session(db: Session, academy_id: int, user: User, session_id: int, requ
     row.source = AttendanceSource.self_join
     row.joined_at = now
     db.flush()
-    points = _attendance_points(db, academy_id, computed_status, True)
-    _award_attendance_points(db, academy_id, session, user.id, points)
     record_audit(db, academy_id=academy_id, actor=user, action="live_session.join", entity_type="live_session", entity_id=str(session.id), request=request)
     db.commit()
     return JoinResponse(join_url=session.join_url, attendance_status=computed_status.value)

@@ -48,9 +48,8 @@ export default function LessonPlayerPage() {
 
   async function markComplete() {
     try {
-      const result = await updateProgress.mutateAsync(true);
-      if (result.points_awarded > 0) toast.success(`تم إكمال الدرس! +${result.points_awarded} نقطة`);
-      else toast.success("تم إكمال الدرس");
+      await updateProgress.mutateAsync(true);
+      toast.success("تم إكمال الدرس");
     } catch {
       // toast already shown globally
     }

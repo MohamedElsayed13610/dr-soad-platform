@@ -9,7 +9,7 @@ from app.core.search import normalize_search_text
 from app.core.security import hash_password
 from app.db.scope import get_default_academy_id
 from app.main import app as fastapi_app
-from app.models.identity import AdminProfile, StudentProfile, StudentType, SubscriptionStatus, User, UserRole
+from app.models.identity import AdminProfile, StudentProfile, SubscriptionStatus, User, UserRole
 
 
 def _login_admin(email, password):
@@ -35,22 +35,19 @@ def test_get_settings_returns_defaults(admin_client):
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["display_name"]
-    assert body["point_values"]["lesson_complete"] == 3
+    assert "point_values" not in body  # automatic points were removed (P0.5)
     assert body["late_threshold_minutes"] == 10
 
 
 def test_update_settings_persists_and_audits(admin_client, db_session):
     response = admin_client.put(
         "/api/v1/admin/settings",
-        json={"display_name": "New Academy Name", "whatsapp_url": "https://wa.me/1234567890", "point_values": {"lesson_complete": 10}, "late_threshold_minutes": 15},
+        json={"display_name": "New Academy Name", "whatsapp_url": "https://wa.me/1234567890", "late_threshold_minutes": 15},
     )
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["display_name"] == "New Academy Name"
     assert body["whatsapp_url"] == "https://wa.me/1234567890"
-    assert body["point_values"]["lesson_complete"] == 10
-    # unspecified keys keep their default rather than being dropped
-    assert body["point_values"]["exam_100"] == 20
     assert body["late_threshold_minutes"] == 15
     assert body["updated_by_name"] == "Dr. Soad Hassan"
 
@@ -67,7 +64,7 @@ def test_update_settings_rejects_non_admin(client, db_session):
     user = User(academy_id=academy_id, role=UserRole.student, full_name="S", full_name_search=normalize_search_text("S"), student_code="TA-091001", password_hash=hash_password("Whatever123!"))
     db_session.add(user)
     db_session.flush()
-    db_session.add(StudentProfile(user_id=user.id, student_type=StudentType.academy, subscription_status=SubscriptionStatus.active))
+    db_session.add(StudentProfile(user_id=user.id, subscription_status=SubscriptionStatus.active))
     db_session.commit()
 
     login = client.post("/api/v1/auth/login", json={"identifier": "TA-091001", "password": "Whatever123!"})

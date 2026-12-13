@@ -177,7 +177,7 @@ export default function StudentDetailPage() {
           deletePreview.data ? (
             <span>
               سيتم حذف كل بياناته نهائيًا: {deletePreview.data.enrollments} اشتراك، {deletePreview.data.groups} مجموعة،{" "}
-              {deletePreview.data.attempts} محاولة امتحان، {deletePreview.data.attendance} حضور، {deletePreview.data.points} نقاط.
+              {deletePreview.data.attempts} محاولة امتحان، {deletePreview.data.attendance} حضور.
             </span>
           ) : "جارٍ التحميل..."
         }

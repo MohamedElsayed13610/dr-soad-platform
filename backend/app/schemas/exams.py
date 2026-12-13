@@ -5,8 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-ExamModeL = Literal["full", "answer_sheet"]
-QuestionTypeL = Literal["image_mcq", "text_mcq", "bubble"]
+QuestionTypeL = Literal["image_mcq", "text_mcq"]
 DifficultyL = Literal["easy", "medium", "hard"]
 ChoiceLabelL = Literal["A", "B", "C", "D"]
 ExamStateL = Literal["draft", "upcoming", "available", "ended"]
@@ -19,7 +18,6 @@ class ExamIn(BaseModel):
     description: str = Field(default="", max_length=5000)
     course_id: int
     group_id: int | None = None
-    exam_mode: ExamModeL = "answer_sheet"
     duration_minutes: int = Field(default=30, ge=1, le=600)
     passing_score: int = Field(default=50, ge=0, le=100)
     max_attempts: int = Field(default=1, ge=1, le=10)
@@ -38,7 +36,6 @@ class ExamPatch(BaseModel):
     description: str | None = Field(default=None, max_length=5000)
     course_id: int | None = None
     group_id: int | None = None
-    exam_mode: ExamModeL | None = None
     duration_minutes: int | None = Field(default=None, ge=1, le=600)
     passing_score: int | None = Field(default=None, ge=0, le=100)
     max_attempts: int | None = Field(default=None, ge=1, le=10)
@@ -51,7 +48,6 @@ class AdminExamRow(BaseModel):
     title: str
     course_title: str
     group_name: str | None
-    exam_mode: ExamModeL
     state: ExamStateL
     question_count: int
     total_points: int
@@ -78,17 +74,7 @@ class ExamQuestionOut(BaseModel):
     topic: str
     difficulty: DifficultyL
     points: int
-    passage_id: int | None
     choices: list[ExamChoiceOut]
-
-
-class ExamPassageOut(BaseModel):
-    id: int
-    title: str
-    body_text: str
-    image_url: str | None
-    position: int
-    question_ids: list[int]
 
 
 class AdminExamDetail(BaseModel):
@@ -99,7 +85,6 @@ class AdminExamDetail(BaseModel):
     course_title: str
     group_id: int | None
     group_name: str | None
-    exam_mode: ExamModeL
     duration_minutes: int
     passing_score: int
     max_attempts: int
@@ -112,14 +97,12 @@ class AdminExamDetail(BaseModel):
     question_count: int
     total_points: int
     questions: list[ExamQuestionOut]
-    passages: list[ExamPassageOut]
 
 
 class ExamDeletePreview(BaseModel):
     questions: int
     attempts: int
     answers: int
-    points_entries: int
 
 
 class PublishError(BaseModel):
@@ -157,7 +140,6 @@ class QuestionPatch(BaseModel):
     points: int | None = Field(default=None, ge=0, le=100)
     choices: list[ChoiceIn] | None = Field(default=None, min_length=4, max_length=4)
     correct_label: ChoiceLabelL | None = None
-    passage_id: int | None = None
 
 
 class QuestionImageMeta(BaseModel):
@@ -210,19 +192,3 @@ class ExamResultRow(BaseModel):
     best: int | None
     latest: ExamResultLatestOut | None
     attempts_used: int
-
-
-# -------------------------------------------------------------------------------- passages ----
-
-class PassageIn(BaseModel):
-    title: str = Field(default="", max_length=180)
-    body_text: str = Field(default="", max_length=20000)
-
-
-class PassagePatch(BaseModel):
-    title: str | None = Field(default=None, max_length=180)
-    body_text: str | None = Field(default=None, max_length=20000)
-
-
-class PassageQuestionsIn(BaseModel):
-    question_ids: list[int] = Field(default_factory=list, max_length=200)

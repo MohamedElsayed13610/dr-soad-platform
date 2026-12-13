@@ -91,7 +91,7 @@ export async function createImageExam(questionCount: number): Promise<ExamFixtur
     const title = `E2E image exam ${Date.now()}`;
     const created = await api.post("/api/v1/admin/exams", {
       headers: await csrfHeader(api),
-      data: { title, course_id: course.id, exam_mode: "full", duration_minutes: 60, passing_score: 50, max_attempts: 1, ends_at: null },
+      data: { title, course_id: course.id, duration_minutes: 60, passing_score: 50, max_attempts: 1, ends_at: null },
     });
     if (created.status() !== 201) throw new Error(`create exam: ${created.status()} ${await created.text()}`);
     const examId = ((await created.json()) as { id: number }).id;

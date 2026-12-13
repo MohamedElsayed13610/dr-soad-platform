@@ -37,7 +37,7 @@ export function useMyLessonDetail(id: number | null) {
 export function useUpdateLessonProgress(lessonId: number, courseId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (completed: boolean) => api.put<{ completed: boolean; points_awarded: number }>(`/me/lessons/${lessonId}/progress`, { completed }),
+    mutationFn: (completed: boolean) => api.put<{ completed: boolean }>(`/me/lessons/${lessonId}/progress`, { completed }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["me", "lessons"] });
       queryClient.invalidateQueries({ queryKey: ["me", "lessons", lessonId] });

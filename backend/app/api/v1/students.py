@@ -36,7 +36,6 @@ router = APIRouter(prefix="/admin/students", tags=["admin:students"])
 def list_students(
     q: str | None = None,
     grade: str | None = None,
-    type: str | None = Query(default=None, alias="type"),
     subscription: str | None = None,
     group_id: int | None = None,
     course_id: int | None = None,
@@ -49,7 +48,7 @@ def list_students(
     db: Session = Depends(get_db),
 ):
     return svc.list_students(
-        db, academy_id, q=q, grade=grade, student_type=type, subscription=subscription,
+        db, academy_id, q=q, grade=grade, subscription=subscription,
         group_id=group_id, course_id=course_id, active=active, sort=sort, page=page, page_size=page_size,
     )
 
@@ -91,16 +90,16 @@ def credentials_export(payload: CredentialsExportRequest, _: User = Depends(requ
 
 @router.get("/export.xlsx")
 def students_export(
-    q: str | None = None, grade: str | None = None, type: str | None = Query(default=None, alias="type"),
+    q: str | None = None, grade: str | None = None,
     subscription: str | None = None, group_id: int | None = None, course_id: int | None = None, active: bool | None = None,
     _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db),
 ):
-    page = svc.list_students(db, academy_id, q=q, grade=grade, student_type=type, subscription=subscription, group_id=group_id, course_id=course_id, active=active, sort=None, page=1, page_size=100)
+    page = svc.list_students(db, academy_id, q=q, grade=grade, subscription=subscription, group_id=group_id, course_id=course_id, active=active, sort=None, page=1, page_size=100)
     remaining = page.total - len(page.items)
     all_rows = list(page.items)
     current_page = 2
     while remaining > 0:
-        next_page = svc.list_students(db, academy_id, q=q, grade=grade, student_type=type, subscription=subscription, group_id=group_id, course_id=course_id, active=active, sort=None, page=current_page, page_size=100)
+        next_page = svc.list_students(db, academy_id, q=q, grade=grade, subscription=subscription, group_id=group_id, course_id=course_id, active=active, sort=None, page=current_page, page_size=100)
         all_rows.extend(next_page.items)
         remaining -= len(next_page.items)
         current_page += 1

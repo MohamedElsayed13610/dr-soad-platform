@@ -14,9 +14,8 @@ from app.models.audit import AuditLog, JobRun
 from app.models.courses import Course
 from app.models.exams import Exam
 from app.models.groups import StudentGroup
-from app.models.identity import StudentProfile, StudentType, SubscriptionStatus, User, UserRole
-from app.models.live import AttendanceRecord, AttendanceStatus, LiveSession
-from app.models.points import PointLedger
+from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
+from app.models.live import AttendanceRecord, LiveSession
 from app.schemas.admin_dashboard import (
     AdminActivityRow,
     AdminDashboardAttendanceOut,
@@ -32,8 +31,7 @@ from app.schemas.admin_dashboard import (
 
 _EFFECTIVE_STATUS = case(
     (
-        (StudentProfile.student_type == StudentType.external)
-        & StudentProfile.subscription_expires_at.isnot(None)
+        StudentProfile.subscription_expires_at.isnot(None)
         & (StudentProfile.subscription_expires_at <= func.now()),
         cast(SubscriptionStatus.expired.value, String),
     ),
@@ -131,13 +129,6 @@ def _attendance(db: Session, academy_id: int, now) -> AdminDashboardAttendanceOu
     return AdminDashboardAttendanceOut(rate_30d=rate, records_30d=total)
 
 
-def _points_total(db: Session, academy_id: int) -> int:
-    return int(db.scalar(
-        select(func.coalesce(func.sum(PointLedger.points), 0)).select_from(PointLedger)
-        .join(User, User.id == PointLedger.user_id).where(User.academy_id == academy_id)
-    ) or 0)
-
-
 def _recent_activity(db: Session, academy_id: int, limit: int = 12) -> list[AdminActivityRow]:
     rows = db.scalars(select(AuditLog).where(AuditLog.academy_id == academy_id).order_by(AuditLog.created_at.desc()).limit(limit)).all()
     return [
@@ -174,7 +165,6 @@ def get_admin_dashboard(db: Session, academy_id: int) -> AdminDashboardOut:
     attendance = _attendance(db, academy_id, now)
     return AdminDashboardOut(
         students=students, courses=courses, groups=groups, sessions=sessions, exams=exams, attendance=attendance,
-        total_points_awarded=_points_total(db, academy_id),
         recent_activity=_recent_activity(db, academy_id),
         warnings=_warnings(db, students, sessions),
     )

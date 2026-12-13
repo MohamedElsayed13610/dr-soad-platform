@@ -4,14 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell,
-  CalendarDays,
   LayoutDashboard,
   LogOut,
   Menu,
   PlayCircle,
   Radio,
   ScrollText,
-  Trophy,
   User,
   X,
 } from "lucide-react";
@@ -22,19 +20,17 @@ import { useLogout, useMe } from "@/hooks/use-auth";
 
 type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number }> };
 
-// Bottom nav = the 5 most-used items on mobile; the rest live in the sheet (DESIGN.md §7).
+// Bottom nav = the most-used items on mobile; the rest live in the sheet (DESIGN.md §7).
 const bottomNav: NavItem[] = [
   { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
   { href: "/courses", label: "الكورسات", icon: PlayCircle },
   { href: "/live", label: "الحصص", icon: Radio },
   { href: "/exams", label: "الامتحانات", icon: ScrollText },
-  { href: "/points", label: "النقاط", icon: Trophy },
 ];
 
 const allNav: NavItem[] = [
   ...bottomNav,
   { href: "/lessons", label: "الدروس", icon: PlayCircle },
-  { href: "/calendar", label: "الجدول", icon: CalendarDays },
   { href: "/notifications", label: "الإشعارات", icon: Bell },
   { href: "/profile", label: "الملف الشخصي", icon: User },
 ];

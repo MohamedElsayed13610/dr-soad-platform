@@ -17,9 +17,7 @@ from app.core.time import utcnow
 from app.models.courses import Course, Lesson, LessonMaterial, LessonProgress, Section
 from app.models.files import File
 from app.models.identity import StudentProfile, User
-from app.models.points import PointSource
 from app.services import files as files_svc
-from app.services import points as points_svc
 from app.services.access import StudentAccess, accessible_course_ids, has_course_access, subscription_allows_access
 from app.services.audit import record_audit
 from app.schemas.courses import (
@@ -55,8 +53,8 @@ def _course_card(db: Session, user_id: int, course: Course, lesson_count: int, c
         cover_url = result[0] if result else None
     progress = round((completed_count / lesson_count) * 100) if lesson_count else 0
     return CourseCard(
-        id=course.id, title=course.title, subtitle=course.subtitle, subject=course.subject,
-        level=course.level, accent=course.accent.value, cover_url=cover_url, progress=progress,
+        id=course.id, title=course.title, subtitle=course.subtitle, track=course.track.value,
+        stage=course.stage.value, accent=course.accent.value, cover_url=cover_url, progress=progress,
         lesson_count=lesson_count, completed_count=completed_count,
     )
 
@@ -255,14 +253,9 @@ def update_progress(db: Session, user: User, lesson_id: int, completed: bool, re
     progress.completed_at = utcnow() if completed else None
 
     academy_id = db.scalar(select(Course.academy_id).where(Course.id == section.course_id))
-    points = points_svc.point_value(db, academy_id, "lesson_complete") if completed else 0
-    delta = points_svc.award(
-        db, user_id=user.id, event_key=f"lesson:{lesson_id}", source_type=PointSource.lesson, source_id=lesson_id,
-        points=points, description=f"إكمال درس: {lesson.title}", course_id=section.course_id,
-    )
     record_audit(db, academy_id=academy_id, actor=user, action="lesson.progress", entity_type="lesson", entity_id=str(lesson_id), summary={"completed": completed}, request=request)
     db.commit()
-    return ProgressUpdateOut(completed=completed, points_awarded=max(0, delta))
+    return ProgressUpdateOut(completed=completed)
 
 
 def material_download_url(db: Session, user: User, material_id: int) -> str:

@@ -1,0 +1,63 @@
+# Security — Dr. Soad Hassan Platform
+
+Status: **draft (P-SEC in progress)**. This file lists what the platform does to stay safe, what was
+found in the audit before P-SEC, and what changed. Keep it updated in every later phase.
+
+## 1. Audit before P-SEC (2026-12-13, code at P0)
+
+Paths are relative to `backend/app` unless they start with `frontend/`.
+
+### High
+| # | Finding | Where |
+|---|---|---|
+| A1 | `GET /public/logo/{file_id}` (no auth) signs **any** file id — materials, question images | `api/v1/public.py:40`, `services/files.py:61` |
+| A2 | `GET /me/leaderboard?course_id=` checks only the academy, not the student's access → names + points of any course | `api/v1/me_dashboard.py:35`, `services/points.py:136` (removed with automatic points in P0.5) |
+| A3 | `GET /me/attempts/{id}` returns the full question set for a **granted** attempt before the clock starts, and keeps returning questions after submit | `services/student_exams.py:336` |
+| A4 | Excel exports write user text starting with `=` as a live formula (no escaping anywhere) | `services/excel_style.py:70`, `services/exams.py:663` |
+| A5 | No CSP / frame-ancestors / Permissions-Policy anywhere; no headers on Next-served pages | `main.py:48`, `frontend/next.config.ts` |
+| A6 | Rate-limiter buckets are never evicted (attacker-controlled memory growth); only login + autosave are limited; 429 has no `Retry-After` | `core/rate_limit.py:24` |
+| A7 | Client IP is spoofable: uvicorn trusts XFF from anyone, and the Next proxy forwards the client's `x-forwarded-for`; the audit log also stores the raw XFF | `backend/Dockerfile:22`, `frontend/src/app/api/[...path]/route.ts:22`, `services/audit.py:27` |
+
+### Medium
+| # | Finding | Where |
+|---|---|---|
+| B1 | Change-password has no attempt limit / lockout; it also upgrades a non-"remember" session to 30 days | `api/v1/auth.py:98-121` |
+| B2 | Login: unknown/locked accounts skip argon2 (timing reveals existence); both buckets count successful logins; identifier bucket not stripped; login/lockout not audited | `services/auth_service.py:60-84`, `api/v1/auth.py:48` |
+| B3 | Access token `sid` never checked against `auth_sessions` → valid up to 15 min after logout/reset; deactivation doesn't revoke sessions | `api/deps.py:16`, `services/students.py:328`, `services/settings_svc.py:191` |
+| B4 | Lesson API returns the raw `recording_url`; material files signed even when `is_downloadable=false`; no published check on progress/download | `services/lessons.py:174-280` |
+| B5 | No scheme validation on recording/material/join/WhatsApp URLs (javascript: possible); live page does `location.assign(join_url)` | `schemas/courses.py:120-135`, `schemas/live.py`, `frontend/src/app/(student)/live/page.tsx:33` |
+| B6 | Uploads: size checked after reading the whole file; no server re-encode (EXIF kept); trailing bytes after a valid header accepted | `api/v1/files.py:24`, `services/storage_r2.py:40` |
+| B7 | `cover_file_id` / material `file_id` not checked for purpose/academy; bulk action doesn't check group/course academy | `services/courses.py:161,338`, `services/students.py:412` |
+| B8 | Excel import: whole sheet loaded before the 2,000-row cap (extra rows silently dropped); corrupt xlsx → 500; commit body has no row limit (argon2 per row) | `services/students_excel.py:71-192`, `schemas/students.py:134` |
+| B9 | Logout has no CSRF; no Origin check although `.env.example` says so | `api/v1/auth.py:85`, `core/csrf.py` |
+| B10 | Assistants can read every admin email and the full audit log with IPs | `api/v1/admin_settings.py:48,90` |
+| B11 | Admin actions not audited: course builder (sections/lessons/materials incl. URLs), uploads, all exports, auto-submit, auth events | `services/courses.py:256-376`, … |
+
+### Good already
+- Every settings/appearance/admin-account write is `require_primary_admin`; every admin route is academy-scoped.
+- Student attempt routes check `attempt.user_id == user.id`; correct answers never reach students (no review yet).
+- Uploads sniff magic bytes (PDF/PNG/JPEG/WebP only; SVG/HTML/GIF rejected); private bucket with presigned URLs.
+- Login lockout (10 failures → 15 min), refresh-token rotation with family revocation, argon2, CSRF double submit.
+- Cookies HttpOnly (access/refresh), Secure in production, SameSite=Lax; production config refuses dev secrets.
+- No secrets in git history; `.env*` ignored except the three examples.
+
+### Request volume before P-SEC (static count of API calls on page load)
+| Page | Calls |
+|---|---|
+| Student dashboard | 4 (`/auth/me`, `/public/branding`, `/me/dashboard`, `/me/leaderboard` waterfall) + logo redirect + covers |
+| Exam attempt / result | 3 (`/auth/me`, `/public/branding`, `/me/attempts/{id}`); result comes from the submit response |
+| Admin dashboard | 3 |
+Query defaults: `staleTime 30s`, `retry 1` (also on 4xx), `refetchOnWindowFocus` true; only `/live` polls (30 s).
+
+## 2. P-SEC plan
+1. **Authz**: fix A1 (logo route only signs the current settings logo), A3 (granted attempt → no questions until start), B4, B7, B10; IDOR test per endpoint family (student ↔ other student, assistant ↔ settings/admins, anonymous).
+2. **Brute force**: limits + lockout on login, refresh, change-password (and parent login later); constant-time login path; audit auth events.
+3. **Uploads**: stream with size cap, magic + full decode, server re-encode images (Pillow, strips EXIF), reject SVG/HTML, short-lived signed URLs; video URLs never returned raw (signed/embedded only; plan for Bunny/Cloudflare Stream + moving watermark in P5).
+4. **Exams**: correct answers only after submit (result report P3), one attempt for challenges (P7), practice exams owner-only (P3).
+5. **Excel**: escape `= + - @` (and tab/CR) in every export; import validates every row, caps size/rows before loading, rejects corrupt files with 422, commit row limit.
+6. **Headers**: CSP (nonce or hashed inline theme script; YouTube/Drive frames), HSTS, frame-ancestors 'none', Referrer-Policy, nosniff, Permissions-Policy on both Next and API.
+7. **Cookies/CSRF**: keep; add CSRF/Origin check to logout; don't upgrade session lifetime on password change.
+8. **Audit**: course builder, uploads, exports, auth events, points edits / attendance overrides (as they're built).
+9. **Rate limits**: pluggable store (memory with eviction now, Redis later), per-user + per-IP on every route, stricter for writes/uploads/exports/exam events, 429 + `Retry-After`; trusted-proxy IP handling.
+10. **Fewer requests**: aggregated screen endpoints, tuned query defaults (no 4xx retry, no focus refetch on heavy pages, polling only on live pages and paused when hidden), N+1 checks, pagination, indexes, Cache-Control/ETag on public branding; before/after numbers.
+11. `pip-audit` + `npm audit` (fix high/critical).

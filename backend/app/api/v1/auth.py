@@ -37,7 +37,6 @@ def _me_out(user: User) -> MeOut:
         student_code=user.student_code,
         email=user.email,
         grade_level=profile.grade_level.value if profile and profile.grade_level else None,
-        student_type=profile.student_type.value if profile else None,
         must_change_password=user.must_change_password,
         is_primary_admin=(user.admin_profile.is_primary if user.role == UserRole.admin and user.admin_profile else None),
     )

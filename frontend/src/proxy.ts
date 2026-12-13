@@ -9,9 +9,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * makes a trust decision from it) — just enough to know the role for routing.
  */
 
-// /design is reachable without logging in on purpose — it's the Phase 1 approval artifact
-// (docs/ARCHITECTURE.md §6.1: "admin-only in production" is a later hardening step, not a Phase 1 gate).
-const PUBLIC_PATHS = ["/", "/login", "/design"];
+const PUBLIC_PATHS = ["/", "/login"];
 
 function decodeRole(token: string): "admin" | "student" | null {
   try {
@@ -37,7 +35,7 @@ export function proxy(request: NextRequest) {
     const loginUrl = new URL("/login", request.url);
     return NextResponse.redirect(loginUrl);
   }
-  if (role === "admin" && !pathname.startsWith("/admin") && pathname !== "/change-password" && pathname !== "/design") {
+  if (role === "admin" && !pathname.startsWith("/admin") && pathname !== "/change-password") {
     return NextResponse.redirect(new URL("/admin", request.url));
   }
   if (role === "student" && pathname.startsWith("/admin")) {

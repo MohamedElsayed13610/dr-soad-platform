@@ -1,9 +1,9 @@
 from app.core.search import normalize_search_text
 from app.core.security import hash_password
 from app.db.scope import get_default_academy_id
-from app.models.courses import Course, CourseAccent
+from app.models.courses import Course, CourseAccent, LessonProgress
 from app.models.groups import Enrollment
-from app.models.identity import StudentProfile, StudentType, SubscriptionStatus, User, UserRole
+from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 
 # Minimal-but-valid file bytes for magic-byte sniffing (storage_r2.sniff_content_type).
 FAKE_PDF = b"%PDF-1.4\n%fake pdf content for tests\n%%EOF"
@@ -12,18 +12,18 @@ FAKE_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
 def _make_course(db_session, *, title="SAT Math — Basics", published=True):
     academy_id = get_default_academy_id(db_session)
-    course = Course(academy_id=academy_id, title=title, title_search=normalize_search_text(title), subject="Math", accent=CourseAccent.blue, is_published=published)
+    course = Course(academy_id=academy_id, title=title, title_search=normalize_search_text(title), accent=CourseAccent.blue, is_published=published)
     db_session.add(course)
     db_session.commit()
     return course
 
 
-def _make_student(db_session, *, code="TA-050001", student_type=StudentType.academy, subscription=SubscriptionStatus.active):
+def _make_student(db_session, *, code="TA-050001", subscription=SubscriptionStatus.active):
     academy_id = get_default_academy_id(db_session)
     user = User(academy_id=academy_id, role=UserRole.student, full_name="طالب اختبار", student_code=code, password_hash=hash_password("Whatever123!"))
     db_session.add(user)
     db_session.flush()
-    db_session.add(StudentProfile(user_id=user.id, student_type=student_type, subscription_status=subscription))
+    db_session.add(StudentProfile(user_id=user.id, subscription_status=subscription))
     db_session.commit()
     return user
 
@@ -39,7 +39,7 @@ def _login_student(client, code, password="Whatever123!"):
 # --------------------------------------------------------------------- admin course CRUD ----
 
 def test_create_course_and_full_tree(admin_client):
-    created = admin_client.post("/api/v1/admin/courses", json={"title": "EST English", "subject": "English"})
+    created = admin_client.post("/api/v1/admin/courses", json={"title": "EST Math Basics", "track": "est", "stage": "basics"})
     assert created.status_code == 201, created.text
     course_id = created.json()["id"]
 
@@ -198,7 +198,7 @@ def test_student_only_sees_accessible_published_courses(client, db_session):
 
 def test_external_expired_student_sees_no_courses(client, db_session):
     course = _make_course(db_session)
-    student = _make_student(db_session, code="TA-050020", student_type=StudentType.external, subscription=SubscriptionStatus.expired)
+    student = _make_student(db_session, code="TA-050020", subscription=SubscriptionStatus.expired)
     db_session.add(Enrollment(user_id=student.id, course_id=course.id))
     db_session.commit()
 
@@ -216,7 +216,7 @@ def test_student_cannot_access_course_detail_without_enrollment(client, db_sessi
     assert response.status_code == 404
 
 
-def test_lesson_progress_awards_points_idempotently(admin_client, client, db_session):
+def test_lesson_progress_is_idempotent(admin_client, client, db_session):
     course = _make_course(db_session)
     section = admin_client.post(f"/api/v1/admin/courses/{course.id}/sections", json={"title": "S1"}).json()["sections"][0]
     lesson = admin_client.post(f"/api/v1/admin/sections/{section['id']}/lessons", json={"title": "L1"}).json()["sections"][0]["lessons"][0]
@@ -228,23 +228,17 @@ def test_lesson_progress_awards_points_idempotently(admin_client, client, db_ses
     authed = _login_student(client, "TA-050040")
     first = authed.put(f"/api/v1/me/lessons/{lesson['id']}/progress", json={"completed": True})
     assert first.status_code == 200
-    assert first.json() == {"completed": True, "points_awarded": 3}
+    assert first.json() == {"completed": True}  # no points: automatic points were removed (P0.5)
+    assert authed.get(f"/api/v1/me/lessons/{lesson['id']}").json()["completed"] is True
 
-    db_session.refresh(student)
-    profile = db_session.get(StudentProfile, student.id)
-    assert profile.total_points == 3
-
-    # Marking complete again must not stack points (idempotent ledger, spec §8).
+    # Marking complete again is a no-op, not a second progress row.
     second = authed.put(f"/api/v1/me/lessons/{lesson['id']}/progress", json={"completed": True})
-    assert second.json()["points_awarded"] == 0
-    db_session.refresh(profile)
-    assert profile.total_points == 3
+    assert second.json() == {"completed": True}
+    assert db_session.query(LessonProgress).filter(LessonProgress.user_id == student.id).count() == 1
 
-    # Un-completing removes the points again.
     third = authed.put(f"/api/v1/me/lessons/{lesson['id']}/progress", json={"completed": False})
-    assert third.json() == {"completed": False, "points_awarded": 0}
-    db_session.refresh(profile)
-    assert profile.total_points == 0
+    assert third.json() == {"completed": False}
+    assert authed.get(f"/api/v1/me/lessons/{lesson['id']}").json()["completed"] is False
 
 
 def test_student_cannot_mark_progress_without_access(client, db_session):
@@ -343,7 +337,7 @@ def test_lesson_detail_rejects_blocked_subscription(admin_client, client, db_ses
     section = admin_client.post(f"/api/v1/admin/courses/{course.id}/sections", json={"title": "S1"}).json()["sections"][0]
     lesson = admin_client.post(f"/api/v1/admin/sections/{section['id']}/lessons", json={"title": "L1"}).json()["sections"][0]["lessons"][0]
 
-    student = _make_student(db_session, code="TA-050065", student_type=StudentType.external, subscription=SubscriptionStatus.expired)
+    student = _make_student(db_session, code="TA-050065", subscription=SubscriptionStatus.expired)
     db_session.add(Enrollment(user_id=student.id, course_id=course.id))
     db_session.commit()
     authed = _login_student(client, "TA-050065")

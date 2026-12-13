@@ -240,7 +240,7 @@ export default function AdminLivePage() {
         destructive
         loading={deleteSession.isPending}
         onConfirm={handleDelete}
-        description="سيتم حذف سجلات الحضور المرتبطة بهذه الحصة. النقاط الممنوحة للطلاب تبقى كما هي."
+        description="سيتم حذف سجلات الحضور المرتبطة بهذه الحصة."
       />
     </div>
   );

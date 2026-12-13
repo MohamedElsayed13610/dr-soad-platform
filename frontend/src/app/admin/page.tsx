@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, BookOpen, CalendarClock, CheckCircle2, FileQuestion, Info, Layers, ListChecks, Trophy, Users } from "lucide-react";
+import { AlertTriangle, BookOpen, CalendarClock, CheckCircle2, FileQuestion, Info, Layers, ListChecks, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -53,7 +53,6 @@ export default function AdminOverviewPage() {
             <StatTile icon={Users} label="إجمالي الطلاب" value={data.students.total} hint={`${data.students.active} نشط`} />
             <StatTile icon={BookOpen} label="الكورسات" value={data.courses.total} hint={`${data.courses.published} منشور`} tone="accent" />
             <StatTile icon={Layers} label="المجموعات" value={data.groups.total} />
-            <StatTile icon={Trophy} label="نقاط ممنوحة" value={data.total_points_awarded} tone="accent" />
             <StatTile icon={CalendarClock} label="حصص قادمة (٧ أيام)" value={data.sessions.upcoming_7d} hint={data.sessions.live_now > 0 ? `${data.sessions.live_now} مباشرة الآن` : undefined} />
             <StatTile icon={FileQuestion} label="امتحانات مفتوحة الآن" value={data.exams.open_now} hint={`${data.exams.upcoming_7d} قادمة`} tone="accent" />
             <StatTile icon={CheckCircle2} label="نسبة الحضور (٣٠ يوم)" value={`${data.attendance.rate_30d}%`} hint={`${data.attendance.records_30d} سجل`} />

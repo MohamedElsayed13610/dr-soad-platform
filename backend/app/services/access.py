@@ -9,16 +9,16 @@ from sqlalchemy.orm import Session
 
 from app.core.time import utcnow
 from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership
-from app.models.identity import StudentProfile, StudentType, SubscriptionStatus, User, UserRole
+from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 
 
 def effective_subscription_status(profile: StudentProfile | None) -> str:
     """The status a student actually experiences right now, accounting for expiry."""
     if profile is None:
         return SubscriptionStatus.active.value
-    if profile.student_type.value == "external" and profile.subscription_expires_at is not None:
-        if profile.subscription_expires_at <= utcnow():
-            return SubscriptionStatus.expired.value
+    # Every student is subscription-gated (P0.5: the academy/external student type is gone).
+    if profile.subscription_expires_at is not None and profile.subscription_expires_at <= utcnow():
+        return SubscriptionStatus.expired.value
     return profile.subscription_status.value
 
 
@@ -27,8 +27,6 @@ def subscription_allows_access(user: User, profile: StudentProfile | None) -> bo
         return True
     if profile is None:
         return True
-    if profile.student_type.value != "external":
-        return True
     return effective_subscription_status(profile) == SubscriptionStatus.active.value
 
 
@@ -36,12 +34,9 @@ def subscription_ok_clause() -> ColumnElement[bool]:
     """SQL equivalent of subscription_allows_access(), for queries that filter a roster of
     students by a StudentProfile join (course_student_ids, admin student list) rather than
     checking one student at a time. Requires StudentProfile to already be joined in the query."""
-    return or_(
-        StudentProfile.student_type != StudentType.external,
-        and_(
-            StudentProfile.subscription_status == SubscriptionStatus.active,
-            or_(StudentProfile.subscription_expires_at.is_(None), StudentProfile.subscription_expires_at > func.now()),
-        ),
+    return and_(
+        StudentProfile.subscription_status == SubscriptionStatus.active,
+        or_(StudentProfile.subscription_expires_at.is_(None), StudentProfile.subscription_expires_at > func.now()),
     )
 
 

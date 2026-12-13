@@ -13,7 +13,9 @@ import { Input, Label } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCourses, useCreateCourse } from "@/hooks/use-courses";
+import { TrackStageFields } from "@/components/courses/track-stage-fields";
 import { ApiError } from "@/lib/api";
+import { courseTag, type CourseStage, type CourseTrack } from "@/lib/courses";
 import type { CourseAccent } from "@/lib/types";
 
 const ACCENTS: CourseAccent[] = ["blue", "navy", "sky", "teal", "gold", "violet", "rose"];
@@ -33,8 +35,8 @@ export default function AdminCoursesPage() {
       const course = await createCourse.mutateAsync({
         title: String(form.get("title") || "").trim(),
         subtitle: String(form.get("subtitle") || "").trim(),
-        subject: String(form.get("subject") || "General").trim(),
-        level: String(form.get("level") || "").trim(),
+        track: String(form.get("track") || "est") as CourseTrack,
+        stage: String(form.get("stage") || "basics") as CourseStage,
         accent: String(form.get("accent") || "blue") as CourseAccent,
         is_published: false,
       });
@@ -83,7 +85,7 @@ export default function AdminCoursesPage() {
                     <h3 className="text-h3">{course.title}</h3>
                     <Badge tone={course.is_published ? "success" : "neutral"}>{course.is_published ? "منشور" : "مسودة"}</Badge>
                   </div>
-                  <span className="text-caption" style={{ color: `var(--accent-${course.accent}-fg)` }}>{course.subject} · {course.level}</span>
+                  <span className="text-caption" style={{ color: `var(--accent-${course.accent}-fg)` }}>{courseTag(course)}</span>
                   <div className="flex items-center gap-3 text-caption text-text-muted">
                     <span className="flex items-center gap-1"><BookOpen size={14} /> {course.lesson_count} درس</span>
                     <span className="flex items-center gap-1"><UsersRound size={14} /> {course.student_count} طالب</span>
@@ -110,16 +112,7 @@ export default function AdminCoursesPage() {
               <Label htmlFor="subtitle">وصف مختصر (اختياري)</Label>
               <Input id="subtitle" name="subtitle" placeholder="Algebra • Problem Solving" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="subject">المادة</Label>
-                <Input id="subject" name="subject" required defaultValue="Math" />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="level">المستوى</Label>
-                <Input id="level" name="level" dir="ltr" placeholder="Basics / Advanced" />
-              </div>
-            </div>
+            <TrackStageFields />
             <div className="flex flex-col gap-1.5">
               <Label>لون الكورس</Label>
               {/* Select.Root's `name` prop renders its own hidden native <select> for form

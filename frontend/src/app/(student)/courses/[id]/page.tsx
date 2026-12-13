@@ -8,6 +8,7 @@ import { ProgressRing } from "@/components/ui/progress-ring";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMyCourseDetail } from "@/hooks/use-my-courses";
 import { ApiError } from "@/lib/api";
+import { courseTag } from "@/lib/courses";
 
 export default function StudentCourseDetailPage() {
   const params = useParams<{ id: string }>();
@@ -27,7 +28,7 @@ export default function StudentCourseDetailPage() {
 
       <header className="mt-3 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
         <div>
-          <span className="text-overline" style={{ color: `var(--accent-${course.accent}-fg)` }}>{course.subject} · {course.level}</span>
+          <span className="text-overline" style={{ color: `var(--accent-${course.accent}-fg)` }}>{courseTag(course)}</span>
           <h1 className="mt-1 text-h1">{course.title}</h1>
           {course.subtitle ? <p className="mt-1 text-body-sm text-text-muted">{course.subtitle}</p> : null}
         </div>

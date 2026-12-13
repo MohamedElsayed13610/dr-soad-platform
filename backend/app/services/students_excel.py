@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.core.search import normalize_search_text
 from app.core.security import generate_password, hash_password
 from app.core.themes import DEFAULT_DISPLAY_NAME
-from app.models.identity import GradeLevel, StudentProfile, StudentType, SubscriptionStatus, User, UserRole
+from app.models.identity import GradeLevel, StudentProfile, SubscriptionStatus, User, UserRole
 from app.services.audit import record_audit
 from app.services.excel_style import write_report_sheet
 from app.services.students import generate_student_code
@@ -43,7 +43,6 @@ COLUMNS: list[tuple[str, str, str, bool]] = [
     ("email", "Email", "البريد الإلكتروني", False),
     ("guardian_phone", "Guardian Phone", "هاتف ولي الأمر", False),
     ("grade_level", "Grade (G10/G11/G12)", "الصف", False),
-    ("student_type", "Type (academy/external)", "النوع", False),
     ("subscription_status", "Subscription (active/pending/expired/suspended)", "حالة الاشتراك", False),
 ]
 MAX_ROWS = 2000
@@ -108,7 +107,6 @@ def _validate_row(db: Session, academy_id: int, row_no: int, data: dict, seen_co
     name = (data.get("full_name") or "").strip()
     email = (data.get("email") or "").strip().lower() or None
     grade = (data.get("grade_level") or "").strip().upper() or None
-    student_type = (data.get("student_type") or "academy").strip().lower() or "academy"
     subscription = (data.get("subscription_status") or "active").strip().lower() or "active"
 
     # Blank is valid and means "auto-generate at commit time" (Scope B import policy above) --
@@ -135,9 +133,6 @@ def _validate_row(db: Session, academy_id: int, row_no: int, data: dict, seen_co
     if grade and grade not in {"G10", "G11", "G12"}:
         errors.append(f"صف غير صحيح: {grade} (المتاح G10/G11/G12)")
         grade = None
-    if student_type not in {"academy", "external"}:
-        warnings.append(f"نوع غير معروف '{student_type}' — تم استخدام academy")
-        student_type = "academy"
     if subscription not in {"active", "pending", "expired", "suspended"}:
         warnings.append(f"حالة اشتراك غير معروفة '{subscription}' — تم استخدام active")
         subscription = "active"
@@ -148,7 +143,6 @@ def _validate_row(db: Session, academy_id: int, row_no: int, data: dict, seen_co
         "email": email,
         "guardian_phone": (data.get("guardian_phone") or "").strip(),
         "grade_level": grade,
-        "student_type": student_type,
         "subscription_status": subscription,
     }
     return ImportRowResult(row_no=row_no, data=normalized, errors=errors, warnings=warnings)
@@ -185,7 +179,7 @@ def commit_import(db: Session, academy_id: int, rows: list[dict], actor: User, r
         db.add(StudentProfile(
             user_id=student.id, guardian_phone=data["guardian_phone"],
             grade_level=GradeLevel(data["grade_level"]) if data["grade_level"] else None,
-            student_type=StudentType(data["student_type"]), subscription_status=SubscriptionStatus(data["subscription_status"]),
+            subscription_status=SubscriptionStatus(data["subscription_status"]),
         ))
         created.append(ImportCreatedRow(row_no=i, id=student.id, student_code=student.student_code, full_name=student.full_name, generated_password=password))
 
@@ -212,19 +206,19 @@ def build_students_export(rows: list[StudentRow], *, academy_name: str = DEFAULT
     wb = Workbook()
     ws = wb.active
     ws.title = "Students"
-    headers = ["Student ID", "Full Name", "Email", "Grade", "Type", "Subscription", "Active", "Groups", "Courses", "Points", "Last Login"]
+    headers = ["Student ID", "Full Name", "Email", "Grade", "Subscription", "Active", "Groups", "Courses", "Last Login"]
     data = [
         [
-            r.student_code or "", r.full_name, r.email or "", r.grade_level or "", r.student_type,
+            r.student_code or "", r.full_name, r.email or "", r.grade_level or "",
             r.effective_subscription, "Yes" if r.is_active else "No", r.groups_count, r.courses_count,
-            r.total_points, r.last_login_at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M") if r.last_login_at else "",
+            r.last_login_at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M") if r.last_login_at else "",
         ]
         for r in rows
     ]
-    totals = ["", f"Total: {len(rows)} students", "", "", "", "", "", "", "", sum(r.total_points for r in rows), ""] if rows else None
+    totals = ["", f"Total: {len(rows)} students", "", "", "", "", "", "", "", ""] if rows else None
     write_report_sheet(
         ws, report_title="Students Export", headers=headers, rows=data, academy_name=academy_name, totals_row=totals,
-        column_widths=[14, 24, 26, 8, 10, 12, 8, 9, 9, 9, 16],
+        column_widths=[14, 24, 26, 8, 10, 12, 8, 9, 9, 16],
     )
     buf = io.BytesIO()
     wb.save(buf)

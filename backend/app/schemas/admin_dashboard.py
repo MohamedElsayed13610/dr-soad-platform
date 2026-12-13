@@ -76,6 +76,5 @@ class AdminDashboardOut(BaseModel):
     sessions: AdminDashboardSessionsOut
     exams: AdminDashboardExamsOut
     attendance: AdminDashboardAttendanceOut
-    total_points_awarded: int
     recent_activity: list[AdminActivityRow]
     warnings: list[AdminWarning]

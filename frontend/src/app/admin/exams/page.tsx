@@ -38,7 +38,6 @@ export default function AdminExamsPage() {
       const exam = await createExam.mutateAsync({
         title: String(form.get("title") || "").trim(),
         course_id: Number(form.get("course_id")),
-        exam_mode: String(form.get("exam_mode") || "answer_sheet") as "full" | "answer_sheet",
         duration_minutes: Number(form.get("duration_minutes") || 30),
         passing_score: Number(form.get("passing_score") || 50),
         max_attempts: Number(form.get("max_attempts") || 1),
@@ -140,20 +139,11 @@ export default function AdminExamsPage() {
                 {(courses || []).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
               </select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="exam_mode">نوع الامتحان</Label>
-                <select id="exam_mode" name="exam_mode" defaultValue="answer_sheet" className="h-11 rounded-md border border-border bg-surface px-3 text-body-sm">
-                  <option value="answer_sheet">ورقة إجابة (bubble sheet)</option>
-                  <option value="full">أسئلة كاملة</option>
-                </select>
-              </div>
+            <div className="grid grid-cols-3 gap-3">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="duration_minutes">المدة (دقيقة)</Label>
                 <Input id="duration_minutes" name="duration_minutes" type="number" min={1} max={600} defaultValue={30} />
               </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="passing_score">درجة النجاح (%)</Label>
                 <Input id="passing_score" name="passing_score" type="number" min={0} max={100} defaultValue={50} />

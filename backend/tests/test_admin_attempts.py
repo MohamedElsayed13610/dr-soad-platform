@@ -1,6 +1,6 @@
 """Phase 7: admin exam-attempt management (ARCHITECTURE.md §4.4) -- listing/filtering, attempt
 detail, and the unlock / extra-time / new-attempt actions, including cross-student isolation,
-invalid state transitions, repeated-action safety, and that grading/points never duplicate across
+invalid state transitions, repeated-action safety, and that grading never duplicates across
 a superseded -> granted -> completed attempt chain.
 """
 
@@ -15,10 +15,9 @@ from app.db.scope import get_default_academy_id
 from app.main import app as fastapi_app
 from app.models.academy import Academy, AcademySettings
 from app.models.courses import Course, CourseAccent
-from app.models.exams import AttemptStatus, Exam, ExamAttempt, ExamMode
+from app.models.exams import AttemptStatus, Exam, ExamAttempt
 from app.models.groups import Enrollment
-from app.models.identity import StudentProfile, StudentType, SubscriptionStatus, User, UserRole
-from app.models.points import PointLedger, PointSource
+from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 
 FAKE_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
@@ -27,14 +26,14 @@ def _make_course(db_session, title="Attempts Course"):
     academy_id = get_default_academy_id(db_session)
     from app.core.search import normalize_search_text
 
-    course = Course(academy_id=academy_id, title=title, title_search=normalize_search_text(title), subject="Math", accent=CourseAccent.blue, is_published=True)
+    course = Course(academy_id=academy_id, title=title, title_search=normalize_search_text(title), accent=CourseAccent.blue, is_published=True)
     db_session.add(course)
     db_session.commit()
     return course
 
 
 def _create_exam_via_api(admin_client, course_id, **overrides):
-    payload = {"title": "Attempt Mgmt Exam", "course_id": course_id, "exam_mode": "answer_sheet", "duration_minutes": 30, "passing_score": 50, "max_attempts": 1, "ends_at": None}
+    payload = {"title": "Attempt Mgmt Exam", "course_id": course_id, "duration_minutes": 30, "passing_score": 50, "max_attempts": 1, "ends_at": None}
     payload.update(overrides)
     response = admin_client.post("/api/v1/admin/exams", json=payload)
     assert response.status_code == 201, response.text
@@ -63,7 +62,7 @@ def _make_student(db_session, code="TA-091001"):
     user = User(academy_id=academy_id, role=UserRole.student, full_name="طالب اختبار", student_code=code, password_hash=hash_password("Whatever123!"))
     db_session.add(user)
     db_session.flush()
-    db_session.add(StudentProfile(user_id=user.id, student_type=StudentType.academy, subscription_status=SubscriptionStatus.active))
+    db_session.add(StudentProfile(user_id=user.id, subscription_status=SubscriptionStatus.active))
     db_session.commit()
     return user
 
@@ -127,10 +126,10 @@ def test_cross_academy_attempt_returns_404(admin_client, db_session):
     db_session.add(AcademySettings(academy_id=other_academy.id))
     from app.core.search import normalize_search_text
 
-    other_course = Course(academy_id=other_academy.id, title="Other Course", title_search=normalize_search_text("Other Course"), subject="X", accent=CourseAccent.gold)
+    other_course = Course(academy_id=other_academy.id, title="Other Course", title_search=normalize_search_text("Other Course"), accent=CourseAccent.gold)
     db_session.add(other_course)
     db_session.flush()
-    other_exam = Exam(academy_id=other_academy.id, course_id=other_course.id, title="Other Exam", exam_mode=ExamMode.answer_sheet)
+    other_exam = Exam(academy_id=other_academy.id, course_id=other_course.id, title="Other Exam")
     db_session.add(other_exam)
     db_session.flush()
     other_student = User(academy_id=other_academy.id, role=UserRole.student, full_name="Other", student_code="OA-000001", password_hash=hash_password("Whatever123!"))
@@ -330,7 +329,7 @@ def test_new_attempt_from_submitted_attempt_grants_extra_eligibility(admin_clien
     assert resumed.json()["status"] == "in_progress"
 
 
-def test_grading_and_points_not_duplicated_across_superseded_chain(admin_client, db_session):
+def test_grading_not_duplicated_across_superseded_chain(admin_client, db_session):
     exam, question, student, student_client, payload = _setup_exam_with_attempt(admin_client, db_session, max_attempts=1)
     old_attempt_id = payload["attempt_id"]
     choice_a = next(c for c in question["choices"] if c["label"] == "A")
@@ -347,11 +346,6 @@ def test_grading_and_points_not_duplicated_across_superseded_chain(admin_client,
     result = student_client.post(f"/api/v1/me/attempts/{new_attempt_id}/submit", json={"client_seq": 1, "answers": [{"question_id": question["id"], "choice_id": choice_a["id"]}]})
     assert result.status_code == 200
     assert result.json()["percentage"] == 100
-
-    # Exactly one ledger row for (student, exam), holding the best percentage across both attempts.
-    ledger_rows = db_session.query(PointLedger).filter(PointLedger.source_type == PointSource.exam, PointLedger.source_id == exam["id"], PointLedger.user_id == student.id).all()
-    assert len(ledger_rows) == 1
-    assert ledger_rows[0].points > 0
 
     card = student_client.get("/api/v1/me/exams").json()
     row = next(c for c in card if c["id"] == exam["id"])

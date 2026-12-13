@@ -29,3 +29,34 @@ Each entry: what, why, how to undo. Newest phase at the bottom.
 | # | Decision | Why | How to undo |
 |---|---|---|---|
 | C1 | **Desmos dropped completely** (owner's instruction). Removed from SPEC §6.3, the P8 row and §15, and the Desmos button from `design/Exam.dc.html`. No `NEXT_PUBLIC_DESMOS_API_KEY`, no `desmos.com` in the CSP, no Desmos code (none had been written). `exams.calculator_allowed` is **not** added: nothing else would use it. The "is the calculator allowed" question to the teacher went with it. The landing copy "…بموديولين والآلة الحاسبة" in `Main.dc.html` is kept as written (it describes the real SAT format, not a platform feature). | Owner decision | Restore from git history (`docs/dr-soad/SPEC.md`, `design/Exam.dc.html`) |
+
+## P0.5 — Cleanup inventory
+
+Owner instruction (P0.5): remove every feature that is not in SPEC/designs completely, dropping tables/columns with
+reversible migrations (this repo has only dev/test data). Where SPEC said "hide, keep the table" (passages,
+student type, point_ledger), the later owner instruction wins. Downgrades recreate the dropped structures **empty**.
+
+| Feature | Where | Removed / kept | Why |
+|---|---|---|---|
+| Reading passages | `exam_passages` table, `exam_questions.passage_id`, passage endpoints/schemas/service, admin "القطع" tab, passage panel in the exam runner, `passage` file purpose | **Removed** (table + column dropped) | Math exams have no passages; SPEC §6.2 already hid them |
+| Paper answer-sheet mode | `exams.exam_mode` (`full`/`answer_sheet`), `QuestionType.bubble`, "apply a key to an empty exam creates bubble questions" | **Removed** (column + enum value dropped; old bubble questions become `text_mcq`) | SPEC exams are one question per screen from images/bank; mocks upload the real images + key (P4). **Kept** (owner): `parse_answer_key`, bulk question-image upload, answer-key preview/apply on exams with questions — reused by P2/P4 |
+| Automatic points | `services/points.award`, lesson/attendance/exam awards, `point_ledger` table, `academy_settings.point_values`, settings "قواعد النقاط", student `/points` page, ledger-based leaderboard/points on dashboards and reports | **Removed** (table + column dropped) | SPEC §4: points are per group and manual only; replaced by `group_points` in P1 |
+| Student calendar | `/calendar` page, `GET /me/calendar`, `services/calendar.py` | **Removed** | Not in SPEC or designs (student dock has no calendar; the live page gets a week strip in P5) |
+| `/design` showcase page | `frontend/src/app/design`, proxy exception | **Removed** | Talent phase-1 approval artefact |
+| Student type academy/external | `student_profiles.student_type`, filters, Excel column, report column, access rule | **Removed** (column dropped) | SPEC §1. Every student now follows the subscription status/expiry rule (what "external" meant), since the add-student design has subscription end + status for every student. Seed/dev students get a valid subscription end date (owner) |
+| Free-text course subject/level | `courses.subject`, `courses.level`, course form inputs | **Replaced** by enums `courses.track` (`est`/`sat`) and `courses.stage` (`basics`/`advanced`) | SPEC §3 |
+| Announcements + notifications | admin announcements, student notifications | **Kept** | The notifications bell is in Student-Home and Parent-Portal designs; announcements feed it |
+| Admin dashboard, courses, live sessions, settings, admin accounts, audit log, backups, reports, Excel student import, attempt unlock/extra time | — | **Kept** | In SPEC/designs or needed by them (rail "الرئيسية", lessons, attendance, settings values SPEC names, P-SEC audit log) |
+| Course accent colours | `courses.accent` | **Kept for now** | Cosmetic, not Talent-specific; revisited with the P1 course/group design |
+| QR / check-in code / center attendance; "سنتر" wording | — | **Nothing to remove** | Not present (attendance sources are `self_join`/`admin`/`finalize`) |
+
+### P0.5 slice A — extra decisions taken while removing
+
+| # | Decision | Why | How to undo |
+|---|---|---|---|
+| P05-1 | **Also dropped `student_profiles.total_points`** (+ its index), beyond the list above. It was only the running total of `point_ledger`; removed from the student list/sort, Excel export and the delete preview | Nothing else wrote or read it once automatic points were gone | Downgrade `0010` recreates the column (filled with 0) |
+| P05-2 | Migration 0001's hand-written SQL still names removed pieces (passages/ledger indexes, a passage trigger, `point_values` seed). Old migrations are never edited, so `alembic/env.py` wraps runs in `app/db/legacy_schema.py`, which puts those pieces back right after 0001's `create_all()`; 0009/0010 drop them again | Keeps fresh databases and `upgrade head` working without editing 0001 | Remove the wrapper once the migration chain is squashed |
+| P05-3 | Applying an answer key to an exam with no questions → 422 `EXAM_HAS_NO_QUESTIONS` "ضيفي الأسئلة الأول وبعدين مفتاح الإجابة" (preview shows the same error and disables apply) | The empty-exam branch created answer-sheet bubble questions | n/a |
+| P05-4 | Admin reports: sort dropdown removed (only name sort was left); exam runner is one column (`max-w-3xl`) now that there is no passage column; student bottom nav has 4 items until P1/P3 add the design's dock | Follow-ons of the removals | n/a |
+| P05-5 | Clients that still send `exam_mode` are ignored, not rejected | Avoids breaking an open admin tab during the upgrade | n/a |
+| P05-6 | Test fixture disposes pooled DB connections before each test | Schema is rebuilt per test; stale prepared plans caused a flaky "cached plan must not change result type" | `tests/conftest.py` |

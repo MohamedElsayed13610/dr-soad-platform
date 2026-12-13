@@ -38,7 +38,6 @@ class StudentExamCard(BaseModel):
 
 
 class ExamPreStartOut(StudentExamCard):
-    exam_mode: str
     description: str
 
 
@@ -59,16 +58,7 @@ class AttemptQuestionOut(BaseModel):
     topic: str
     difficulty: str
     points: int
-    passage_id: int | None
     choices: list[AttemptChoiceOut]
-
-
-class AttemptPassageOut(BaseModel):
-    id: int
-    title: str
-    body_text: str
-    image_url: str | None
-    position: int
 
 
 class AttemptPayload(BaseModel):
@@ -79,7 +69,6 @@ class AttemptPayload(BaseModel):
     violation_count: int
     violation_limit: int
     questions: list[AttemptQuestionOut]
-    passages: list[AttemptPassageOut]
     saved_answers: dict[int, int | None]
     # Highest client_seq the server has stored for this attempt. A resumed client (page refresh)
     # must continue numbering above it, or every save it sends is ignored as stale.
@@ -130,4 +119,3 @@ class Result(BaseModel):
     percentage: int
     passed: bool
     submitted_at: datetime | None
-    points_awarded: int

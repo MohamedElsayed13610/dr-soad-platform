@@ -17,15 +17,12 @@ from app.models.courses import Course, Lesson, LessonProgress, Section
 from app.models.exams import AttemptStatus, Exam, ExamAttempt
 from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership
 from app.models.identity import StudentProfile, User
-from app.models.points import PointLedger
 from app.services import live_sessions as live_svc
-from app.services import points as points_svc
 from app.services.access import accessible_course_ids, effective_subscription_status
 from app.services.excel_style import write_report_sheet
 from app.services.lessons import course_progress_percent
 from app.services.students import get_student_or_404, student_filter_stmt
 from app.schemas.common import Page
-from app.schemas.points import PointEvent
 from app.schemas.reports import (
     CourseProgressOut,
     ExamSummaryOut,
@@ -45,21 +42,18 @@ def _report_student_out(user: User, profile: StudentProfile) -> StudentReportStu
     return StudentReportStudentOut(
         id=user.id, full_name=user.full_name, student_code=user.student_code,
         grade_level=profile.grade_level.value if profile.grade_level else None,
-        student_type=profile.student_type.value, effective_subscription=effective_subscription_status(profile),
+        effective_subscription=effective_subscription_status(profile),
     )
 
 
 def list_student_reports(
-    db: Session, academy_id: int, *, q: str | None, grade: str | None, student_type: str | None,
+    db: Session, academy_id: int, *, q: str | None, grade: str | None,
     subscription: str | None, group_id: int | None, course_id: int | None, sort: str | None, page: int, page_size: int,
 ) -> Page[StudentReportRow]:
-    stmt = student_filter_stmt(academy_id, q=q, grade=grade, student_type=student_type, subscription=subscription, group_id=group_id, course_id=course_id)
+    stmt = student_filter_stmt(academy_id, q=q, grade=grade, subscription=subscription, group_id=group_id, course_id=course_id)
     total = db.scalar(select(func.count()).select_from(stmt.with_only_columns(User.id).subquery())) or 0
 
-    sort_map = {
-        "name": User.full_name.asc(), "-name": User.full_name.desc(),
-        "points": StudentProfile.total_points.desc(), "-points": StudentProfile.total_points.asc(),
-    }
+    sort_map = {"name": User.full_name.asc(), "-name": User.full_name.desc()}
     stmt = stmt.order_by(sort_map.get(sort or "name", User.full_name.asc())).offset((page - 1) * page_size).limit(page_size)
     rows = db.execute(stmt).all()
     if not rows:
@@ -121,7 +115,7 @@ def list_student_reports(
             completed_lessons=completed_lessons, total_lessons=total_lessons,
             exams_taken=exams_taken_by_user.get(uid, 0), exam_average=round(exam_avg_by_user[uid], 1) if uid in exam_avg_by_user else None,
             attendance=ReportAttendanceOut(present=att["present"], late=att["late"], absent=att["absent"], excused=att["excused"], rate=att["rate"]),
-            total_points=r.StudentProfile.total_points or 0, last_login_at=r.User.last_login_at,
+            last_login_at=r.User.last_login_at,
         ))
     return Page[StudentReportRow](items=items, total=total, page=page, page_size=page_size)
 
@@ -130,12 +124,12 @@ def export_student_reports_xlsx(rows: list[StudentReportRow], *, academy_name: s
     wb = Workbook()
     ws = wb.active
     ws.title = "Students Report"
-    headers = ["Student ID", "Full Name", "Grade", "Type", "Subscription", "Progress %", "Courses", "Lessons", "Exams Taken", "Exam Avg %", "Attendance %", "Points", "Last Login"]
+    headers = ["Student ID", "Full Name", "Grade", "Subscription", "Progress %", "Courses", "Lessons", "Exams Taken", "Exam Avg %", "Attendance %", "Last Login"]
     data = [
         [
-            row.student.student_code or "", row.student.full_name, row.student.grade_level or "", row.student.student_type,
+            row.student.student_code or "", row.student.full_name, row.student.grade_level or "",
             row.student.effective_subscription, row.overall_progress, row.courses_count, f"{row.completed_lessons}/{row.total_lessons}",
-            row.exams_taken, row.exam_average if row.exam_average is not None else "", row.attendance.rate, row.total_points,
+            row.exams_taken, row.exam_average if row.exam_average is not None else "", row.attendance.rate,
             row.last_login_at.strftime("%Y-%m-%d %H:%M") if row.last_login_at else "",
         ]
         for row in rows
@@ -144,11 +138,10 @@ def export_student_reports_xlsx(rows: list[StudentReportRow], *, academy_name: s
     if rows:
         avg_progress = round(sum(r.overall_progress for r in rows) / len(rows))
         avg_attendance = round(sum(r.attendance.rate for r in rows) / len(rows))
-        total_points = sum(r.total_points for r in rows)
-        totals = ["", f"Total: {len(rows)} students", "", "", "", avg_progress, "", "", "", "", avg_attendance, total_points, ""]
+        totals = ["", f"Total: {len(rows)} students", "", "", "", avg_progress, "", "", "", "", avg_attendance, ""]
     write_report_sheet(
         ws, report_title="Students Report", headers=headers, rows=data, academy_name=academy_name, totals_row=totals,
-        column_widths=[14, 22, 8, 10, 12, 11, 9, 12, 12, 11, 13, 9, 16],
+        column_widths=[14, 22, 8, 10, 12, 11, 9, 12, 12, 11, 13, 16],
     )
     buf = io.BytesIO()
     wb.save(buf)
@@ -165,12 +158,10 @@ def student_report_detail(db: Session, academy_id: int, student_id: int) -> Stud
 
     course_ids = accessible_course_ids(db, student.id)
     titles = dict(db.execute(select(Course.id, Course.title).where(Course.id.in_(course_ids))).all()) if course_ids else {}
-    courses = []
-    for course_id in course_ids:
-        progress = course_progress_percent(db, student.id, course_id)
-        rank_result = points_svc.course_rank_for(db, course_id, student.id)
-        rank, points = rank_result if rank_result else (0, 0)
-        courses.append(CourseProgressOut(course_id=course_id, course_title=titles.get(course_id, ""), progress=progress, rank=rank, points=points))
+    courses = [
+        CourseProgressOut(course_id=course_id, course_title=titles.get(course_id, ""), progress=course_progress_percent(db, student.id, course_id))
+        for course_id in course_ids
+    ]
     courses.sort(key=lambda c: c.course_title)
 
     attendance = live_svc.attendance_summary_for_student(db, student.id)
@@ -202,13 +193,10 @@ def student_report_detail(db: Session, academy_id: int, student_id: int) -> Stud
         for exam_id, best in exam_rows
     ]
 
-    history, _ = points_svc.point_history(db, student.id, page=1, page_size=10)
-
     whatsapp_lines = [
         f"الطالب: {student.full_name} ({student.student_code or ''})",
         f"التقدم العام: {round(sum(c.progress for c in courses) / len(courses)) if courses else 0}%",
         f"نسبة الحضور: {attendance['rate']}%",
-        f"إجمالي النقاط: {profile.total_points or 0}",
     ]
 
     return StudentReportDetail(
@@ -216,7 +204,7 @@ def student_report_detail(db: Session, academy_id: int, student_id: int) -> Stud
         subscription=profile.subscription_status.value, subscription_expires_at=profile.subscription_expires_at,
         groups=groups, courses=courses,
         attendance=ReportAttendanceOut(present=attendance["present"], late=attendance["late"], absent=attendance["absent"], excused=attendance["excused"], rate=attendance["rate"]),
-        attendance_records_count=attendance_total, exams=exams, points_total=profile.total_points or 0, points_recent=history,
+        attendance_records_count=attendance_total, exams=exams,
         last_login_at=student.last_login_at, admin_notes=profile.admin_notes or "", whatsapp_summary_text="\n".join(whatsapp_lines),
     )
 
@@ -231,9 +219,8 @@ def export_student_report_detail_xlsx(detail: StudentReportDetail, *, academy_na
         summary, report_title=f"Student Report — {student_title}", headers=["Field", "Value"],
         rows=[
             ["Full Name", detail.student.full_name], ["Student ID", detail.student.student_code or ""],
-            ["Grade", detail.student.grade_level or ""], ["Type", detail.student.student_type],
+            ["Grade", detail.student.grade_level or ""],
             ["Subscription", detail.subscription], ["Attendance %", detail.attendance.rate],
-            ["Total Points", detail.points_total],
             ["Last Login", detail.last_login_at.strftime("%Y-%m-%d %H:%M") if detail.last_login_at else "Never"],
         ],
         academy_name=academy_name, column_widths=[24, 36],
@@ -241,9 +228,9 @@ def export_student_report_detail_xlsx(detail: StudentReportDetail, *, academy_na
 
     courses_ws = wb.create_sheet("Courses")
     write_report_sheet(
-        courses_ws, report_title=f"Courses — {student_title}", headers=["Course", "Progress %", "Rank", "Points"],
-        rows=[[c.course_title, c.progress, c.rank, c.points] for c in detail.courses],
-        academy_name=academy_name, column_widths=[30, 12, 8, 10],
+        courses_ws, report_title=f"Courses — {student_title}", headers=["Course", "Progress %"],
+        rows=[[c.course_title, c.progress] for c in detail.courses],
+        academy_name=academy_name, column_widths=[30, 12],
     )
 
     exams_ws = wb.create_sheet("Exams")
@@ -251,14 +238,6 @@ def export_student_report_detail_xlsx(detail: StudentReportDetail, *, academy_na
         exams_ws, report_title=f"Exams — {student_title}", headers=["Exam", "Best %", "Latest %", "Attempts"],
         rows=[[e.exam_title, e.best_percentage, e.latest_percentage, e.attempts_used] for e in detail.exams],
         academy_name=academy_name, column_widths=[30, 10, 10, 10],
-    )
-
-    points_ws = wb.create_sheet("Points")
-    write_report_sheet(
-        points_ws, report_title=f"Points — {student_title}", headers=["Date", "Description", "Course", "Points"],
-        rows=[[p.created_at.strftime("%Y-%m-%d %H:%M"), p.description, p.course_title or "", p.points] for p in detail.points_recent],
-        academy_name=academy_name, totals_row=["", "", "Total", sum(p.points for p in detail.points_recent)] if detail.points_recent else None,
-        column_widths=[16, 34, 22, 10],
     )
 
     buf = io.BytesIO()
@@ -274,12 +253,10 @@ def student_period_report(db: Session, academy_id: int, student_id: int, date_fr
 
     course_ids = accessible_course_ids(db, student.id)
     titles = dict(db.execute(select(Course.id, Course.title).where(Course.id.in_(course_ids))).all()) if course_ids else {}
-    courses = []
-    for course_id in course_ids:
-        progress = course_progress_percent(db, student.id, course_id)
-        rank_result = points_svc.course_rank_for(db, course_id, student.id)
-        rank, points = rank_result if rank_result else (0, 0)
-        courses.append(CourseProgressOut(course_id=course_id, course_title=titles.get(course_id, ""), progress=progress, rank=rank, points=points))
+    courses = [
+        CourseProgressOut(course_id=course_id, course_title=titles.get(course_id, ""), progress=course_progress_percent(db, student.id, course_id))
+        for course_id in course_ids
+    ]
     courses.sort(key=lambda c: c.course_title)
 
     attendance = live_svc.attendance_summary_for_student(db, student.id, since=date_from, until=date_to)
@@ -294,22 +271,6 @@ def student_period_report(db: Session, academy_id: int, student_id: int, date_fr
         exam_stmt = exam_stmt.where(ExamAttempt.submitted_at <= date_to)
     exam_rows = db.execute(exam_stmt.order_by(ExamAttempt.submitted_at.desc())).all()
     exams = [PeriodExamOut(exam_title=title, percentage=a.percentage, passed=a.passed, submitted_at=a.submitted_at) for a, title in exam_rows]
-
-    points_stmt = select(PointLedger).where(PointLedger.user_id == student.id)
-    if date_from is not None:
-        points_stmt = points_stmt.where(PointLedger.created_at >= date_from)
-    if date_to is not None:
-        points_stmt = points_stmt.where(PointLedger.created_at <= date_to)
-    point_rows = db.scalars(points_stmt.order_by(PointLedger.created_at.desc())).all()
-    point_course_ids = {r.course_id for r in point_rows if r.course_id}
-    point_titles = dict(db.execute(select(Course.id, Course.title).where(Course.id.in_(point_course_ids))).all()) if point_course_ids else {}
-    points_events = [
-        PointEvent(
-            id=r.id, event_key=r.event_key, source_type=r.source_type.value, source_id=r.source_id, description=r.description,
-            points=r.points, course_id=r.course_id, course_title=point_titles.get(r.course_id), created_at=r.created_at,
-        )
-        for r in point_rows
-    ]
 
     lesson_stmt = (
         select(LessonProgress.completed_at, Lesson.title, Course.title)
@@ -329,6 +290,5 @@ def student_period_report(db: Session, academy_id: int, student_id: int, date_fr
     return StudentPeriodReport(
         student=_report_student_out(student, profile), period=PeriodOut(date_from=date_from, date_to=date_to),
         courses=courses, attendance=ReportAttendanceOut(**attendance), exams=exams,
-        points_total=sum(p.points for p in points_events), points_events=points_events,
         completed_lessons=completed_lessons, admin_notes=profile.admin_notes or "",
     )

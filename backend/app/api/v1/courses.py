@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
@@ -29,8 +31,8 @@ materials_router = APIRouter(prefix="/admin/materials", tags=["admin:courses"])
 
 
 @router.get("", response_model=list[AdminCourseOut])
-def list_courses(q: str | None = None, subject: str | None = None, published: bool | None = None, _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
-    return svc.list_courses(db, academy_id, q, subject, published)
+def list_courses(q: str | None = None, track: Literal["est", "sat"] | None = None, stage: Literal["basics", "advanced"] | None = None, published: bool | None = None, _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    return svc.list_courses(db, academy_id, q, track, stage, published)
 
 
 @router.post("", response_model=AdminCourseDetail, status_code=201)

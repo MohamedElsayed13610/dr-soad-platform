@@ -1,5 +1,5 @@
-"""Phase 8: /admin/reports/students[.xlsx], /admin/students/{id}/points,
-/admin/exams/{id}/results[.xlsx] (ARCHITECTURE.md §5.2, §5.3)."""
+"""Phase 8: /admin/reports/students[.xlsx], /admin/exams/{id}/results[.xlsx] (ARCHITECTURE.md
+§5.2, §5.3)."""
 
 from starlette.testclient import TestClient
 
@@ -9,12 +9,12 @@ from app.db.scope import get_default_academy_id
 from app.main import app as fastapi_app
 from app.models.courses import Course, CourseAccent, Lesson, Section
 from app.models.groups import Enrollment
-from app.models.identity import StudentProfile, StudentType, SubscriptionStatus, User, UserRole
+from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 
 
 def _make_course(db_session, title="Course A"):
     academy_id = get_default_academy_id(db_session)
-    course = Course(academy_id=academy_id, title=title, title_search=normalize_search_text(title), subject="Math", accent=CourseAccent.blue, is_published=True)
+    course = Course(academy_id=academy_id, title=title, title_search=normalize_search_text(title), accent=CourseAccent.blue, is_published=True)
     db_session.add(course)
     db_session.commit()
     return course
@@ -25,7 +25,7 @@ def _make_student(db_session, code):
     user = User(academy_id=academy_id, role=UserRole.student, full_name=f"طالب {code}", full_name_search=normalize_search_text(f"طالب {code}"), student_code=code, password_hash=hash_password("Whatever123!"))
     db_session.add(user)
     db_session.flush()
-    db_session.add(StudentProfile(user_id=user.id, student_type=StudentType.academy, subscription_status=SubscriptionStatus.active))
+    db_session.add(StudentProfile(user_id=user.id, subscription_status=SubscriptionStatus.active))
     db_session.commit()
     return user
 
@@ -40,7 +40,7 @@ def _login_student(code):
 
 
 def _create_exam_via_api(admin_client, course_id, **overrides):
-    payload = {"title": "Report Exam", "course_id": course_id, "exam_mode": "answer_sheet", "duration_minutes": 30, "passing_score": 50, "max_attempts": 2}
+    payload = {"title": "Report Exam", "course_id": course_id, "duration_minutes": 30, "passing_score": 50, "max_attempts": 2}
     payload.update(overrides)
     response = admin_client.post("/api/v1/admin/exams", json=payload)
     assert response.status_code == 201, response.text
@@ -89,7 +89,7 @@ def test_student_reports_list_computes_progress_and_exam_average(admin_client, d
     assert row["completed_lessons"] == 1 and row["total_lessons"] == 2
     assert row["exams_taken"] == 1
     assert row["exam_average"] == 100.0
-    assert row["total_points"] > 0
+    assert "total_points" not in row  # automatic points were removed (P0.5)
 
 
 def test_student_report_detail_shape(admin_client, db_session):
@@ -103,8 +103,11 @@ def test_student_report_detail_shape(admin_client, db_session):
     body = detail.json()
     assert body["student"]["id"] == student.id
     assert any(c["course_id"] == course.id for c in body["courses"])
+    assert set(body["courses"][0]) == {"course_id", "course_title", "progress"}
     assert body["attendance"]["rate"] == 0
     assert body["whatsapp_summary_text"]
+    assert "النقاط" not in body["whatsapp_summary_text"]
+    assert not {"points_total", "points_recent"} & set(body)
 
 
 def test_reports_xlsx_exports_smoke(admin_client, db_session):
@@ -149,7 +152,7 @@ def test_student_period_report_filters_by_date_range(admin_client, db_session):
     )
     assert future_only.status_code == 200
     assert future_only.json()["completed_lessons"] == []
-    assert future_only.json()["points_total"] == 0
+    assert not {"points_total", "points_events"} & set(future_only.json())
 
     invalid_range = admin_client.get(
         f"/api/v1/admin/reports/students/{student.id}/period",
@@ -164,27 +167,6 @@ def test_student_period_pdf_export_smoke(admin_client, db_session):
     assert response.status_code == 200, response.text
     assert response.headers["content-type"] == "application/pdf"
     assert response.content[:4] == b"%PDF"
-
-
-def test_admin_student_points_history(admin_client, db_session):
-    course = _make_course(db_session)
-    section = Section(course_id=course.id, title="Sec", position=1)
-    db_session.add(section)
-    db_session.flush()
-    lesson = Lesson(section_id=section.id, title="L1", duration_minutes=10, position=1)
-    db_session.add(lesson)
-    db_session.commit()
-
-    student = _make_student(db_session, "TA-082004")
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
-    db_session.commit()
-    student_client = _login_student(student.student_code)
-    student_client.put(f"/api/v1/me/lessons/{lesson.id}/progress", json={"completed": True})
-
-    history = admin_client.get(f"/api/v1/admin/students/{student.id}/points")
-    assert history.status_code == 200, history.text
-    assert history.json()["total"] == 1
-    assert history.json()["items"][0]["course_title"] == course.title
 
 
 def test_exam_results_lists_every_eligible_student_with_status(admin_client, db_session):

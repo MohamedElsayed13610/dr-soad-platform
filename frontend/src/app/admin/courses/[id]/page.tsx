@@ -44,7 +44,9 @@ import {
   useUpdateSection,
   useUploadFile,
 } from "@/hooks/use-courses";
+import { TrackStageFields } from "@/components/courses/track-stage-fields";
 import { ApiError } from "@/lib/api";
+import type { CourseStage, CourseTrack } from "@/lib/courses";
 import type { AdminLesson, AdminSection } from "@/lib/types";
 
 export default function CourseBuilderPage() {
@@ -87,8 +89,8 @@ export default function CourseBuilderPage() {
         title: String(form.get("title") || "").trim(),
         subtitle: String(form.get("subtitle") || "").trim(),
         description: String(form.get("description") || "").trim(),
-        subject: String(form.get("subject") || "").trim(),
-        level: String(form.get("level") || "").trim(),
+        track: String(form.get("track") || "est") as CourseTrack,
+        stage: String(form.get("stage") || "basics") as CourseStage,
       });
       toast.success("تم حفظ بيانات الكورس");
     } catch {
@@ -186,23 +188,14 @@ export default function CourseBuilderPage() {
           </div>
         </div>
         <form onSubmit={saveSettings} className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="title">اسم الكورس</Label>
-              <Input id="title" name="title" required minLength={2} defaultValue={course.title} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="subject">المادة</Label>
-              <Input id="subject" name="subject" required defaultValue={course.subject} />
-            </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="title">اسم الكورس</Label>
+            <Input id="title" name="title" required minLength={2} defaultValue={course.title} />
           </div>
+          <TrackStageFields track={course.track} stage={course.stage} />
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="subtitle">وصف مختصر</Label>
             <Input id="subtitle" name="subtitle" defaultValue={course.subtitle} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="level">المستوى</Label>
-            <Input id="level" name="level" defaultValue={course.level} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="description">الوصف الكامل</Label>

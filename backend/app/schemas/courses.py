@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 Accent = Literal["blue", "navy", "sky", "teal", "gold", "violet", "rose"]
 MaterialTypeL = Literal["pdf", "link", "file"]
+TrackL = Literal["est", "sat"]
+StageL = Literal["basics", "advanced"]
 
 
 # ---------------------------------------------------------------- admin: course list/detail ----
@@ -14,8 +15,8 @@ MaterialTypeL = Literal["pdf", "link", "file"]
 class AdminCourseOut(BaseModel):
     id: int
     title: str
-    subject: str
-    level: str
+    track: TrackL
+    stage: StageL
     accent: str
     is_published: bool
     lesson_count: int
@@ -26,8 +27,8 @@ class CourseIn(BaseModel):
     title: str = Field(min_length=2, max_length=180)
     subtitle: str = Field(default="", max_length=255)
     description: str = Field(default="", max_length=5000)
-    subject: str = Field(default="General", min_length=2, max_length=80)
-    level: str = Field(default="", max_length=80)
+    track: TrackL = "est"
+    stage: StageL = "basics"
     accent: Accent = "blue"
     cover_file_id: str | None = None
     is_published: bool = False
@@ -37,8 +38,8 @@ class CoursePatch(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=180)
     subtitle: str | None = Field(default=None, max_length=255)
     description: str | None = Field(default=None, max_length=5000)
-    subject: str | None = Field(default=None, min_length=2, max_length=80)
-    level: str | None = Field(default=None, max_length=80)
+    track: TrackL | None = None
+    stage: StageL | None = None
     accent: Accent | None = None
     cover_file_id: str | None = None
     is_published: bool | None = None
@@ -77,8 +78,8 @@ class AdminCourseDetail(BaseModel):
     title: str
     subtitle: str
     description: str
-    subject: str
-    level: str
+    track: TrackL
+    stage: StageL
     accent: str
     cover_file_id: str | None
     cover_url: str | None
@@ -152,8 +153,8 @@ class CourseCard(BaseModel):
     id: int
     title: str
     subtitle: str
-    subject: str
-    level: str
+    track: TrackL
+    stage: StageL
     accent: str
     cover_url: str | None
     progress: int
@@ -228,4 +229,3 @@ class ProgressUpdateIn(BaseModel):
 
 class ProgressUpdateOut(BaseModel):
     completed: bool
-    points_awarded: int

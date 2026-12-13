@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter, useParams } from "next/navigation";
 import {
-  AlertTriangle, BookOpen, CheckCircle2, ChevronDown, ChevronUp, Clock, Expand, Lock, ShieldAlert, Trophy,
+  AlertTriangle, CheckCircle2, Clock, Expand, Lock, ShieldAlert, Trophy,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -14,7 +14,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAttempt, useAutosaveAnswers, useReportViolation, useSubmitAttempt } from "@/hooks/use-student-exams";
 import { ApiError } from "@/lib/api";
-import type { AnswerIn, AttemptPassageOut, AttemptPayload, AttemptQuestionOut, ExamResult, ViolationType } from "@/lib/types";
+import type { AnswerIn, AttemptPayload, AttemptQuestionOut, ExamResult, ViolationType } from "@/lib/types";
 
 export default function ExamAttemptPage() {
   const params = useParams<{ attemptId: string }>();
@@ -70,9 +70,6 @@ function ResultScreen({ result }: { result: ExamResult }) {
         <p className="mt-1 text-body-sm text-text-muted">{result.score_points} من {result.total_points} نقطة</p>
       </div>
       <Badge tone={result.passed ? "success" : "danger"}>{result.passed ? "ناجح" : "غير ناجح"}</Badge>
-      {result.points_awarded > 0 ? (
-        <p className="text-body-sm">حصلت على <strong>{result.points_awarded}</strong> نقطة إضافية.</p>
-      ) : null}
       <BackToExams />
     </div>
   );
@@ -121,7 +118,6 @@ function ActiveRunner({ attemptId, initial }: { attemptId: number; initial: Atte
   const reportViolationMutation = useReportViolation(attemptId);
 
   const questions = [...initial.questions].sort((a, b) => a.position - b.position);
-  const passageById = new Map(initial.passages.map((p) => [p.id, p]));
 
   const [answers, setAnswers] = useState<Record<number, number | null>>(() => {
     const map: Record<number, number | null> = {};
@@ -164,13 +160,12 @@ function ActiveRunner({ attemptId, initial }: { attemptId: number; initial: Atte
 
   const active = !locked && !closedStatus && !result;
 
-  // Warm the browser's image cache with every question/passage image up front, so moving between
+  // Warm the browser's image cache with every question image up front, so moving between
   // questions never waits on a fetch. Holding the elements keeps them in the in-memory cache.
   const preloadedImagesRef = useRef<HTMLImageElement[]>([]);
   useEffect(() => {
     const urls = new Set<string>();
     for (const q of initial.questions) if (q.image_url) urls.add(q.image_url);
-    for (const p of initial.passages) if (p.image_url) urls.add(p.image_url);
     preloadedImagesRef.current = [...urls].map((url) => {
       const img = new window.Image(); // `Image` here is next/image
       img.decoding = "async";
@@ -364,14 +359,13 @@ function ActiveRunner({ attemptId, initial }: { attemptId: number; initial: Atte
   if (result) return <ResultScreen result={result} />;
 
   const question = questions[currentIndex] as AttemptQuestionOut;
-  const passage = question.passage_id ? passageById.get(question.passage_id) : null;
   const answeredCount = questions.filter((q) => answers[q.id] !== null && answers[q.id] !== undefined).length;
   const minutes = Math.max(0, Math.floor(remainingMs / 60000));
   const seconds = Math.max(0, Math.floor((remainingMs % 60000) / 1000));
   const urgent = remainingMs <= 5 * 60_000;
 
   return (
-    <div className="mx-auto max-w-5xl pb-24">
+    <div className="mx-auto max-w-3xl pb-24">
       {/* top-16: stick *below* the student shell's own sticky h-16 top bar (z-30). At top-0 the two
           stacked and the shell bar covered this one whenever the page scrolled, hiding the timer
           and the saved / not-saved indicator. */}
@@ -397,47 +391,43 @@ function ActiveRunner({ attemptId, initial }: { attemptId: number; initial: Atte
         </div>
       </div>
 
-      <div className="lg:grid lg:grid-cols-[360px_1fr] lg:gap-6">
-        {passage ? <PassagePanel passage={passage} /> : null}
-
-        <div className="rounded-lg border border-border bg-surface p-5">
-          <div className="flex items-center gap-2 text-caption text-text-subtle">
-            <span>{question.topic}</span> · <span>{question.points} نقطة</span>
+      <div className="rounded-lg border border-border bg-surface p-5">
+        <div className="flex items-center gap-2 text-caption text-text-subtle">
+          <span>{question.topic}</span> · <span>{question.points} نقطة</span>
+        </div>
+        {question.prompt_text ? <p className="mt-2 text-body-lg">{question.prompt_text}</p> : null}
+        {question.image_url ? (
+          <div className="relative mt-3 h-64 w-full overflow-hidden rounded-md bg-surface-2">
+            <Image src={question.image_url} alt="" fill className="object-contain" unoptimized />
           </div>
-          {question.prompt_text ? <p className="mt-2 text-body-lg">{question.prompt_text}</p> : null}
-          {question.image_url ? (
-            <div className="relative mt-3 h-64 w-full overflow-hidden rounded-md bg-surface-2">
-              <Image src={question.image_url} alt="" fill className="object-contain" unoptimized />
-            </div>
-          ) : null}
+        ) : null}
 
-          <div className="mt-5 grid gap-2.5">
-            {question.choices.map((choice) => {
-              const selected = answers[question.id] === choice.id;
-              return (
-                <button
-                  key={choice.id}
-                  type="button"
-                  onClick={() => setAnswer(question.id, choice.id)}
-                  className={`flex items-center gap-3 rounded-md border p-3.5 text-start text-body-sm transition-colors ${selected ? "border-primary bg-primary-soft" : "border-border hover:bg-surface-2"}`}
-                >
-                  <span className={`flex size-8 shrink-0 items-center justify-center rounded-full border text-body-sm font-bold ${selected ? "border-primary bg-primary text-primary-fg" : "border-border-strong"}`}>
-                    {choice.label}
-                  </span>
-                  {choice.text ? <span>{choice.text}</span> : null}
-                </button>
-              );
-            })}
-          </div>
+        <div className="mt-5 grid gap-2.5">
+          {question.choices.map((choice) => {
+            const selected = answers[question.id] === choice.id;
+            return (
+              <button
+                key={choice.id}
+                type="button"
+                onClick={() => setAnswer(question.id, choice.id)}
+                className={`flex items-center gap-3 rounded-md border p-3.5 text-start text-body-sm transition-colors ${selected ? "border-primary bg-primary-soft" : "border-border hover:bg-surface-2"}`}
+              >
+                <span className={`flex size-8 shrink-0 items-center justify-center rounded-full border text-body-sm font-bold ${selected ? "border-primary bg-primary text-primary-fg" : "border-border-strong"}`}>
+                  {choice.label}
+                </span>
+                {choice.text ? <span>{choice.text}</span> : null}
+              </button>
+            );
+          })}
+        </div>
 
-          <div className="mt-6 flex items-center justify-between">
-            <Button variant="secondary" disabled={currentIndex === 0} onClick={() => setCurrentIndex((i) => i - 1)}>السابق</Button>
-            {currentIndex === questions.length - 1 ? (
-              <Button onClick={() => setConfirmSubmitOpen(true)}>تسليم الامتحان</Button>
-            ) : (
-              <Button onClick={() => setCurrentIndex((i) => i + 1)}>التالي</Button>
-            )}
-          </div>
+        <div className="mt-6 flex items-center justify-between">
+          <Button variant="secondary" disabled={currentIndex === 0} onClick={() => setCurrentIndex((i) => i - 1)}>السابق</Button>
+          {currentIndex === questions.length - 1 ? (
+            <Button onClick={() => setConfirmSubmitOpen(true)}>تسليم الامتحان</Button>
+          ) : (
+            <Button onClick={() => setCurrentIndex((i) => i + 1)}>التالي</Button>
+          )}
         </div>
       </div>
 
@@ -507,28 +497,6 @@ function QuestionNavigator({ questions, answers, currentIndex, onSelect }: {
           </button>
         );
       })}
-    </div>
-  );
-}
-
-function PassagePanel({ passage }: { passage: AttemptPassageOut }) {
-  const [open, setOpen] = useState(true);
-  return (
-    // lg:top-36 = the shell bar (4rem) + the exam header stuck below it (~3.6rem) + a gap, so the
-    // passage sticks under both instead of sliding beneath them.
-    <div className="mb-4 rounded-lg border border-border bg-surface-2 lg:sticky lg:top-36 lg:mb-0 lg:max-h-[calc(100vh-10rem)] lg:overflow-y-auto">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between p-4 text-start lg:pointer-events-none">
-        <span className="flex items-center gap-2 text-body-sm font-medium"><BookOpen size={16} /> {passage.title || "مقطع القراءة"}</span>
-        <span className="lg:hidden">{open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</span>
-      </button>
-      <div className={`px-4 pb-4 lg:block ${open ? "block" : "hidden"}`}>
-        {passage.image_url ? (
-          <div className="relative mb-3 h-40 w-full overflow-hidden rounded-md bg-surface">
-            <Image src={passage.image_url} alt="" fill className="object-contain" unoptimized />
-          </div>
-        ) : null}
-        <p className="whitespace-pre-wrap text-body-sm leading-relaxed">{passage.body_text}</p>
-      </div>
     </div>
   );
 }

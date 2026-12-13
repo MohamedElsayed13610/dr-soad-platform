@@ -10,12 +10,12 @@ from app.main import app as fastapi_app
 from app.models.courses import Course, CourseAccent
 from app.models.groups import Enrollment, GroupMembership
 from app.models.groups import StudentGroup as StudentGroupModel
-from app.models.identity import StudentProfile, StudentType, SubscriptionStatus, User, UserRole
+from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 
 
 def _make_course(db_session, title="Course A"):
     academy_id = get_default_academy_id(db_session)
-    course = Course(academy_id=academy_id, title=title, title_search=normalize_search_text(title), subject="Math", accent=CourseAccent.blue, is_published=True)
+    course = Course(academy_id=academy_id, title=title, title_search=normalize_search_text(title), accent=CourseAccent.blue, is_published=True)
     db_session.add(course)
     db_session.commit()
     return course
@@ -26,7 +26,7 @@ def _make_student(db_session, code):
     user = User(academy_id=academy_id, role=UserRole.student, full_name=f"طالب {code}", full_name_search=normalize_search_text(f"طالب {code}"), student_code=code, password_hash=hash_password("Whatever123!"))
     db_session.add(user)
     db_session.flush()
-    db_session.add(StudentProfile(user_id=user.id, student_type=StudentType.academy, subscription_status=SubscriptionStatus.active))
+    db_session.add(StudentProfile(user_id=user.id, subscription_status=SubscriptionStatus.active))
     db_session.commit()
     return user
 

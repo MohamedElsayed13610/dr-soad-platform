@@ -339,7 +339,7 @@ export default function AdminStudentsPage() {
           deletePreview.data ? (
             <span>
               سيتم حذف كل بياناته نهائيًا: {deletePreview.data.enrollments} اشتراك كورس، {deletePreview.data.groups} عضوية مجموعة،{" "}
-              {deletePreview.data.attempts} محاولة امتحان، {deletePreview.data.attendance} سجل حضور، {deletePreview.data.points} حركة نقاط.
+              {deletePreview.data.attempts} محاولة امتحان، {deletePreview.data.attendance} سجل حضور.
               كود الطالب لن يُستخدم لطالب آخر أبدًا.
             </span>
           ) : (

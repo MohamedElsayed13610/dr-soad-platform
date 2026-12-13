@@ -20,7 +20,6 @@ import { ApiError } from "@/lib/api";
 import type { AdminExamDetail } from "@/lib/types";
 import { QuestionsTab } from "./questions-tab";
 import { AnswerKeyTab } from "./answer-key-tab";
-import { PassagesTab } from "./passages-tab";
 import { AttemptsTab } from "./attempts-tab";
 
 const STATE_LABEL: Record<string, string> = { draft: "مسودة", upcoming: "قادم", available: "متاح", ended: "انتهى" };
@@ -117,7 +116,6 @@ export default function ExamBuilderPage() {
         <TabsList>
           <TabsTrigger value="settings">الإعدادات</TabsTrigger>
           <TabsTrigger value="questions">الأسئلة ({exam.question_count})</TabsTrigger>
-          <TabsTrigger value="passages">المقاطع ({exam.passages.length})</TabsTrigger>
           <TabsTrigger value="answer-key">مفتاح الإجابة</TabsTrigger>
           <TabsTrigger value="attempts">المحاولات</TabsTrigger>
         </TabsList>
@@ -127,9 +125,6 @@ export default function ExamBuilderPage() {
         </TabsContent>
         <TabsContent value="questions" className="mt-5">
           <QuestionsTab exam={exam} />
-        </TabsContent>
-        <TabsContent value="passages" className="mt-5">
-          <PassagesTab exam={exam} />
         </TabsContent>
         <TabsContent value="answer-key" className="mt-5">
           <AnswerKeyTab exam={exam} />
@@ -152,7 +147,7 @@ export default function ExamBuilderPage() {
               سيتم حذف {deletePreview.data.questions} سؤال نهائيًا.
               {deletePreview.data.attempts > 0 ? (
                 <strong className="mt-2 block text-danger-fg">
-                  تحذير: {deletePreview.data.attempts} محاولة طالب و{deletePreview.data.points_entries} حركة نقاط مرتبطة بهذا الامتحان هيتم حذفها أيضًا.
+                  تحذير: {deletePreview.data.attempts} محاولة طالب مرتبطة بهذا الامتحان هيتم حذفها أيضًا.
                 </strong>
               ) : null}
             </span>
@@ -180,7 +175,6 @@ function SettingsTab({ exam }: { exam: AdminExamDetail }) {
         description: String(form.get("description") || "").trim(),
         course_id: Number(form.get("course_id")),
         group_id: groupValue ? Number(groupValue) : null,
-        exam_mode: String(form.get("exam_mode") || "answer_sheet") as "full" | "answer_sheet",
         duration_minutes: Number(form.get("duration_minutes") || 30),
         passing_score: Number(form.get("passing_score") || 50),
         max_attempts: Number(form.get("max_attempts") || 1),
@@ -220,13 +214,6 @@ function SettingsTab({ exam }: { exam: AdminExamDetail }) {
       </div>
       <div className="grid grid-cols-3 gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="exam_mode">نوع الامتحان</Label>
-          <select id="exam_mode" name="exam_mode" defaultValue={exam.exam_mode} className="h-11 rounded-md border border-border bg-surface px-3 text-body-sm">
-            <option value="answer_sheet">ورقة إجابة</option>
-            <option value="full">أسئلة كاملة</option>
-          </select>
-        </div>
-        <div className="flex flex-col gap-1.5">
           <Label htmlFor="duration_minutes">المدة (دقيقة)</Label>
           <Input id="duration_minutes" name="duration_minutes" type="number" min={1} max={600} defaultValue={exam.duration_minutes} />
         </div>
@@ -234,10 +221,10 @@ function SettingsTab({ exam }: { exam: AdminExamDetail }) {
           <Label htmlFor="passing_score">درجة النجاح (%)</Label>
           <Input id="passing_score" name="passing_score" type="number" min={0} max={100} defaultValue={exam.passing_score} />
         </div>
-      </div>
-      <div className="flex flex-col gap-1.5 max-w-[200px]">
-        <Label htmlFor="max_attempts">عدد المحاولات المسموحة</Label>
-        <Input id="max_attempts" name="max_attempts" type="number" min={1} max={10} defaultValue={exam.max_attempts} />
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="max_attempts">عدد المحاولات المسموحة</Label>
+          <Input id="max_attempts" name="max_attempts" type="number" min={1} max={10} defaultValue={exam.max_attempts} />
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">

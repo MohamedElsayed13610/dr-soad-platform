@@ -9,24 +9,24 @@ from app.core.time import utcnow
 from app.db.scope import get_default_academy_id
 from app.models.courses import Course, CourseAccent
 from app.models.groups import Enrollment, StudentGroup
-from app.models.identity import StudentProfile, StudentType, SubscriptionStatus, User, UserRole
+from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 from app.models.live import LiveSession
 
 
 def _make_course(db_session, title="Course A", published=True):
     academy_id = get_default_academy_id(db_session)
-    course = Course(academy_id=academy_id, title=title, title_search=normalize_search_text(title), subject="Math", accent=CourseAccent.blue, is_published=published)
+    course = Course(academy_id=academy_id, title=title, title_search=normalize_search_text(title), accent=CourseAccent.blue, is_published=published)
     db_session.add(course)
     db_session.commit()
     return course
 
 
-def _make_student(db_session, code, *, student_type=StudentType.academy, subscription=SubscriptionStatus.active):
+def _make_student(db_session, code, *, subscription=SubscriptionStatus.active):
     academy_id = get_default_academy_id(db_session)
     user = User(academy_id=academy_id, role=UserRole.student, full_name=f"Student {code}", full_name_search=normalize_search_text(f"Student {code}"), student_code=code, password_hash=hash_password("Whatever123!"))
     db_session.add(user)
     db_session.flush()
-    db_session.add(StudentProfile(user_id=user.id, student_type=student_type, subscription_status=subscription))
+    db_session.add(StudentProfile(user_id=user.id, subscription_status=subscription))
     db_session.commit()
     return user
 
@@ -38,7 +38,7 @@ def test_admin_dashboard_counts_students_courses_and_groups(admin_client, db_ses
     db_session.commit()
 
     active_student = _make_student(db_session, "TA-090001")
-    expired_student = _make_student(db_session, "TA-090002", student_type=StudentType.external, subscription=SubscriptionStatus.expired)
+    expired_student = _make_student(db_session, "TA-090002", subscription=SubscriptionStatus.expired)
     db_session.add(Enrollment(user_id=active_student.id, course_id=course.id))
     db_session.add(Enrollment(user_id=expired_student.id, course_id=course.id))
     db_session.commit()

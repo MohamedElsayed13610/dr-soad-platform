@@ -1,3 +1,5 @@
+import type { CourseStage, CourseTrack } from "@/lib/courses";
+
 export type Role = "admin" | "student";
 
 export interface Me {
@@ -7,7 +9,6 @@ export interface Me {
   student_code: string | null;
   email: string | null;
   grade_level: "G10" | "G11" | "G12" | null;
-  student_type: "academy" | "external" | null;
   must_change_password: boolean;
   is_primary_admin: boolean | null;
 }
@@ -36,7 +37,6 @@ export interface Page<T> {
 }
 
 export type Grade = "G10" | "G11" | "G12";
-export type StudentType = "academy" | "external";
 export type SubscriptionStatus = "active" | "pending" | "expired" | "suspended";
 
 export interface StudentRow {
@@ -45,14 +45,12 @@ export interface StudentRow {
   student_code: string | null;
   email: string | null;
   grade_level: Grade | null;
-  student_type: StudentType;
   effective_subscription: SubscriptionStatus;
   guardian_phone: string;
   is_active: boolean;
   last_login_at: string | null;
   groups_count: number;
   courses_count: number;
-  total_points: number;
 }
 
 export interface StudentGroupSummary {
@@ -83,7 +81,6 @@ export interface StudentCreateInput {
   email?: string | null;
   guardian_phone?: string;
   grade_level?: Grade | null;
-  student_type?: StudentType;
   subscription_status?: SubscriptionStatus;
   subscription_expires_at?: string | null;
   admin_notes?: string;
@@ -117,7 +114,6 @@ export interface DeletePreview {
   groups: number;
   attempts: number;
   attendance: number;
-  points: number;
   progress: number;
 }
 
@@ -156,8 +152,8 @@ export interface AdminGroup {
 export interface AdminCourse {
   id: number;
   title: string;
-  subject: string;
-  level: string;
+  track: CourseTrack;
+  stage: CourseStage;
   accent: string;
   is_published: boolean;
   lesson_count: number;
@@ -171,8 +167,8 @@ export interface CourseIn {
   title: string;
   subtitle?: string;
   description?: string;
-  subject?: string;
-  level?: string;
+  track?: CourseTrack;
+  stage?: CourseStage;
   accent?: CourseAccent;
   cover_file_id?: string | null;
   is_published?: boolean;
@@ -213,8 +209,8 @@ export interface AdminCourseDetail {
   title: string;
   subtitle: string;
   description: string;
-  subject: string;
-  level: string;
+  track: CourseTrack;
+  stage: CourseStage;
   accent: string;
   cover_file_id: string | null;
   cover_url: string | null;
@@ -257,8 +253,8 @@ export interface CourseCard {
   id: number;
   title: string;
   subtitle: string;
-  subject: string;
-  level: string;
+  track: CourseTrack;
+  stage: CourseStage;
   accent: string;
   cover_url: string | null;
   progress: number;
@@ -417,8 +413,7 @@ export interface JoinResponse {
 
 // -------------------------------------------------------------------------------------- exams ----
 
-export type ExamMode = "full" | "answer_sheet";
-export type QuestionType = "image_mcq" | "text_mcq" | "bubble";
+export type QuestionType = "image_mcq" | "text_mcq";
 export type Difficulty = "easy" | "medium" | "hard";
 export type ChoiceLabel = "A" | "B" | "C" | "D";
 export type ExamState = "draft" | "upcoming" | "available" | "ended";
@@ -428,7 +423,6 @@ export interface ExamIn {
   description?: string;
   course_id: number;
   group_id?: number | null;
-  exam_mode?: ExamMode;
   duration_minutes?: number;
   passing_score?: number;
   max_attempts?: number;
@@ -443,7 +437,6 @@ export interface AdminExamRow {
   title: string;
   course_title: string;
   group_name: string | null;
-  exam_mode: ExamMode;
   state: ExamState;
   question_count: number;
   total_points: number;
@@ -470,25 +463,8 @@ export interface ExamQuestionOut {
   topic: string;
   difficulty: Difficulty;
   points: number;
-  passage_id: number | null;
   choices: ExamChoiceOut[];
 }
-
-export interface ExamPassageOut {
-  id: number;
-  title: string;
-  body_text: string;
-  image_url: string | null;
-  position: number;
-  question_ids: number[];
-}
-
-export interface PassageIn {
-  title?: string;
-  body_text?: string;
-}
-
-export type PassagePatch = PassageIn;
 
 export interface AdminExamDetail {
   id: number;
@@ -498,7 +474,6 @@ export interface AdminExamDetail {
   course_title: string;
   group_id: number | null;
   group_name: string | null;
-  exam_mode: ExamMode;
   duration_minutes: number;
   passing_score: number;
   max_attempts: number;
@@ -511,14 +486,12 @@ export interface AdminExamDetail {
   question_count: number;
   total_points: number;
   questions: ExamQuestionOut[];
-  passages: ExamPassageOut[];
 }
 
 export interface ExamDeletePreview {
   questions: number;
   attempts: number;
   answers: number;
-  points_entries: number;
 }
 
 export interface ChoiceIn {
@@ -592,7 +565,6 @@ export interface StudentExamCard {
 }
 
 export interface ExamPreStartOut extends StudentExamCard {
-  exam_mode: ExamMode;
   description: string;
 }
 
@@ -611,16 +583,7 @@ export interface AttemptQuestionOut {
   topic: string;
   difficulty: Difficulty;
   points: number;
-  passage_id: number | null;
   choices: AttemptChoiceOut[];
-}
-
-export interface AttemptPassageOut {
-  id: number;
-  title: string;
-  body_text: string;
-  image_url: string | null;
-  position: number;
 }
 
 export interface AttemptPayload {
@@ -631,7 +594,6 @@ export interface AttemptPayload {
   violation_count: number;
   violation_limit: number;
   questions: AttemptQuestionOut[];
-  passages: AttemptPassageOut[];
   saved_answers: Record<number, number | null>;
   /** Highest client_seq the server has stored; a resumed runner continues numbering above it. */
   last_client_seq: number;
@@ -662,7 +624,6 @@ export interface ExamResult {
   percentage: number;
   passed: boolean;
   submitted_at: string | null;
-  points_awarded: number;
 }
 
 // ------------------------------------------------------------------- admin attempt management ----
@@ -755,58 +716,6 @@ export interface NewAttemptIn {
 
 // ------------------------------------------------------------------------------------- Phase 8 ----
 
-export interface CourseRankOut {
-  course_id: number;
-  course_title: string;
-  rank: number;
-  points: number;
-}
-
-export interface PointEvent {
-  id: number;
-  event_key: string;
-  source_type: string;
-  source_id: number | null;
-  description: string;
-  points: number;
-  course_id: number | null;
-  course_title: string | null;
-  created_at: string;
-}
-
-export interface MyPointsOut {
-  total: number;
-  monthly: number;
-  course_ranks: CourseRankOut[];
-  history: PointEvent[];
-  history_total: number;
-  page: number;
-  page_size: number;
-}
-
-export interface LeaderRow {
-  rank: number;
-  student_id: number;
-  display_name: string;
-  points: number;
-  is_me: boolean;
-}
-
-export interface LeaderboardOut {
-  course_id: number;
-  course_title: string;
-  rows: LeaderRow[];
-  me: LeaderRow | null;
-}
-
-export interface AdminLeaderRow {
-  rank: number;
-  student_id: number;
-  full_name: string;
-  student_code: string | null;
-  points: number;
-}
-
 export type AccessBlockedReason = "subscription_expired" | "subscription_pending" | "subscription_suspended";
 
 export interface AttendanceSummaryOut {
@@ -832,22 +741,8 @@ export interface DashboardOut {
   next_session: LiveSessionCard | null;
   next_exam: StudentExamCard | null;
   attendance: AttendanceSummaryOut;
-  points: { total: number; monthly: number };
-  course_ranks: CourseRankOut[];
   unread_notifications: number;
   recent_results: ExamResult[];
-}
-
-export type CalendarEventType = "live" | "exam";
-
-export interface CalendarEventOut {
-  id: string;
-  type: CalendarEventType;
-  title: string;
-  starts_at: string;
-  ends_at: string;
-  course_title: string;
-  href: string;
 }
 
 export type AnnouncementTargetType = "all" | "course" | "group";
@@ -892,7 +787,6 @@ export interface StudentReportStudentOut {
   full_name: string;
   student_code: string | null;
   grade_level: string | null;
-  student_type: string;
   effective_subscription: string;
 }
 
@@ -913,7 +807,6 @@ export interface StudentReportRow {
   exams_taken: number;
   exam_average: number | null;
   attendance: ReportAttendanceOut;
-  total_points: number;
   last_login_at: string | null;
 }
 
@@ -921,8 +814,6 @@ export interface CourseProgressOut {
   course_id: number;
   course_title: string;
   progress: number;
-  rank: number;
-  points: number;
 }
 
 export interface ExamSummaryOut {
@@ -942,8 +833,6 @@ export interface StudentReportDetail {
   attendance: ReportAttendanceOut;
   attendance_records_count: number;
   exams: ExamSummaryOut[];
-  points_total: number;
-  points_recent: PointEvent[];
   last_login_at: string | null;
   admin_notes: string;
   whatsapp_summary_text: string;
@@ -1041,7 +930,6 @@ export interface AdminDashboardOut {
   sessions: AdminDashboardSessionsOut;
   exams: AdminDashboardExamsOut;
   attendance: AdminDashboardAttendanceOut;
-  total_points_awarded: number;
   recent_activity: AdminActivityRow[];
   warnings: AdminWarning[];
 }
@@ -1055,7 +943,6 @@ export interface AcademySettingsOut {
   custom_primary: string | null;
   custom_accent: string | null;
   whatsapp_url: string;
-  point_values: Record<string, number>;
   late_threshold_minutes: number;
   violation_limit: number;
   join_open_minutes_before: number;
@@ -1067,7 +954,6 @@ export interface AcademySettingsOut {
 export interface AcademySettingsUpdate {
   display_name?: string;
   whatsapp_url?: string;
-  point_values?: Record<string, number>;
   late_threshold_minutes?: number;
   violation_limit?: number;
   join_open_minutes_before?: number;
@@ -1154,8 +1040,6 @@ export interface StudentPeriodReport {
   courses: CourseProgressOut[];
   attendance: ReportAttendanceOut;
   exams: PeriodExamOut[];
-  points_total: number;
-  points_events: PointEvent[];
   completed_lessons: PeriodLessonOut[];
   admin_notes: string;
 }

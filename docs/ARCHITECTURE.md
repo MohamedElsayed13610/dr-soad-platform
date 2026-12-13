@@ -13,6 +13,32 @@
 >   only too. `GET /public/branding` also returns `theme_key`, `custom_primary`, `custom_accent`.
 > - Infra names are `drsoad` (DB user/name, buckets `drsoad-files` / `drsoad-backups`, compose volumes); generated
 >   student codes are `DS-000001`.
+>
+> **P0.5 slice A — cleanup (removed; the inherited sections below still describe them)**
+> - Reading passages: `exam_passages`, `exam_questions.passage_id`, the passage endpoints, the `passage_image` file
+>   purpose, the admin Passages tab and the runner's passage panel.
+> - Paper answer-sheet mode: `exams.exam_mode` + its enum and the `bubble` question type (only `image_mcq` /
+>   `text_mcq` remain). The answer key now only sets answers on existing questions; on an exam with no questions it
+>   returns 422 `EXAM_HAS_NO_QUESTIONS`.
+> - Automatic points: `point_ledger` + `point_source`, `academy_settings.point_values` and the running total
+>   `student_profiles.total_points`; every award (lesson, attendance, exam, auto-submit), `/me/points`,
+>   `/me/leaderboard`, `/admin/leaderboard`, `/admin/students/{id}/points`, and the points fields in the dashboards,
+>   reports and Excel/PDF exports. Per-group manual points come in P1.
+> - Student calendar (`GET /me/calendar`, `/calendar` page) and the public `/design` page.
+> - Migrations `0009_remove_passages_answer_sheet` (bubble questions become `text_mcq`; passage images are queued in
+>   `pending_file_deletions`) and `0010_remove_auto_points`; both downgrades recreate the structures empty.
+>   Migration 0001 still has raw SQL for the removed tables, so `alembic/env.py` wraps every run in
+>   `app/db/legacy_schema.py`, which creates those structures right after 0001's `create_all()` for 0009/0010 to drop.
+>
+> **P0.5 slice B — cleanup**
+> - Student type (`student_profiles.student_type`, `student_type` enum, the `?type=` filters, the Excel/report
+>   "Type" columns) is gone. **Every student is subscription-gated**: access needs `subscription_status = active`
+>   and an end date that is empty or in the future (`services/access.py`). Migration `0011_remove_student_type`.
+> - Course `subject` / `level` (free text) → `track` (`course_track`: `est` | `sat`) and `stage` (`course_stage`:
+>   `basics` | `advanced`) on `courses`, in every course schema (`AdminCourseOut`, `CourseIn`/`CoursePatch`,
+>   `AdminCourseDetail`, `CourseCard`) and as `?track=&stage=` filters on `GET /admin/courses`. Migration
+>   `0012_course_track_stage` maps old rows (SAT in subject/title → `sat`; advanced/أدفانسد in level → `advanced`).
+> - `tests/test_cleanup_p05_b.py` also runs a full downgrade to `base` and back to head.
 
 
 Status: **Draft for approval.** No application code has been written yet.

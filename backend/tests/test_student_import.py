@@ -28,7 +28,7 @@ def test_template_workbook_shows_student_code_as_optional(db_session):
 
 def test_preview_generates_no_error_for_blank_code(admin_client, db_session):
     academy_id = get_default_academy_id(db_session)
-    rows = excel_svc.preview_import(db_session, academy_id, _xlsx_bytes([["", "طالب بدون كود", "", "", "", "academy", "active"]]), "import.xlsx")
+    rows = excel_svc.preview_import(db_session, academy_id, _xlsx_bytes([["", "طالب بدون كود", "", "", "", "active"]]), "import.xlsx")
     assert len(rows) == 1
     assert rows[0].errors == []
     assert rows[0].data["student_code"] is None
@@ -36,7 +36,7 @@ def test_preview_generates_no_error_for_blank_code(admin_client, db_session):
 
 def test_preview_preserves_and_validates_provided_code(admin_client, db_session):
     academy_id = get_default_academy_id(db_session)
-    rows = excel_svc.preview_import(db_session, academy_id, _xlsx_bytes([["TA-050001", "طالب بكود", "", "", "", "academy", "active"]]), "import.xlsx")
+    rows = excel_svc.preview_import(db_session, academy_id, _xlsx_bytes([["TA-050001", "طالب بكود", "", "", "", "active"]]), "import.xlsx")
     assert rows[0].errors == []
     assert rows[0].data["student_code"] == "TA-050001"
 
@@ -44,8 +44,8 @@ def test_preview_preserves_and_validates_provided_code(admin_client, db_session)
 def test_preview_rejects_duplicate_provided_code_in_same_file(admin_client, db_session):
     academy_id = get_default_academy_id(db_session)
     content = _xlsx_bytes([
-        ["TA-050002", "طالب أول", "", "", "", "academy", "active"],
-        ["TA-050002", "طالب ثاني", "", "", "", "academy", "active"],
+        ["TA-050002", "طالب أول", "", "", "", "active"],
+        ["TA-050002", "طالب ثاني", "", "", "", "active"],
     ])
     rows = excel_svc.preview_import(db_session, academy_id, content, "import.xlsx")
     assert rows[0].errors == []
@@ -56,7 +56,7 @@ def test_preview_rejects_code_already_in_db(admin_client, db_session):
     admin_client.post("/api/v1/admin/students", json={"full_name": "موجود بالفعل"})
     academy_id = get_default_academy_id(db_session)
     existing_code = admin_client.get("/api/v1/admin/students").json()["items"][0]["student_code"]
-    rows = excel_svc.preview_import(db_session, academy_id, _xlsx_bytes([[existing_code, "طالب جديد", "", "", "", "academy", "active"]]), "import.xlsx")
+    rows = excel_svc.preview_import(db_session, academy_id, _xlsx_bytes([[existing_code, "طالب جديد", "", "", "", "active"]]), "import.xlsx")
     assert any("موجود بالفعل" in e for e in rows[0].errors)
 
 
@@ -78,7 +78,7 @@ def test_commit_generates_codes_for_blank_rows_and_keeps_provided_ones(admin_cli
 
 
 def test_import_preview_and_commit_via_api_end_to_end(admin_client):
-    content = _xlsx_bytes([["", "طالب API", "", "", "", "academy", "active"]])
+    content = _xlsx_bytes([["", "طالب API", "", "", "", "active"]])
     preview = admin_client.post(
         "/api/v1/admin/students/import/preview",
         files={"file": ("import.xlsx", content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},

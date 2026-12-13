@@ -43,7 +43,7 @@ export default function AdminReportsPage() {
       <header className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-h1">تقارير الطلاب</h1>
-          <p className="mt-1 text-body-sm text-text-muted">تقدم كل طالب، حضوره، امتحاناته، ونقاطه.</p>
+          <p className="mt-1 text-body-sm text-text-muted">تقدم كل طالب، حضوره، وامتحاناته.</p>
         </div>
         <Button variant="secondary" onClick={exportExcel}><Download size={17} /> تصدير Excel</Button>
       </header>
@@ -67,14 +67,6 @@ export default function AdminReportsPage() {
             {(courses || []).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.title}</SelectItem>)}
           </SelectContent>
         </Select>
-        <Select value={filters.sort || "name"} onValueChange={(v) => setFilters((f) => ({ ...f, sort: v, page: 1 }))}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="الترتيب" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="name">الاسم</SelectItem>
-            <SelectItem value="points">أعلى النقاط</SelectItem>
-            <SelectItem value="-points">أقل النقاط</SelectItem>
-          </SelectContent>
-        </Select>
       </section>
 
       <div className="mt-6">
@@ -93,7 +85,6 @@ export default function AdminReportsPage() {
                   <th className="p-3 text-start">الدروس</th>
                   <th className="p-3 text-start">الامتحانات</th>
                   <th className="p-3 text-start">الحضور</th>
-                  <th className="p-3 text-start">النقاط</th>
                   <th className="p-3 text-start">آخر دخول</th>
                 </tr>
               </thead>
@@ -108,7 +99,6 @@ export default function AdminReportsPage() {
                     <td className="p-3">{row.completed_lessons}/{row.total_lessons}</td>
                     <td className="p-3">{row.exams_taken} {row.exam_average !== null ? `(${row.exam_average}%)` : ""}</td>
                     <td className="p-3">{row.attendance.rate}%</td>
-                    <td className="p-3"><Badge tone="primary">{row.total_points}</Badge></td>
                     <td className="p-3 text-caption text-text-subtle">{row.last_login_at ? formatCairo(row.last_login_at) : "—"}</td>
                   </tr>
                 ))}
@@ -170,9 +160,8 @@ function StudentReportDialog({ studentId }: { studentId: number }) {
       </DialogHeader>
 
       <div className="flex max-h-[70vh] flex-col gap-5 overflow-y-auto">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Stat label="الحضور" value={`${detail.attendance.rate}%`} />
-          <Stat label="النقاط" value={String(detail.points_total)} />
           <Stat label="المجموعات" value={String(detail.groups.length)} />
           <Stat label="آخر دخول" value={detail.last_login_at ? formatCairo(detail.last_login_at) : "—"} />
         </div>
@@ -187,11 +176,7 @@ function StudentReportDialog({ studentId }: { studentId: number }) {
             {detail.courses.map((c) => (
               <div key={c.course_id} className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-body-sm">
                 <span>{c.course_title}</span>
-                <span className="flex items-center gap-2 text-text-muted">
-                  <span>{c.progress}% تقدم</span>
-                  <Badge tone="primary">#{c.rank}</Badge>
-                  <span>{c.points} نقطة</span>
-                </span>
+                <span className="text-text-muted">{c.progress}% تقدم</span>
               </div>
             ))}
           </div>

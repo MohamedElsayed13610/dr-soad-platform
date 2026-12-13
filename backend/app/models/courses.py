@@ -26,6 +26,20 @@ class CourseAccent(str, Enum):
     rose = "rose"
 
 
+class CourseTrack(str, Enum):
+    """Which exam the course prepares for (SPEC §3)."""
+
+    est = "est"
+    sat = "sat"
+
+
+class CourseStage(str, Enum):
+    """Basics = lessons + quizzes; Advanced = mock exams from real past exams (SPEC §3)."""
+
+    basics = "basics"
+    advanced = "advanced"
+
+
 class MaterialType(str, Enum):
     pdf = "pdf"
     link = "link"
@@ -41,8 +55,12 @@ class Course(Base, TimestampMixin):
     title_search: Mapped[str] = mapped_column(String(180), default="")
     subtitle: Mapped[str] = mapped_column(String(255), default="")
     description: Mapped[str] = mapped_column(Text, default="")
-    subject: Mapped[str] = mapped_column(String(80), default="General")
-    level: Mapped[str] = mapped_column(String(80), default="")
+    track: Mapped[CourseTrack] = mapped_column(
+        SQLEnum(CourseTrack, name="course_track"), default=CourseTrack.est, server_default=CourseTrack.est.value, index=True
+    )
+    stage: Mapped[CourseStage] = mapped_column(
+        SQLEnum(CourseStage, name="course_stage"), default=CourseStage.basics, server_default=CourseStage.basics.value, index=True
+    )
     accent: Mapped[CourseAccent] = mapped_column(SQLEnum(CourseAccent, name="course_accent"), default=CourseAccent.blue)
     cover_file_id: Mapped[str | None] = mapped_column(ForeignKey("files.id", ondelete="SET NULL"), nullable=True)
     is_published: Mapped[bool] = mapped_column(Boolean, default=False)

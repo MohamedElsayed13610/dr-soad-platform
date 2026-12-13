@@ -26,22 +26,18 @@ from app.models.exams import (
     ExamAttempt,
     ExamAttemptEvent,
     ExamChoice,
-    ExamPassage,
     ExamQuestion,
     SubmitSource,
 )
 from app.models.groups import StudentGroup
 from app.models.identity import User, UserRole
-from app.models.points import PointSource
 from app.services import files as files_svc
-from app.services import points as points_svc
 from app.services.access import StudentAccess, load_student_access
 from app.services.audit import record_audit
 from app.schemas.student_exams import (
     AnswerIn,
     AttemptChoiceOut,
     AttemptEventOut,
-    AttemptPassageOut,
     AttemptPayload,
     AttemptQuestionOut,
     ExamPreStartOut,
@@ -52,7 +48,7 @@ from app.schemas.student_exams import (
 
 VIOLATION_DEBOUNCE_SECONDS = 3
 QUESTION_IMAGE_SIGN_SECONDS = 900  # floor: 15 minutes (spec §4.4)
-# Question/passage image URLs must outlive the attempt itself (expires_at + submit grace), plus
+# Question image URLs must outlive the attempt itself (expires_at + submit grace), plus
 # this margin, or images go blank partway through any exam longer than the floor above.
 QUESTION_IMAGE_SIGN_MARGIN = timedelta(minutes=5)
 # S3 SigV4 (and Cloudflare R2) presigned URLs can't be valid for more than 7 days.
@@ -190,7 +186,7 @@ def get_pre_start(db: Session, academy_id: int, user: User, exam_id: int) -> Exa
     course = db.get(Course, exam.course_id)
     group = db.get(StudentGroup, exam.group_id) if exam.group_id else None
     card = _cards(db, user, [exam], {exam.course_id: course.title} if course else {}, {group.id: group.name} if group else {})[0]
-    return ExamPreStartOut(**card.model_dump(), exam_mode=exam.exam_mode.value, description=exam.description)
+    return ExamPreStartOut(**card.model_dump(), description=exam.description)
 
 
 # ------------------------------------------------------------------------------ attempt payload ----
@@ -198,7 +194,7 @@ def get_pre_start(db: Session, academy_id: int, user: User, exam_id: int) -> Exa
 def _attempt_payload(db: Session, attempt: ExamAttempt) -> AttemptPayload:
     exam = db.scalar(
         select(Exam).where(Exam.id == attempt.exam_id)
-        .options(selectinload(Exam.questions).selectinload(ExamQuestion.choices), selectinload(Exam.passages))
+        .options(selectinload(Exam.questions).selectinload(ExamQuestion.choices))
     )
     questions = sorted(exam.questions, key=lambda q: q.position)
     answer_rows = db.scalars(select(ExamAnswer).where(ExamAnswer.attempt_id == attempt.id)).all()
@@ -207,12 +203,10 @@ def _attempt_payload(db: Session, attempt: ExamAttempt) -> AttemptPayload:
     settings_row = db.get(AcademySettings, exam.academy_id)
     violation_limit = settings_row.violation_limit if settings_row else 2
     grace_seconds = settings_row.exam_submit_grace_seconds if settings_row else 0
-    passages = sorted(exam.passages, key=lambda p: p.position)
-    # Every question and passage image signed from one query for all their file rows, instead of
-    # one db.get() per image.
+    # Every question image signed from one query for all their file rows, instead of one db.get()
+    # per image.
     image_urls = files_svc.signed_urls(
-        db, [q.image_file_id for q in questions] + [p.image_file_id for p in passages],
-        expires_in=_image_sign_seconds(attempt, grace_seconds),
+        db, [q.image_file_id for q in questions], expires_in=_image_sign_seconds(attempt, grace_seconds),
     )
 
     out_questions = []
@@ -220,27 +214,15 @@ def _attempt_payload(db: Session, attempt: ExamAttempt) -> AttemptPayload:
         out_questions.append(AttemptQuestionOut(
             id=q.id, position=q.position, type=q.question_type.value, prompt_text=q.prompt_text or None,
             image_url=image_urls.get(q.image_file_id) if q.image_file_id else None,
-            topic=q.topic, difficulty=q.difficulty.value, points=q.points, passage_id=q.passage_id,
+            topic=q.topic, difficulty=q.difficulty.value, points=q.points,
             # Never include is_correct or which choice is correct — choices carry only id/label/text.
             choices=[AttemptChoiceOut(id=c.id, label=c.label.value, text=c.text or None) for c in sorted(q.choices, key=lambda c: c.label.value)],
         ))
 
-    # Passage content (and its signed image URL) is only ever reached through this function, which
-    # is only called for an attempt the caller already owns and that passed _assert_writable/get_
-    # attempt_or_404 upstream -- same access discipline as the questions above (spec: "passage
-    # content only returned after a valid active attempt").
-    out_passages = [
-        AttemptPassageOut(
-            id=p.id, title=p.title, body_text=p.body_text, position=p.position,
-            image_url=image_urls.get(p.image_file_id) if p.image_file_id else None,
-        )
-        for p in passages
-    ]
-
     return AttemptPayload(
         attempt_id=attempt.id, status=attempt.status.value, expires_at=attempt.expires_at, server_now=utcnow(),
         violation_count=attempt.violation_count, violation_limit=violation_limit, questions=out_questions,
-        passages=out_passages, saved_answers=answers, last_client_seq=last_client_seq,
+        saved_answers=answers, last_client_seq=last_client_seq,
     )
 
 
@@ -484,42 +466,10 @@ def grade_attempt(db: Session, attempt: ExamAttempt) -> None:
     attempt.passed = attempt.percentage >= exam.passing_score
 
 
-def award_exam_points(db: Session, academy_id: int, exam: Exam, user_id: int) -> int:
-    """event_key is exam:{exam_id} (per attempt) -- points are the best-percentage-so-far
-    (ARCHITECTURE.md §4.2), so a worse retake never lowers points and re-grading a job-expired
-    attempt never double-counts (idempotent award() upsert on the same event_key).
-
-    Every caller sets attempt.status/percentage on the ORM object just before calling this, and the
-    session runs with autoflush=False (app/db/session.py) -- without this flush, the MAX(percentage)
-    query below would run against the database's *old* row for this exact attempt and miss its own
-    just-submitted result, undercounting a student's first-ever submission on an exam (caught live:
-    a fresh 100% submission was credited only the flat exam_submit base, not the exam_100 bonus,
-    until a second attempt's award() call incidentally flushed it and corrected the ledger total)."""
-    db.flush()
-    best = db.scalar(
-        select(func.max(ExamAttempt.percentage)).where(
-            ExamAttempt.exam_id == exam.id, ExamAttempt.user_id == user_id, ExamAttempt.status.in_(_TERMINAL_NON_SUPERSEDED),
-        )
-    ) or 0
-    total = points_svc.point_value(db, academy_id, "exam_submit")
-    if best >= 100:
-        total += points_svc.point_value(db, academy_id, "exam_100")
-    elif best >= 90:
-        total += points_svc.point_value(db, academy_id, "exam_90_99")
-    elif best >= 80:
-        total += points_svc.point_value(db, academy_id, "exam_80_89")
-    elif best >= 60:
-        total += points_svc.point_value(db, academy_id, "exam_60_79")
-    return points_svc.award(
-        db, user_id=user_id, event_key=f"exam:{exam.id}", source_type=PointSource.exam, source_id=exam.id,
-        points=total, description=f"امتحان: {exam.title}", course_id=exam.course_id,
-    )
-
-
-def _to_result(attempt: ExamAttempt, exam_title: str, points_awarded: int) -> Result:
+def _to_result(attempt: ExamAttempt, exam_title: str) -> Result:
     return Result(
         attempt_id=attempt.id, exam_title=exam_title, score_points=attempt.score_points, total_points=attempt.total_points,
-        percentage=attempt.percentage, passed=attempt.passed, submitted_at=attempt.submitted_at, points_awarded=points_awarded,
+        percentage=attempt.percentage, passed=attempt.passed, submitted_at=attempt.submitted_at,
     )
 
 
@@ -528,8 +478,8 @@ def submit(db: Session, academy_id: int, user: User, attempt_id: int, client_seq
     exam = db.get(Exam, attempt.exam_id)
 
     if attempt.status in (AttemptStatus.submitted, AttemptStatus.expired):
-        # Idempotent replay -- same result, no re-grading, no re-awarding points.
-        return _to_result(attempt, exam.title, 0)
+        # Idempotent replay -- same result, no re-grading.
+        return _to_result(attempt, exam.title)
     if attempt.status == AttemptStatus.locked:
         raise LockedError(message="لا يمكن تسليم محاولة مقفلة")
     if attempt.status not in (AttemptStatus.in_progress, AttemptStatus.granted):
@@ -549,7 +499,6 @@ def submit(db: Session, academy_id: int, user: User, attempt_id: int, client_seq
     attempt.submitted_at = utcnow()
     attempt.submit_source = SubmitSource.student
     db.add(ExamAttemptEvent(attempt_id=attempt.id, event_type=AttemptEventType.submitted, actor_id=user.id))
-    points_awarded = award_exam_points(db, academy_id, exam, user.id)
     record_audit(db, academy_id=academy_id, actor=user, action="exam.attempt.submit", entity_type="exam_attempt", entity_id=str(attempt.id), summary={"percentage": attempt.percentage, "passed": attempt.passed}, request=request)
     db.commit()
-    return _to_result(attempt, exam.title, points_awarded)
+    return _to_result(attempt, exam.title)

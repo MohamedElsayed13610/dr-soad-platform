@@ -3,12 +3,11 @@ from datetime import timedelta
 from app.core.time import utcnow
 from app.db.scope import get_default_academy_id
 from app.models.groups import Enrollment
-from app.models.identity import GradeLevel, StudentProfile, StudentType, SubscriptionStatus, User, UserRole
-from app.models.points import PointLedger, PointSource
+from app.models.identity import GradeLevel, StudentProfile, SubscriptionStatus, User, UserRole
 
 
 def _make_student(db_session, *, code="TA-000010", name="طالب تجريبي", grade=GradeLevel.g11,
-                   student_type=StudentType.academy, subscription=SubscriptionStatus.active, expires_in_days=None):
+                   subscription=SubscriptionStatus.active, expires_in_days=None):
     from app.core.search import normalize_search_text
     from app.core.security import hash_password
 
@@ -20,7 +19,7 @@ def _make_student(db_session, *, code="TA-000010", name="طالب تجريبي",
     db_session.add(user)
     db_session.flush()
     db_session.add(StudentProfile(
-        user_id=user.id, grade_level=grade, student_type=student_type, subscription_status=subscription,
+        user_id=user.id, grade_level=grade, subscription_status=subscription,
         subscription_expires_at=(utcnow() + timedelta(days=expires_in_days)) if expires_in_days is not None else None,
     ))
     db_session.commit()
@@ -44,7 +43,7 @@ def test_create_student_generates_password_and_sequential_code(admin_client):
     import re
 
     response = admin_client.post("/api/v1/admin/students", json={
-        "full_name": "محمد أحمد", "grade_level": "G12", "student_type": "academy",
+        "full_name": "محمد أحمد", "grade_level": "G12",
     })
     assert response.status_code == 201, response.text
     body = response.json()
@@ -129,21 +128,23 @@ def test_list_students_search_by_name_and_code(admin_client, db_session):
     assert [row["student_code"] for row in by_code.json()["items"]] == ["TA-000301"]
 
 
-def test_grade_and_type_filters(admin_client, db_session):
-    _make_student(db_session, code="TA-000400", grade=GradeLevel.g10, student_type=StudentType.academy)
-    _make_student(db_session, code="TA-000401", grade=GradeLevel.g12, student_type=StudentType.external)
+def test_grade_filter_and_type_filter_is_gone(admin_client, db_session):
+    _make_student(db_session, code="TA-000400", grade=GradeLevel.g10)
+    _make_student(db_session, code="TA-000401", grade=GradeLevel.g12)
 
     g10 = admin_client.get("/api/v1/admin/students?grade=G10").json()["items"]
     assert {row["student_code"] for row in g10} == {"TA-000400"}
 
-    external = admin_client.get("/api/v1/admin/students?type=external").json()["items"]
-    assert {row["student_code"] for row in external} == {"TA-000401"}
+    # P0.5: the academy/external type is gone; an old ?type= filter is simply ignored.
+    everyone = admin_client.get("/api/v1/admin/students?type=external").json()["items"]
+    assert {row["student_code"] for row in everyone} == {"TA-000400", "TA-000401"}
+    assert all("student_type" not in row for row in everyone)
 
 
-def test_external_subscription_effective_status_reflects_expiry(admin_client, db_session):
+def test_subscription_effective_status_reflects_expiry(admin_client, db_session):
     # subscription_status is stored 'active' but expires_at is in the past — effective status
     # must read 'expired' without anyone having to run a job (ARCHITECTURE.md §4.1).
-    _make_student(db_session, code="TA-000500", student_type=StudentType.external, subscription=SubscriptionStatus.active, expires_in_days=-3)
+    _make_student(db_session, code="TA-000500", subscription=SubscriptionStatus.active, expires_in_days=-3)
 
     row = admin_client.get("/api/v1/admin/students?q=000500").json()["items"][0]
     assert row["effective_subscription"] == "expired"
@@ -170,21 +171,18 @@ def test_update_student_rejects_taken_code(admin_client, db_session):
 
 def test_delete_preview_and_cascade_delete(admin_client, db_session):
     student = _make_student(db_session, code="TA-000800")
-    db_session.add(PointLedger(user_id=student.id, event_key="lesson:1", source_type=PointSource.lesson, points=3, description="test"))
-    db_session.commit()
 
     preview = admin_client.get(f"/api/v1/admin/students/{student.id}/delete-preview")
     assert preview.status_code == 200
-    assert preview.json()["points"] == 1
+    assert preview.json() == {"enrollments": 0, "groups": 0, "attempts": 0, "attendance": 0, "progress": 0}
 
     delete = admin_client.delete(f"/api/v1/admin/students/{student.id}")
     assert delete.status_code == 204
 
-    # The row and its points are really gone (student_code reuse is covered separately in
+    # The row is really gone (student_code reuse is covered separately in
     # test_deleted_student_code_is_never_reused — Scope B changed this from the old "immediately
     # reusable" behavior).
     assert db_session.get(User, student.id) is None
-    assert db_session.query(PointLedger).filter(PointLedger.user_id == student.id).count() == 0
 
     again = admin_client.post("/api/v1/admin/students", json={"full_name": "طالب جديد"})
     assert again.status_code == 201
@@ -229,7 +227,7 @@ def test_enrollment_put_and_delete(admin_client, db_session):
     from app.models.courses import Course, CourseAccent
 
     academy_id = get_default_academy_id(db_session)
-    course = Course(academy_id=academy_id, title="SAT Math", subject="Math", accent=CourseAccent.blue)
+    course = Course(academy_id=academy_id, title="SAT Math", accent=CourseAccent.blue)
     db_session.add(course)
     db_session.commit()
 

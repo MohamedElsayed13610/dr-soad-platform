@@ -27,11 +27,6 @@ class GradeLevel(str, Enum):
     g12 = "G12"
 
 
-class StudentType(str, Enum):
-    academy = "academy"
-    external = "external"
-
-
 class SubscriptionStatus(str, Enum):
     active = "active"
     pending = "pending"
@@ -91,17 +86,11 @@ class StudentProfile(Base, TimestampMixin):
     grade_level: Mapped[GradeLevel | None] = mapped_column(
         SQLEnum(GradeLevel, name="grade_level"), nullable=True, index=True
     )
-    student_type: Mapped[StudentType] = mapped_column(
-        SQLEnum(StudentType, name="student_type"), default=StudentType.academy, index=True
-    )
     subscription_status: Mapped[SubscriptionStatus] = mapped_column(
         SQLEnum(SubscriptionStatus, name="subscription_status"), default=SubscriptionStatus.active, index=True
     )
     subscription_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     admin_notes: Mapped[str] = mapped_column(Text, default="")
-    # Indexed via the explicit `ix_student_profiles_total_points ... DESC` index in the migration
-    # (leaderboard reads want DESC order), not index=True here — avoids a duplicate index.
-    total_points: Mapped[int] = mapped_column(Integer, default=0)
 
     user: Mapped[User] = relationship(back_populates="student_profile")
 

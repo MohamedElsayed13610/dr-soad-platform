@@ -1,7 +1,7 @@
 """Auto-submits expired exam attempts (ARCHITECTURE.md §8): for every `in_progress` attempt past
 `expires_at + grace`, grades from whatever answers were saved, marks it `expired`
-(`submit_source=auto`), and awards exam points -- the student never has to come back for this to
-resolve. Locked attempts are left alone (Q5: an admin has to unlock them, not the job).
+(`submit_source=auto`) -- the student never has to come back for this to resolve. Locked attempts
+are left alone (Q5: an admin has to unlock them, not the job).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.time import utcnow
 from app.models.academy import AcademySettings
 from app.models.exams import AttemptEventType, AttemptStatus, ExamAttempt, ExamAttemptEvent, SubmitSource
-from app.services.student_exams import award_exam_points, grade_attempt
+from app.services.student_exams import grade_attempt
 
 BATCH_SIZE = 100
 
@@ -56,7 +56,6 @@ def _run(db: Session) -> str:
         attempt.submitted_at = now
         attempt.submit_source = SubmitSource.auto
         db.add(ExamAttemptEvent(attempt_id=attempt.id, event_type=AttemptEventType.expired))
-        award_exam_points(db, exam.academy_id, exam, attempt.user_id)
         db.commit()
         processed += 1
 

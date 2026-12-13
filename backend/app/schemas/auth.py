@@ -21,7 +21,6 @@ class MeOut(BaseModel):
     student_code: str | None
     email: str | None
     grade_level: str | None
-    student_type: str | None
     must_change_password: bool
     is_primary_admin: bool | None = None
 

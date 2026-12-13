@@ -32,7 +32,6 @@ export function StudentFormFields({ mode, initial, loading, error, onSubmit }: S
       email: String(form.get("email") || "").trim() || null,
       guardian_phone: String(form.get("guardian_phone") || "").trim(),
       grade_level: (String(form.get("grade_level") || "") || null) as StudentCreateInput["grade_level"],
-      student_type: String(form.get("student_type") || "academy") as StudentCreateInput["student_type"],
       subscription_status: String(form.get("subscription_status") || "active") as StudentCreateInput["subscription_status"],
       subscription_expires_at: String(form.get("subscription_expires_at") || "").trim()
         ? new Date(`${form.get("subscription_expires_at")}T23:59:59`).toISOString()
@@ -71,8 +70,6 @@ export function StudentFormFields({ mode, initial, loading, error, onSubmit }: S
             <option value="G12">G12</option>
           </select>
         </div>
-        {/* Student type (academy/external) is kept in the data but hidden in all UI (SPEC §1). */}
-        <input type="hidden" name="student_type" value={initial?.student_type || "academy"} />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">

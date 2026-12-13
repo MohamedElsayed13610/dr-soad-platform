@@ -1,6 +1,6 @@
 """Phase 8: GET /me/dashboard -- one request combining courses, next session/exam, attendance,
-points, per-course rank, unread notifications and recent results (ARCHITECTURE.md §5.2). Composes
-the already-tested service functions from earlier phases rather than re-deriving their logic.
+unread notifications and recent results (ARCHITECTURE.md §5.2). Composes the already-tested
+service functions from earlier phases rather than re-deriving their logic.
 """
 
 from __future__ import annotations
@@ -14,10 +14,9 @@ from app.models.identity import StudentProfile, User
 from app.models.notifications import AnnouncementRead
 from app.services import lessons as lessons_svc
 from app.services import live_sessions as live_svc
-from app.services import points as points_svc
 from app.services import student_exams as exams_svc
 from app.services.access import effective_subscription_status, load_student_access, subscription_allows_access
-from app.schemas.dashboard import AccessBlockedOut, AttendanceSummaryOut, DashboardOut, DashboardPointsOut, DashboardStudentOut
+from app.schemas.dashboard import AccessBlockedOut, AttendanceSummaryOut, DashboardOut, DashboardStudentOut
 from app.schemas.student_exams import Result, StudentExamCard
 
 _STATUS_URGENCY = {"in_progress": 0, "available": 1, "upcoming": 2, "submitted": 3, "completed": 4, "expired": 5}
@@ -50,14 +49,10 @@ def _recent_results(db: Session, user_id: int) -> list[Result]:
         return []
     exam_ids = {a.exam_id for a in attempts}
     titles = dict(db.execute(select(Exam.id, Exam.title).where(Exam.id.in_(exam_ids))).all())
-    # points_awarded reflects the delta applied *at submission time*; the ledger only keeps the
-    # current best-percentage total per (student, exam), not a per-attempt history of deltas, so a
-    # dashboard summary of past attempts can't reconstruct it after the fact -- shown as 0 here
-    # rather than a guess. The submit response itself (Result from POST .../submit) is unaffected.
     return [
         Result(
             attempt_id=a.id, exam_title=titles.get(a.exam_id, ""), score_points=a.score_points, total_points=a.total_points,
-            percentage=a.percentage, passed=a.passed, submitted_at=a.submitted_at, points_awarded=0,
+            percentage=a.percentage, passed=a.passed, submitted_at=a.submitted_at,
         )
         for a in attempts
     ]
@@ -93,8 +88,6 @@ def get_dashboard(db: Session, academy_id: int, user: User) -> DashboardOut:
         next_session=next_session,
         next_exam=next_exam,
         attendance=_attendance_summary(db, user.id),
-        points=DashboardPointsOut(total=profile.total_points if profile else 0, monthly=points_svc.monthly_points(db, user.id)),
-        course_ranks=[] if blocked else points_svc.course_ranks_for_student(db, user, access),
         unread_notifications=unread,
         recent_results=_recent_results(db, user.id),
     )

@@ -25,12 +25,6 @@ import { ApiError } from "@/lib/api";
 import { formatCairo } from "@/lib/cairo-time";
 import type { AcademySettingsOut, AdminAccountOut } from "@/lib/types";
 
-const POINT_LABELS: Record<string, string> = {
-  lesson_complete: "إكمال درس", attendance_manual: "حضور (تسجيل يدوي)", attendance_on_time: "حضور في الميعاد",
-  attendance_late: "حضور متأخر", exam_submit: "تسليم امتحان", exam_60_79: "امتحان ٦٠-٧٩٪",
-  exam_80_89: "امتحان ٨٠-٨٩٪", exam_90_99: "امتحان ٩٠-٩٩٪", exam_100: "امتحان ١٠٠٪",
-};
-
 export default function AdminSettingsPage() {
   return (
     <div className="ds-admin-page">
@@ -42,7 +36,7 @@ export default function AdminSettingsPage() {
       <Tabs defaultValue="branding" className="mt-6">
         <TabsList className="flex-wrap">
           <TabsTrigger value="branding"><Settings2 size={15} className="me-1.5 inline" /> بيانات المنصة</TabsTrigger>
-          <TabsTrigger value="rules"><ShieldCheck size={15} className="me-1.5 inline" /> النقاط والحدود</TabsTrigger>
+          <TabsTrigger value="rules"><ShieldCheck size={15} className="me-1.5 inline" /> الحدود</TabsTrigger>
           <TabsTrigger value="admins"><UserCog size={15} className="me-1.5 inline" /> حسابات الإدارة</TabsTrigger>
           <TabsTrigger value="audit"><ScrollText size={15} className="me-1.5 inline" /> سجل النشاط</TabsTrigger>
         </TabsList>
@@ -118,7 +112,7 @@ function BrandingSection() {
 
 // --------------------------------------------------------------------------------------- rules ----
 
-type RulesEdits = Partial<Pick<AcademySettingsOut, "point_values" | "late_threshold_minutes" | "violation_limit" | "join_open_minutes_before" | "exam_submit_grace_seconds">>;
+type RulesEdits = Partial<Pick<AcademySettingsOut, "late_threshold_minutes" | "violation_limit" | "join_open_minutes_before" | "exam_submit_grace_seconds">>;
 
 function RulesSection() {
   const { data, isLoading, error, refetch } = useAcademySettings();
@@ -126,7 +120,7 @@ function RulesSection() {
   const canEdit = Boolean(me?.is_primary_admin);
   const update = useUpdateAcademySettings();
   const [edits, setEdits] = useState<RulesEdits>({});
-  const form: AcademySettingsOut | null = data ? { ...data, ...edits, point_values: { ...data.point_values, ...edits.point_values } } : null;
+  const form: AcademySettingsOut | null = data ? { ...data, ...edits } : null;
 
   if (error) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل الإعدادات"} onRetry={() => refetch()} />;
   if (isLoading || !form) return <Skeleton className="h-96 w-full" />;
@@ -135,7 +129,7 @@ function RulesSection() {
     if (!form) return;
     try {
       await update.mutateAsync({
-        point_values: form.point_values, late_threshold_minutes: form.late_threshold_minutes,
+        late_threshold_minutes: form.late_threshold_minutes,
         violation_limit: form.violation_limit, join_open_minutes_before: form.join_open_minutes_before,
         exam_submit_grace_seconds: form.exam_submit_grace_seconds,
       });
@@ -148,21 +142,6 @@ function RulesSection() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Card className="max-w-2xl">
-        <CardHeader><CardTitle>قيم النقاط</CardTitle></CardHeader>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {Object.entries(form.point_values).map(([key, value]) => (
-            <div key={key}>
-              <Label htmlFor={`pv-${key}`}>{POINT_LABELS[key] || key}</Label>
-              <Input
-                id={`pv-${key}`} type="number" className="mt-1.5" value={value}
-                onChange={(e) => setEdits((s) => ({ ...s, point_values: { ...form.point_values, [key]: Number(e.target.value) } }))}
-              />
-            </div>
-          ))}
-        </div>
-      </Card>
-
       <Card className="max-w-2xl">
         <CardHeader><CardTitle>حدود الحضور والامتحانات</CardTitle></CardHeader>
         <div className="grid gap-3 sm:grid-cols-2">

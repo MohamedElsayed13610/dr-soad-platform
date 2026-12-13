@@ -5,6 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import settings
 from app.db.base import Base
+from app.db.legacy_schema import legacy_0001_schema
 from app.db.session import pin_utc
 import app.models  # noqa: F401  (registers all tables on Base.metadata)
 
@@ -36,7 +37,10 @@ def run_migrations_online() -> None:
             context.run_migrations()
 
 
-if context.is_offline_mode():
-    run_migrations_offline()
-else:
-    run_migrations_online()
+# Migration 0001 builds tables from the current models but its raw SQL still names pieces P0.5
+# removed from them; this puts them back for 0001-0008 (see app/db/legacy_schema.py).
+with legacy_0001_schema(Base.metadata):
+    if context.is_offline_mode():
+        run_migrations_offline()
+    else:
+        run_migrations_online()

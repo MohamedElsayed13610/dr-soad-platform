@@ -7,7 +7,6 @@ from app.models.exams import (
     ExamAttempt,
     ExamAttemptEvent,
     ExamChoice,
-    ExamPassage,
     ExamQuestion,
 )
 from app.models.files import File, PendingFileDeletion
@@ -20,7 +19,6 @@ from app.models.groups import (
 from app.models.identity import AdminProfile, AuthSession, StudentProfile, User
 from app.models.live import AttendanceRecord, LiveSession
 from app.models.notifications import Announcement, AnnouncementRead
-from app.models.points import PointLedger
 
 __all__ = [
     "Academy",
@@ -41,13 +39,11 @@ __all__ = [
     "LiveSession",
     "AttendanceRecord",
     "Exam",
-    "ExamPassage",
     "ExamQuestion",
     "ExamChoice",
     "ExamAttempt",
     "ExamAnswer",
     "ExamAttemptEvent",
-    "PointLedger",
     "Announcement",
     "AnnouncementRead",
     "File",

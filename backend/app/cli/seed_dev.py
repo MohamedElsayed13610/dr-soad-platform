@@ -16,9 +16,9 @@ from app.core.security import hash_password
 from app.core.time import utcnow
 from app.db.scope import get_default_academy_id
 from app.db.session import SessionLocal
-from app.models.courses import Course, CourseAccent, Lesson, Section
+from app.models.courses import Course, CourseAccent, CourseStage, CourseTrack, Lesson, Section
 from app.models.groups import Enrollment, GroupMembership, StudentGroup
-from app.models.identity import AdminProfile, GradeLevel, StudentProfile, StudentType, SubscriptionStatus, User, UserRole
+from app.models.identity import AdminProfile, GradeLevel, StudentProfile, SubscriptionStatus, User, UserRole
 
 
 def main() -> int:
@@ -41,7 +41,7 @@ def main() -> int:
         db.flush()
         db.add(AdminProfile(user_id=admin.id, is_primary=True))
 
-        def make_student(code: str, name: str, grade: GradeLevel, student_type: StudentType,
+        def make_student(code: str, name: str, grade: GradeLevel,
                           subscription_status: SubscriptionStatus, expires_in_days: int | None) -> User:
             student = User(
                 academy_id=academy_id, role=UserRole.student, full_name=name,
@@ -51,15 +51,17 @@ def main() -> int:
             db.add(student)
             db.flush()
             db.add(StudentProfile(
-                user_id=student.id, grade_level=grade, student_type=student_type,
+                user_id=student.id, grade_level=grade,
                 subscription_status=subscription_status,
                 subscription_expires_at=(utcnow() + timedelta(days=expires_in_days)) if expires_in_days else None,
             ))
             return student
 
-        s1 = make_student("DS-000001", "محمد أحمد", GradeLevel.g12, StudentType.academy, SubscriptionStatus.active, None)
-        make_student("DS-000002", "سارة محمود", GradeLevel.g11, StudentType.external, SubscriptionStatus.active, 30)
-        make_student("DS-000003", "أحمد علي", GradeLevel.g10, StudentType.external, SubscriptionStatus.expired, -5)
+        # Every student is subscription-gated now (P0.5), so the dev students carry a real end date.
+        # DS-000003 is the deliberate "expired" example for testing that state.
+        s1 = make_student("DS-000001", "محمد أحمد", GradeLevel.g12, SubscriptionStatus.active, 365)
+        make_student("DS-000002", "سارة محمود", GradeLevel.g11, SubscriptionStatus.active, 30)
+        make_student("DS-000003", "أحمد علي", GradeLevel.g10, SubscriptionStatus.expired, -5)
 
         group = StudentGroup(academy_id=academy_id, name="SAT Saturday Group", name_search="sat saturday group")
         db.add(group)
@@ -68,7 +70,7 @@ def main() -> int:
 
         course = Course(
             academy_id=academy_id, title="SAT Math — Basics", title_search="sat math basics",
-            subtitle="Algebra • Problem Solving", subject="Math", level="Basics",
+            subtitle="Algebra • Problem Solving", track=CourseTrack.sat, stage=CourseStage.basics,
             accent=CourseAccent.blue, is_published=True,
         )
         db.add(course)

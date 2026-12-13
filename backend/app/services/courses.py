@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import ConflictError, NotFoundError
 from app.core.search import normalize_search_text
-from app.models.courses import Course, CourseAccent, Lesson, LessonMaterial, LessonProgress, MaterialType, Section
+from app.models.courses import Course, CourseAccent, CourseStage, CourseTrack, Lesson, LessonMaterial, LessonProgress, MaterialType, Section
 from app.models.exams import Exam
 from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership
 from app.models.identity import StudentProfile, User, UserRole
@@ -70,12 +70,14 @@ def course_student_ids(db: Session, course_id: int) -> set[int]:
 
 # --------------------------------------------------------------------------------- listing ----
 
-def list_courses(db: Session, academy_id: int, q: str | None, subject: str | None, published: bool | None) -> list[AdminCourseOut]:
+def list_courses(db: Session, academy_id: int, q: str | None, track: str | None, stage: str | None, published: bool | None) -> list[AdminCourseOut]:
     stmt = select(Course).where(Course.academy_id == academy_id)
     if q:
         stmt = stmt.where(Course.title_search.ilike(f"%{normalize_search_text(q)}%"))
-    if subject:
-        stmt = stmt.where(Course.subject == subject)
+    if track:
+        stmt = stmt.where(Course.track == CourseTrack(track))
+    if stage:
+        stmt = stmt.where(Course.stage == CourseStage(stage))
     if published is not None:
         stmt = stmt.where(Course.is_published.is_(published))
     courses = db.scalars(stmt.order_by(Course.created_at.desc())).all()
@@ -93,7 +95,7 @@ def list_courses(db: Session, academy_id: int, q: str | None, subject: str | Non
 
     return [
         AdminCourseOut(
-            id=c.id, title=c.title, subject=c.subject, level=c.level, accent=c.accent.value,
+            id=c.id, title=c.title, track=c.track.value, stage=c.stage.value, accent=c.accent.value,
             is_published=c.is_published, lesson_count=int(lesson_counts.get(c.id, 0) or 0),
             student_count=student_counts.get(c.id, 0),
         )
@@ -119,7 +121,7 @@ def _detail(db: Session, course: Course) -> AdminCourseDetail:
         cover_url = result[0] if result else None
     return AdminCourseDetail(
         id=course.id, title=course.title, subtitle=course.subtitle, description=course.description,
-        subject=course.subject, level=course.level, accent=course.accent.value,
+        track=course.track.value, stage=course.stage.value, accent=course.accent.value,
         cover_file_id=course.cover_file_id, cover_url=cover_url, is_published=course.is_published,
         student_count=len(course_student_ids(db, course.id)), lesson_count=lesson_count,
         sections=[
@@ -157,8 +159,8 @@ def course_detail(db: Session, course: Course) -> AdminCourseDetail:
 def create_course(db: Session, academy_id: int, payload: CourseIn, actor: User, request: Request | None) -> AdminCourseDetail:
     course = Course(
         academy_id=academy_id, title=payload.title.strip(), title_search=normalize_search_text(payload.title),
-        subtitle=payload.subtitle.strip(), description=payload.description.strip(), subject=payload.subject.strip(),
-        level=payload.level.strip(), accent=CourseAccent(payload.accent), cover_file_id=payload.cover_file_id,
+        subtitle=payload.subtitle.strip(), description=payload.description.strip(),
+        track=CourseTrack(payload.track), stage=CourseStage(payload.stage), accent=CourseAccent(payload.accent), cover_file_id=payload.cover_file_id,
         is_published=payload.is_published,
     )
     db.add(course)
@@ -173,9 +175,13 @@ def update_course(db: Session, academy_id: int, course: Course, payload: CourseP
     if "title" in data and data["title"] is not None:
         course.title = data["title"].strip()
         course.title_search = normalize_search_text(data["title"])
-    for field in ("subtitle", "description", "subject", "level"):
+    for field in ("subtitle", "description"):
         if field in data and data[field] is not None:
             setattr(course, field, data[field].strip())
+    if "track" in data and data["track"] is not None:
+        course.track = CourseTrack(data["track"])
+    if "stage" in data and data["stage"] is not None:
+        course.stage = CourseStage(data["stage"])
     if "accent" in data and data["accent"] is not None:
         course.accent = CourseAccent(data["accent"])
     if "cover_file_id" in data:

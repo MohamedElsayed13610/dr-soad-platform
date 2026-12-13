@@ -73,6 +73,11 @@ def db_session(engine):
     # app/db/scope.py); each test gets a freshly recreated academies table, so the cache from a
     # previous test must not leak in.
     scope_module._DEFAULT_ACADEMY_ID = None
+    # Every test rebuilds the schema (tables and enum types get new OIDs). psycopg prepares
+    # statements on pooled connections after a few executions, and a plan prepared against the
+    # previous test's schema fails with "cached plan must not change result type". Fresh
+    # connections per test avoid that.
+    engine.dispose()
 
     # Runs the *real* Alembic migration rather than Base.metadata.create_all(). This matters:
     # create_all() only knows about SQLAlchemy-mapped tables/columns/constraints — it silently

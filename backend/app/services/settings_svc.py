@@ -13,7 +13,7 @@ from app.core.errors import ConflictError, ForbiddenError, NotFoundError, Valida
 from app.core.security import hash_password
 from app.core.themes import CUSTOM_THEME_KEY, DEFAULT_DISPLAY_NAME, resolve_theme_colors
 from app.core.time import utcnow
-from app.models.academy import DEFAULT_POINT_VALUES, AcademySettings
+from app.models.academy import AcademySettings
 from app.models.audit import AuditLog
 from app.models.identity import AdminProfile, User, UserRole
 from app.services import files as files_svc
@@ -49,11 +49,10 @@ def get_settings(db: Session, academy_id: int) -> AcademySettingsOut:
     row = _settings_row(db, academy_id)
     logo_url = f"/api/v1/public/logo/{row.logo_file_id}" if row.logo_file_id else None
     updated_by_name = row.updated_by_user.full_name if row.updated_by_user else None
-    values = {**DEFAULT_POINT_VALUES, **(row.point_values or {})}
     return AcademySettingsOut(
         display_name=row.display_name, logo_url=logo_url, primary_color=row.primary_color, accent_color=row.accent_color,
         theme_key=row.theme_key, custom_primary=row.custom_primary, custom_accent=row.custom_accent,
-        whatsapp_url=row.whatsapp_url, point_values=values, late_threshold_minutes=row.late_threshold_minutes,
+        whatsapp_url=row.whatsapp_url, late_threshold_minutes=row.late_threshold_minutes,
         violation_limit=row.violation_limit, join_open_minutes_before=row.join_open_minutes_before,
         exam_submit_grace_seconds=row.exam_submit_grace_seconds, updated_at=row.updated_at, updated_by_name=updated_by_name,
     )
@@ -67,9 +66,6 @@ def update_settings(db: Session, academy_id: int, payload: AcademySettingsUpdate
         row.display_name = data["display_name"].strip()
     if "whatsapp_url" in data and data["whatsapp_url"] is not None:
         row.whatsapp_url = data["whatsapp_url"].strip()
-    if "point_values" in data and data["point_values"] is not None:
-        merged = {**DEFAULT_POINT_VALUES, **row.point_values, **data["point_values"]}
-        row.point_values = {k: int(v) for k, v in merged.items()}
     if "late_threshold_minutes" in data and data["late_threshold_minutes"] is not None:
         row.late_threshold_minutes = data["late_threshold_minutes"]
     if "violation_limit" in data and data["violation_limit"] is not None:

@@ -1,6 +1,7 @@
 """Phase 9: the admin-generated per-student PDF report -- branded, RTL, Arabic-shaped (spec:
 "professionally designed PDF containing the academy name, logo, student information, attendance,
-exam performance, points, completed lessons, and totals within the selected period"). Built with
+exam performance, completed lessons, and totals within the selected period"; automatic points
+were removed in P0.5). Built with
 reportlab/Platypus rather than WeasyPrint: no native Cairo/Pango system libraries to install, which
 matters both for the slim Docker image and for running this same code outside Docker.
 
@@ -130,10 +131,10 @@ def build_student_period_pdf(report: StudentPeriodReport, *, academy_name: str, 
     exams_count = len(report.exams)
     avg_exam = round(sum(e.percentage for e in report.exams) / exams_count) if exams_count else 0
     totals_rows = [
-        [_p("نسبة الحضور", size=9, bold=True, align=TA_CENTER), _p("متوسط الامتحانات", size=9, bold=True, align=TA_CENTER), _p("دروس مكتملة", size=9, bold=True, align=TA_CENTER), _p("إجمالي النقاط", size=9, bold=True, align=TA_CENTER)],
-        [_p(f"{report.attendance.rate}%", size=14, bold=True, align=TA_CENTER), _p(f"{avg_exam}%", size=14, bold=True, align=TA_CENTER), _p(str(len(report.completed_lessons)), size=14, bold=True, align=TA_CENTER), _p(str(report.points_total), size=14, bold=True, align=TA_CENTER)],
+        [_p("نسبة الحضور", size=9, bold=True, align=TA_CENTER), _p("متوسط الامتحانات", size=9, bold=True, align=TA_CENTER), _p("دروس مكتملة", size=9, bold=True, align=TA_CENTER)],
+        [_p(f"{report.attendance.rate}%", size=14, bold=True, align=TA_CENTER), _p(f"{avg_exam}%", size=14, bold=True, align=TA_CENTER), _p(str(len(report.completed_lessons)), size=14, bold=True, align=TA_CENTER)],
     ]
-    totals_table = Table(totals_rows, colWidths=[40 * mm] * 4)
+    totals_table = Table(totals_rows, colWidths=[160 * mm / 3] * 3)
     totals_table.setStyle(_bordered_table_style(header=True))
     story.append(Spacer(1, 4 * mm))
     story.append(totals_table)
@@ -177,25 +178,6 @@ def build_student_period_pdf(report: StudentPeriodReport, *, academy_name: str, 
             story.append(_p(f"+ {len(report.completed_lessons) - len(shown)} درس إضافي", size=8, color=colors.grey))
     else:
         story.append(_p("لا يوجد دروس مكتملة في هذه الفترة", size=9, color=colors.grey))
-
-    _section(story, "سجل النقاط")
-    if report.points_events:
-        point_rows = [[_p("الوصف", size=9, bold=True), _p("الكورس", size=9, bold=True), _p("النقاط", size=9, bold=True, align=TA_CENTER), _p("التاريخ", size=9, bold=True, align=TA_CENTER)]]
-        shown_points = report.points_events[:60]
-        for point in shown_points:
-            point_rows.append([
-                _p(point.description, size=9), _p(point.course_title or "-", size=9),
-                _p(f"+{point.points}" if point.points >= 0 else str(point.points), size=9, align=TA_CENTER),
-                _p(point.created_at.strftime("%Y-%m-%d"), size=9, align=TA_CENTER),
-            ])
-        point_table = Table(point_rows, colWidths=[60 * mm, 40 * mm, 20 * mm, 30 * mm], repeatRows=1)
-        point_table.setStyle(_bordered_table_style(header=True))
-        story.append(point_table)
-        if len(report.points_events) > len(shown_points):
-            story.append(Spacer(1, 2 * mm))
-            story.append(_p(f"+ {len(report.points_events) - len(shown_points)} حركة نقاط إضافية", size=8, color=colors.grey))
-    else:
-        story.append(_p("لا يوجد نقاط في هذه الفترة", size=9, color=colors.grey))
 
     if report.admin_notes:
         _section(story, "ملاحظات الإدارة")

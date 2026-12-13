@@ -54,7 +54,7 @@ def delete_group(group_id: int, request: Request, admin: User = Depends(require_
 @router.get("/{group_id}/members", response_model=Page[StudentRow])
 def list_members(group_id: int, q: str | None = None, page: int = 1, page_size: int = Query(default=25, le=100), _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     svc.get_group_or_404(db, academy_id, group_id)
-    return students_svc.list_students(db, academy_id, q=q, grade=None, student_type=None, subscription=None, group_id=group_id, course_id=None, active=None, sort=None, page=page, page_size=page_size)
+    return students_svc.list_students(db, academy_id, q=q, grade=None, subscription=None, group_id=group_id, course_id=None, active=None, sort=None, page=page, page_size=page_size)
 
 
 @router.post("/{group_id}/members", response_model=GroupMembersAddOut)

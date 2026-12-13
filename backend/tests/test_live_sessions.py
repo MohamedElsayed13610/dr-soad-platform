@@ -4,25 +4,25 @@ from app.core.time import utcnow
 from app.db.scope import get_default_academy_id
 from app.models.courses import Course, CourseAccent
 from app.models.groups import Enrollment, GroupMembership
-from app.models.identity import StudentProfile, StudentType, SubscriptionStatus, User, UserRole
+from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 from app.core.search import normalize_search_text
 from app.core.security import hash_password
 
 
 def _make_course(db_session, title="SAT Math"):
     academy_id = get_default_academy_id(db_session)
-    course = Course(academy_id=academy_id, title=title, title_search=normalize_search_text(title), subject="Math", accent=CourseAccent.blue, is_published=True)
+    course = Course(academy_id=academy_id, title=title, title_search=normalize_search_text(title), accent=CourseAccent.blue, is_published=True)
     db_session.add(course)
     db_session.commit()
     return course
 
 
-def _make_student(db_session, code, student_type=StudentType.academy, subscription=SubscriptionStatus.active):
+def _make_student(db_session, code, subscription=SubscriptionStatus.active):
     academy_id = get_default_academy_id(db_session)
     user = User(academy_id=academy_id, role=UserRole.student, full_name=f"طالب {code}", full_name_search=normalize_search_text(f"طالب {code}"), student_code=code, password_hash=hash_password("Whatever123!"))
     db_session.add(user)
     db_session.flush()
-    db_session.add(StudentProfile(user_id=user.id, student_type=student_type, subscription_status=subscription))
+    db_session.add(StudentProfile(user_id=user.id, subscription_status=subscription))
     db_session.commit()
     return user
 
@@ -117,31 +117,25 @@ def test_attendance_sheet_shows_unmarked_for_all_audience(admin_client, db_sessi
     assert body["students"][0]["status"] == "unmarked"
 
 
-def test_one_tap_attendance_awards_points_per_matrix(admin_client, db_session):
+def test_one_tap_attendance_sets_and_clears_status(admin_client, db_session):
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060020")
     db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
     db_session.commit()
     session = _create_session(admin_client, course.id, starts_delta=timedelta(hours=1), ends_delta=timedelta(hours=2))
 
-    # Admin marks present with no join -> attendance_manual (5).
     r1 = admin_client.put(f"/api/v1/admin/live-sessions/{session['id']}/attendance/{s1.id}", json={"status": "present"})
     assert r1.status_code == 200
-    profile = db_session.get(StudentProfile, s1.id)
-    db_session.refresh(profile)
-    assert profile.total_points == 5
+    assert r1.json()["students"][0]["status"] == "present"
+    assert r1.json()["students"][0]["source"] == "admin"
 
-    # Admin changes to late -> attendance_late (2); total drops to 2 (idempotent ledger, not additive).
     r2 = admin_client.put(f"/api/v1/admin/live-sessions/{session['id']}/attendance/{s1.id}", json={"status": "late"})
     assert r2.status_code == 200
-    db_session.refresh(profile)
-    assert profile.total_points == 2
+    assert r2.json()["counts"]["late"] == 1
 
-    # Unmarked removes points entirely.
+    # Unmarked deletes the record.
     r3 = admin_client.put(f"/api/v1/admin/live-sessions/{session['id']}/attendance/{s1.id}", json={"status": "unmarked"})
     assert r3.status_code == 200
-    db_session.refresh(profile)
-    assert profile.total_points == 0
     sheet = admin_client.get(f"/api/v1/admin/live-sessions/{session['id']}/attendance").json()
     assert sheet["students"][0]["status"] == "unmarked"
 
@@ -317,7 +311,7 @@ def test_join_after_ended_returns_410(client, db_session):
     assert response.json()["error"]["code"] == "SESSION_ENDED"
 
 
-def test_join_on_time_awards_on_time_points_and_late_awards_late_points(client, db_session):
+def test_join_on_time_is_present_and_after_the_threshold_is_late(client, db_session):
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060080")
     s2 = _make_student(db_session, "TA-060081")
@@ -344,17 +338,11 @@ def test_join_on_time_awards_on_time_points_and_late_awards_late_points(client, 
     r1 = authed1.post(f"/api/v1/me/live-sessions/{on_time_session.id}/join")
     assert r1.status_code == 200
     assert r1.json() == {"join_url": "https://zoom.us/j/1", "attendance_status": "present"}
-    profile1 = db_session.get(StudentProfile, s1.id)
-    db_session.refresh(profile1)
-    assert profile1.total_points == 7
 
     authed2 = _login_student(client, "TA-060081")
     r2 = authed2.post(f"/api/v1/me/live-sessions/{late_session.id}/join")
     assert r2.status_code == 200
     assert r2.json()["attendance_status"] == "late"
-    profile2 = db_session.get(StudentProfile, s2.id)
-    db_session.refresh(profile2)
-    assert profile2.total_points == 2
 
 
 def test_join_never_downgrades_admin_present_or_excused(admin_client, client, db_session):
@@ -400,7 +388,7 @@ def test_join_rejects_non_audience_student(client, db_session):
 
 def test_external_expired_student_cannot_join(client, db_session):
     course = _make_course(db_session)
-    s1 = _make_student(db_session, "TA-060110", student_type=StudentType.external, subscription=SubscriptionStatus.expired)
+    s1 = _make_student(db_session, "TA-060110", subscription=SubscriptionStatus.expired)
     db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
     db_session.commit()
     academy_id = get_default_academy_id(db_session)
