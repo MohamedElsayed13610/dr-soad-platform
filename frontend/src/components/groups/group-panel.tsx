@@ -293,7 +293,7 @@ export function GroupPanel({ groupId, groups }: { groupId: number; groups: Group
 
       <div className="mt-[18px] flex items-center justify-between">
         <h3 className="text-[15px] font-semibold">الطلبة والنقط</h3>
-        <Link href={`/admin/groups/${group.id}`} className="text-[13px] text-accent">+ إضافة طالب</Link>
+        <Link href={`/admin/students/new?group=${group.id}`} className="text-[13px] text-accent">+ إضافة طالب</Link>
       </div>
       <p className="mt-0.5 text-xs text-text-muted">النقط خاصة بالجروب ده. دوسي على القلم وغيّري الرقم</p>
 

@@ -15,6 +15,10 @@ class StudentCreate(BaseModel):
     # via StudentUpdate if a real typo needs fixing.
     full_name: str = Field(min_length=2, max_length=120)
     email: EmailStr | None = None
+    phone: str = Field(default="", max_length=40)
+    school: str = Field(default="", max_length=160)
+    guardian_name: str = Field(default="", max_length=120)
+    guardian_relation: str = Field(default="", max_length=40)
     guardian_phone: str = Field(default="", max_length=40)
     grade_level: Grade | None = None
     subscription_status: SubscriptionL = "active"
@@ -29,6 +33,10 @@ class StudentUpdate(BaseModel):
     student_code: str | None = Field(default=None, min_length=1, max_length=32)
     full_name: str | None = Field(default=None, min_length=2, max_length=120)
     email: EmailStr | None = None
+    phone: str | None = Field(default=None, max_length=40)
+    school: str | None = Field(default=None, max_length=160)
+    guardian_name: str | None = Field(default=None, max_length=120)
+    guardian_relation: str | None = Field(default=None, max_length=40)
     guardian_phone: str | None = Field(default=None, max_length=40)
     grade_level: Grade | None = None
     subscription_status: SubscriptionL | None = None
@@ -64,6 +72,10 @@ class StudentRow(BaseModel):
 
 
 class StudentDetail(StudentRow):
+    phone: str = ""
+    school: str = ""
+    guardian_name: str = ""
+    guardian_relation: str = ""
     admin_notes: str
     subscription_status: SubscriptionL
     subscription_expires_at: datetime | None
@@ -156,3 +168,74 @@ class CredentialsRow(BaseModel):
 
 class CredentialsExportRequest(BaseModel):
     rows: list[CredentialsRow]
+
+
+# ----------------------------------------------------- admin student profile (design Admin-Student) ----
+
+class OverviewGroupOut(BaseModel):
+    id: int
+    name: str
+    schedule_text: str
+    course_id: int | None
+    course_title: str | None
+    stage: Literal["basics", "advanced"] | None
+    track: Literal["est", "sat"] | None
+
+
+class OverviewPointsOut(BaseModel):
+    points: int
+    rank: int
+    of: int
+
+
+class OverviewSessionOut(BaseModel):
+    session_id: int
+    title: str
+    starts_at: datetime
+    status: Literal["present", "late", "absent", "excused"]
+    stage: Literal["basics", "advanced"] | None
+
+
+class OverviewStageAttendanceOut(BaseModel):
+    stage: Literal["basics", "advanced"]
+    total: int
+    rate: int
+
+
+class OverviewAttendanceOut(BaseModel):
+    total: int
+    present: int
+    late: int
+    absent: int
+    excused: int
+    rate: int
+    avg_late_minutes: int | None
+    by_stage: list[OverviewStageAttendanceOut]
+    recent: list[OverviewSessionOut]  # oldest first, at most 34 (the design's squares)
+
+
+class OverviewStageScoreOut(BaseModel):
+    stage: Literal["basics", "advanced"]
+    average: int | None  # average percentage of finished attempts in that stage's courses
+    count: int
+
+
+class OverviewExamOut(BaseModel):
+    attempt_id: int
+    exam_title: str
+    course_title: str
+    stage: Literal["basics", "advanced"] | None
+    score_points: int
+    total_points: int
+    percentage: int
+    passed: bool
+    submitted_at: datetime | None
+
+
+class StudentOverviewOut(BaseModel):
+    student: StudentDetail
+    group: OverviewGroupOut | None
+    points: OverviewPointsOut | None
+    attendance: OverviewAttendanceOut
+    stages: list[OverviewStageScoreOut]
+    exams: list[OverviewExamOut]  # newest first, at most 20

@@ -24,9 +24,11 @@ from app.schemas.students import (
     StudentCreate,
     StudentCreateResponse,
     StudentDetail,
+    StudentOverviewOut,
     StudentRow,
     StudentUpdate,
 )
+from app.services import student_overview as overview_svc
 from app.services import students as svc
 from app.services import students_excel as excel_svc
 
@@ -116,6 +118,13 @@ def students_export(
 def get_student(student_id: int, _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     student = svc.get_student_or_404(db, academy_id, student_id)
     return svc.student_detail(db, student)
+
+
+@router.get("/{student_id}/overview", response_model=StudentOverviewOut)
+def get_student_overview(student_id: int, _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    """The admin student profile screen (design Admin-Student) in one request."""
+    student = svc.get_student_or_404(db, academy_id, student_id)
+    return overview_svc.student_overview(db, student)
 
 
 @router.patch("/{student_id}", response_model=StudentDetail)

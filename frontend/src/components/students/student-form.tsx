@@ -30,6 +30,10 @@ export function StudentFormFields({ mode, initial, loading, error, onSubmit }: S
     const payload: StudentCreateInput & StudentUpdateInput = {
       full_name: String(form.get("full_name") || "").trim(),
       email: String(form.get("email") || "").trim() || null,
+      phone: String(form.get("phone") || "").trim(),
+      school: String(form.get("school") || "").trim(),
+      guardian_name: String(form.get("guardian_name") || "").trim(),
+      guardian_relation: String(form.get("guardian_relation") || "").trim(),
       guardian_phone: String(form.get("guardian_phone") || "").trim(),
       grade_level: (String(form.get("grade_level") || "") || null) as StudentCreateInput["grade_level"],
       subscription_status: String(form.get("subscription_status") || "active") as StudentCreateInput["subscription_status"],
@@ -90,9 +94,29 @@ export function StudentFormFields({ mode, initial, loading, error, onSubmit }: S
         <Label htmlFor="email">البريد الإلكتروني (اختياري)</Label>
         <Input id="email" name="email" type="email" dir="ltr" defaultValue={initial?.email || ""} placeholder="student@example.com" />
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="guardian_phone">رقم ولي الأمر</Label>
-        <Input id="guardian_phone" name="guardian_phone" type="tel" dir="ltr" defaultValue={initial?.guardian_phone || ""} placeholder="+20 100 000 0000" />
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="phone">موبايل الطالب</Label>
+          <Input id="phone" name="phone" type="tel" dir="ltr" maxLength={40} defaultValue={initial?.phone || ""} placeholder="010 0000 0000" />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="school">المدرسة</Label>
+          <Input id="school" name="school" maxLength={160} defaultValue={initial?.school || ""} />
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="guardian_name">اسم ولي الأمر</Label>
+          <Input id="guardian_name" name="guardian_name" maxLength={120} defaultValue={initial?.guardian_name || ""} />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="guardian_phone">موبايل (واتساب)</Label>
+          <Input id="guardian_phone" name="guardian_phone" type="tel" dir="ltr" maxLength={40} defaultValue={initial?.guardian_phone || ""} placeholder="012 0000 0000" />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="guardian_relation">صلة القرابة</Label>
+          <Input id="guardian_relation" name="guardian_relation" maxLength={40} defaultValue={initial?.guardian_relation || ""} placeholder="الأب" />
+        </div>
       </div>
       {mode === "create" ? (
         <>

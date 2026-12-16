@@ -11,7 +11,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.db.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
-    pass
+    from app.models.groups import GroupMembership
 
 
 class UserRole(str, Enum):
@@ -82,6 +82,12 @@ class StudentProfile(Base, TimestampMixin):
     __tablename__ = "student_profiles"
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    # Contacts from the add-student form (migration 0014). Free text; wa.me buttons normalise the
+    # numbers in the browser (SPEC §11).
+    phone: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    school: Mapped[str] = mapped_column(String(160), default="", server_default="")
+    guardian_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
+    guardian_relation: Mapped[str] = mapped_column(String(40), default="", server_default="")
     guardian_phone: Mapped[str] = mapped_column(String(40), default="")
     grade_level: Mapped[GradeLevel | None] = mapped_column(
         SQLEnum(GradeLevel, name="grade_level"), nullable=True, index=True

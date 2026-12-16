@@ -11,6 +11,7 @@ import type {
   StudentCreateInput,
   StudentCreateResponse,
   StudentDetail,
+  StudentOverview,
   StudentRow,
   StudentUpdateInput,
 } from "@/lib/types";
@@ -50,6 +51,15 @@ export function useStudent(id: number | null) {
     queryKey: ["admin", "students", id],
     queryFn: () => api.get<StudentDetail>(`/admin/students/${id}`),
     enabled: id !== null,
+  });
+}
+
+/** The admin student profile in one request. Lives under ["admin", "students"], so every student
+ *  mutation here refreshes it too. */
+export function useStudentOverview(id: number) {
+  return useQuery<StudentOverview>({
+    queryKey: ["admin", "students", id, "overview"],
+    queryFn: () => api.get<StudentOverview>(`/admin/students/${id}/overview`),
   });
 }
 

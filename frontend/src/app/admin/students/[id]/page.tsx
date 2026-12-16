@@ -2,194 +2,232 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowRight, BookOpen, KeyRound, Plus, Trash2, UsersRound, X } from "lucide-react";
+import { FileText, KeyRound, MessageCircle, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AccessCard, AttendanceCard, ExamsCard, KpiTiles, NotesCard, ScoresCard } from "@/components/students/profile-cards";
+import { StudentFormDrawer } from "@/components/students/student-form";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusBadge } from "@/components/status-badge";
-import { StudentFormFields } from "@/components/students/student-form";
-import { useCourses } from "@/hooks/use-courses";
-import {
-  useDeletePreview,
-  useDeleteStudent,
-  useEnrollStudent,
-  useRemoveEnrollment,
-  useResetPassword,
-  useStudent,
-  useUpdateStudent,
-} from "@/hooks/use-students";
-import { ApiError } from "@/lib/api";
+import { useBranding } from "@/hooks/use-branding";
+import { useDeletePreview, useDeleteStudent, useResetPassword, useStudentOverview, useUpdateStudent } from "@/hooks/use-students";
+import { api, ApiError, saveBlob } from "@/lib/api";
+import { subscriptionChip } from "@/lib/student-profile";
+import type { StudentDetail } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { credentialsMessage, greetingMessage, waLink } from "@/lib/whatsapp";
 
-export default function StudentDetailPage() {
-  const params = useParams<{ id: string }>();
-  const studentId = Number(params.id);
+const CHIP = { success: "bg-success-soft text-success-fg", warning: "bg-warning-soft text-warning-fg", danger: "bg-danger-soft text-danger-fg" } as const;
+const GRADE_LABEL = { G10: "Grade 10", G11: "Grade 11", G12: "Grade 12" } as const;
+const heroButton = "ds-press flex h-11 items-center gap-2 rounded-[14px] px-4 text-[13px]";
+
+/** Admin student profile (design/Admin-Student.dc.html). Lesson levels (P3) and the parent
+ *  portal + shared notes (P6) join in their phases. */
+export default function StudentProfilePage() {
+  const studentId = Number(useParams<{ id: string }>().id);
   const router = useRouter();
-
-  const { data: student, isLoading, error, refetch } = useStudent(studentId);
-  const { data: courses } = useCourses();
-  const updateStudent = useUpdateStudent(studentId);
-  const deleteStudent = useDeleteStudent();
+  const { data, isLoading, error, refetch } = useStudentOverview(studentId);
+  const { data: branding } = useBranding();
+  const update = useUpdateStudent(studentId);
   const resetPassword = useResetPassword();
-  const enroll = useEnrollStudent();
-  const removeEnrollment = useRemoveEnrollment();
-  const deletePreview = useDeletePreview(studentId);
-
+  const deleteStudent = useDeleteStudent();
+  const [editOpen, setEditOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [generatedPassword, setGeneratedPassword] = useState<string | null>(null);
-  const [courseToAdd, setCourseToAdd] = useState("");
+  const [password, setPassword] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const deletePreview = useDeletePreview(confirmDelete ? studentId : null);
 
-  if (isLoading) return <Skeleton className="h-96 w-full" />;
-  if (error || !student) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل بيانات الطالب"} onRetry={() => refetch()} />;
+  if (isLoading) {
+    return (
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-44 w-full rounded-[30px]" />
+        <Skeleton className="h-28 w-full rounded-[22px]" />
+        <Skeleton className="h-72 w-full rounded-[26px]" />
+      </div>
+    );
+  }
+  if (error || !data) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل ملف الطالب"} onRetry={() => refetch()} />;
 
-  async function handleUpdate(payload: Parameters<typeof updateStudent.mutateAsync>[0]) {
+  const student: StudentDetail = data.student;
+  const brand = branding?.display_name ?? "";
+  const chip = subscriptionChip(student.effective_subscription, student.subscription_expires_at);
+  const meta = [
+    data.group?.course_title,
+    student.grade_level ? GRADE_LABEL[student.grade_level] : null,
+    data.group?.name,
+    data.group?.schedule_text,
+    data.group ? "لايف أونلاين" : "مش في جروب",
+  ].filter(Boolean);
+  const guardianWa = waLink(student.guardian_phone, greetingMessage(student.full_name, brand));
+
+  async function handleUpdate(payload: Parameters<typeof update.mutateAsync>[0]) {
     try {
-      await updateStudent.mutateAsync(payload);
-      toast.success("تم حفظ التعديلات");
+      await update.mutateAsync(payload);
+      setEditOpen(false);
+      toast.success("اتحفظت التعديلات");
     } catch {
-      // rendered inline via StudentFormFields' `error` prop (hooks/use-students.ts marks it silent)
+      // shown inside the form (useUpdateStudent is silent)
     }
   }
 
   async function handleReset() {
     try {
       const result = await resetPassword.mutateAsync({ id: studentId });
-      if (result.generated_password) setGeneratedPassword(result.generated_password);
-      else toast.success("تم تحديث كلمة المرور");
+      setPassword(result.generated_password);
     } catch {
-      // toast already shown globally (app/providers.tsx MutationCache)
+      // global toast
     }
   }
 
   async function handleDelete() {
-    const name = student?.full_name ?? "";
     try {
       await deleteStudent.mutateAsync(studentId);
-      toast.success(`تم حذف ${name}`);
+      toast.success(`اتمسح ${student.full_name}`);
       router.push("/admin/students");
     } catch {
-      // toast already shown globally
+      // global toast
     }
   }
 
-  async function addCourse() {
-    if (!courseToAdd) return;
+  async function downloadReport() {
+    setDownloading(true);
     try {
-      await enroll.mutateAsync({ studentId, courseId: Number(courseToAdd) });
-      setCourseToAdd("");
-      toast.success("تم إضافة الكورس");
+      const { blob, filename } = await api.getBlob(`/admin/reports/students/${studentId}.pdf`);
+      saveBlob(blob, filename || `student-${studentId}-report.pdf`);
     } catch {
-      // toast already shown globally
+      toast.error("تعذر تحميل التقرير");
+    } finally {
+      setDownloading(false);
     }
   }
 
-  const availableCourses = (courses || []).filter((c) => !student.enrollments.some((e) => e.course_id === c.id));
+  const link = typeof window === "undefined" ? "" : `${window.location.origin}/login`;
+  const credentials = password ? credentialsMessage({ name: student.full_name, code: student.student_code ?? "", password, link, brand }) : "";
 
   return (
-    <div className="ds-admin-page max-w-3xl">
-      <Link href="/admin/students" className="flex items-center gap-1.5 text-body-sm text-text-muted hover:text-text">
-        <ArrowRight size={16} className="rtl-flip" /> رجوع للطلاب
-      </Link>
-
-      <header className="mt-3 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-6">
-        <div>
-          <h1 className="text-h1">{student.full_name}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            <span className="text-caption ltr">{student.student_code}</span>
-            {student.grade_level ? <Badge tone="neutral">{student.grade_level}</Badge> : null}
-            <StatusBadge value={student.effective_subscription} />
-            <StatusBadge value={student.is_active} />
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" onClick={handleReset} loading={resetPassword.isPending}>
-            <KeyRound size={16} /> إعادة تعيين كلمة المرور
-          </Button>
-          <Button variant="danger" onClick={() => setConfirmDelete(true)}>
-            <Trash2 size={16} /> حذف
-          </Button>
-        </div>
-      </header>
-
-      <div className="mt-6 grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><UsersRound size={17} /> المجموعات</CardTitle>
-            <CardDescription>{student.groups.length ? `${student.groups.length} مجموعة` : "بدون مجموعة"}</CardDescription>
-          </CardHeader>
-          <div className="flex flex-wrap gap-1.5">
-            {student.groups.map((g) => <Badge key={g.id} tone="primary">{g.name}</Badge>)}
-          </div>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><BookOpen size={17} /> الكورسات</CardTitle>
-            <CardDescription>{student.enrollments.length} كورس ({student.enrollments.filter((e) => e.source === "group").length} عبر مجموعة)</CardDescription>
-          </CardHeader>
-          <div className="flex flex-col gap-2">
-            {student.enrollments.map((e) => (
-              <div key={e.course_id} className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-body-sm">
-                <span>{e.course_title}{e.source === "group" ? <span className="text-caption"> (عبر مجموعة)</span> : null}</span>
-                {e.source === "direct" ? (
-                  <button onClick={() => removeEnrollment.mutate({ studentId, courseId: e.course_id })} className="text-text-subtle hover:text-danger-fg" aria-label="إزالة">
-                    <X size={15} />
-                  </button>
-                ) : null}
-              </div>
-            ))}
-            {availableCourses.length > 0 ? (
-              <div className="mt-2 flex items-center gap-2">
-                <Select value={courseToAdd} onValueChange={setCourseToAdd}>
-                  <SelectTrigger><SelectValue placeholder="إضافة كورس..." /></SelectTrigger>
-                  <SelectContent>
-                    {availableCourses.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.title}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <Button size="sm" onClick={addCourse} disabled={!courseToAdd}><Plus size={15} /></Button>
-              </div>
-            ) : null}
-          </div>
-        </Card>
+    <div className="flex flex-col gap-4">
+      <div className="text-[13px] text-text-muted">
+        <Link href="/admin/students" className="hover:text-text">الطلبة</Link> / ملف الطالب
       </div>
 
-      <Card className="mt-6">
-        <CardHeader>
-          <CardTitle>بيانات الطالب</CardTitle>
-        </CardHeader>
-        <StudentFormFields mode="edit" initial={student} onSubmit={handleUpdate} loading={updateStudent.isPending} error={updateStudent.error as ApiError | null} />
-      </Card>
+      <section className="ds-rise relative flex flex-wrap items-center gap-[22px] overflow-hidden rounded-[30px] bg-deep px-7 py-[26px] text-on-dark">
+        <div aria-hidden className="pointer-events-none absolute -left-[120px] -top-[200px] size-[420px] rounded-full bg-accent opacity-[0.26] blur-[70px]" />
+        <span className="relative flex size-[86px] flex-none items-center justify-center rounded-[28px] bg-[var(--brand-200)] text-4xl font-bold text-primary">
+          {student.full_name.trim().charAt(0) || "؟"}
+        </span>
+        <div className="relative min-w-0 flex-[1_1_300px]">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[28px] font-bold">{student.full_name}</h1>
+            <span className="rounded-full bg-on-dark-tint px-2.5 py-1 font-num text-[13px]" dir="ltr">
+              {student.student_code}
+            </span>
+            <span className={cn("rounded-full px-2.5 py-1 text-xs", CHIP[chip.tone])}>{chip.text}</span>
+            {!student.is_active ? <span className="rounded-full bg-danger-soft px-2.5 py-1 text-xs text-danger-fg">الحساب مقفول</span> : null}
+          </div>
+          <div className="mt-1.5 text-sm text-on-dark-muted">
+            {meta.map((part, i) => (
+              <span key={i}>
+                {i ? " · " : null}
+                <bdi dir={/[\u0600-\u06FF]/.test(String(part)) ? "rtl" : "ltr"}>{part}</bdi>
+              </span>
+            ))}
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-4 text-[13px] text-on-dark-accent">
+            {student.phone ? <span dir="ltr">{student.phone}</span> : null}
+            {student.guardian_name || student.guardian_phone ? (
+              <span>
+                ولي الأمر: {student.guardian_name || student.guardian_relation || "—"}
+                {student.guardian_phone ? (
+                  <>
+                    {" · "}
+                    <span dir="ltr">{student.guardian_phone}</span>
+                  </>
+                ) : null}
+              </span>
+            ) : null}
+            {student.school ? <span>{student.school}</span> : null}
+          </div>
+        </div>
+        <div className="relative flex flex-wrap gap-2">
+          {guardianWa ? (
+            <a href={guardianWa} target="_blank" rel="noreferrer" className={cn(heroButton, "bg-[#128C4B] text-white")}>
+              <MessageCircle size={17} aria-hidden /> واتساب ولي الأمر
+            </a>
+          ) : null}
+          <button type="button" onClick={downloadReport} disabled={downloading} className={cn(heroButton, "bg-accent font-semibold text-on-accent disabled:opacity-60")}>
+            <FileText size={16} aria-hidden /> تقرير PDF
+          </button>
+        </div>
+        <div className="relative flex w-full flex-wrap gap-2 border-t border-on-dark-line pt-4">
+          <button type="button" onClick={() => { update.reset(); setEditOpen(true); }} className={cn(heroButton, "h-9 bg-on-dark-tint text-on-dark")}>
+            <Pencil size={15} aria-hidden /> تعديل البيانات
+          </button>
+          <button type="button" onClick={handleReset} disabled={resetPassword.isPending} className={cn(heroButton, "h-9 bg-on-dark-tint text-on-dark disabled:opacity-60")}>
+            <KeyRound size={15} aria-hidden /> كلمة سر جديدة
+          </button>
+          <button type="button" onClick={() => setConfirmDelete(true)} className={cn(heroButton, "h-9 text-on-dark-muted hover:text-danger-fg")}>
+            <Trash2 size={15} aria-hidden /> مسح الطالب
+          </button>
+        </div>
+      </section>
+
+      <KpiTiles data={data} />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <ScoresCard data={data} />
+        <NotesCard key={student.admin_notes} data={data} />
+        <AttendanceCard data={data} />
+        <AccessCard data={data} />
+      </div>
+
+      <ExamsCard data={data} />
+
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        {editOpen ? <StudentFormDrawer mode="edit" initial={student} loading={update.isPending} error={update.error as ApiError | null} onSubmit={handleUpdate} /> : null}
+      </Dialog>
 
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title={`حذف ${student.full_name}`}
+        title={`مسح ${student.full_name}`}
         destructive
         loading={deleteStudent.isPending}
         onConfirm={handleDelete}
         description={
           deletePreview.data ? (
             <span>
-              سيتم حذف كل بياناته نهائيًا: {deletePreview.data.enrollments} اشتراك، {deletePreview.data.groups} مجموعة،{" "}
-              {deletePreview.data.attempts} محاولة امتحان، {deletePreview.data.attendance} حضور.
+              هيتمسح كل اللي يخصه نهائيًا: {deletePreview.data.enrollments} كورس، {deletePreview.data.groups} جروب، {deletePreview.data.attempts} محاولة امتحان،{" "}
+              {deletePreview.data.attendance} حضور. الكود بتاعه مش هيتدّى لطالب تاني.
             </span>
-          ) : "جارٍ التحميل..."
+          ) : (
+            "بيحمّل…"
+          )
         }
       />
 
-      <Dialog open={!!generatedPassword} onOpenChange={(open) => !open && setGeneratedPassword(null)}>
-        {generatedPassword ? (
+      <Dialog open={!!password} onOpenChange={(open) => !open && setPassword(null)}>
+        {password ? (
           <DialogContent className="max-w-sm text-center">
-            <DialogTitle>كلمة المرور الجديدة</DialogTitle>
-            <p className="mt-1 text-body-sm text-text-muted">احفظها الآن — لن تظهر مرة أخرى.</p>
-            <p className="ltr mt-4 rounded-md bg-surface-2 py-3 text-h1 tracking-wider">{generatedPassword}</p>
-            <Button className="mt-4 w-full" onClick={() => setGeneratedPassword(null)}>تم</Button>
+            <DialogTitle>كلمة السر الجديدة</DialogTitle>
+            <p className="mt-1 text-body-sm text-text-muted">بتظهر مرة واحدة بس، ابعتيها دلوقتي.</p>
+            <p className="ltr mt-4 rounded-md bg-surface-2 py-3 font-num text-h1 tracking-wider">{password}</p>
+            <div className="mt-4 flex flex-col gap-2">
+              {[
+                { label: "للطالب", href: waLink(student.phone, credentials), look: "bg-success-soft text-success-fg" },
+                { label: "لولي الأمر", href: waLink(student.guardian_phone, credentials), look: "bg-[#128C4B] text-white" },
+              ].map((b) =>
+                b.href ? (
+                  <a key={b.label} href={b.href} target="_blank" rel="noreferrer" className={cn("ds-press flex h-11 items-center justify-center gap-2 rounded-[14px] text-sm font-semibold", b.look)}>
+                    <MessageCircle size={17} aria-hidden /> {b.label}
+                  </a>
+                ) : null,
+              )}
+              <button type="button" onClick={() => setPassword(null)} className="h-11 rounded-[14px] border border-border text-sm">
+                تم
+              </button>
+            </div>
           </DialogContent>
         ) : null}
       </Dialog>

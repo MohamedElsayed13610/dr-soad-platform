@@ -66,6 +66,10 @@ export interface StudentEnrollment {
 }
 
 export interface StudentDetail extends StudentRow {
+  phone: string;
+  school: string;
+  guardian_name: string;
+  guardian_relation: string;
   admin_notes: string;
   subscription_status: SubscriptionStatus;
   subscription_expires_at: string | null;
@@ -79,6 +83,10 @@ export interface StudentCreateInput {
   // StudentUpdateInput, for the rare manual correction.
   full_name: string;
   email?: string | null;
+  phone?: string;
+  school?: string;
+  guardian_name?: string;
+  guardian_relation?: string;
   guardian_phone?: string;
   grade_level?: Grade | null;
   subscription_status?: SubscriptionStatus;
@@ -93,6 +101,46 @@ export type StudentUpdateInput = Partial<Omit<StudentCreateInput, "password" | "
   student_code?: string;
   is_active?: boolean;
 };
+
+/** GET /admin/students/{id}/overview: the admin student profile (design Admin-Student). */
+export interface StudentOverview {
+  student: StudentDetail;
+  group: {
+    id: number;
+    name: string;
+    schedule_text: string;
+    course_id: number | null;
+    course_title: string | null;
+    stage: CourseStage | null;
+    track: CourseTrack | null;
+  } | null;
+  points: { points: number; rank: number; of: number } | null;
+  attendance: {
+    total: number;
+    present: number;
+    late: number;
+    absent: number;
+    excused: number;
+    rate: number;
+    avg_late_minutes: number | null;
+    by_stage: { stage: CourseStage; total: number; rate: number }[];
+    /** Oldest first, at most 34. */
+    recent: { session_id: number; title: string; starts_at: string; status: "present" | "late" | "absent" | "excused"; stage: CourseStage | null }[];
+  };
+  stages: { stage: CourseStage; average: number | null; count: number }[];
+  /** Newest first, at most 20. */
+  exams: {
+    attempt_id: number;
+    exam_title: string;
+    course_title: string;
+    stage: CourseStage | null;
+    score_points: number;
+    total_points: number;
+    percentage: number;
+    passed: boolean;
+    submitted_at: string | null;
+  }[];
+}
 
 export interface StudentCreateResponse {
   student: StudentDetail;

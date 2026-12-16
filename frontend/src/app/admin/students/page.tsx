@@ -24,12 +24,10 @@ import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StudentFormDrawer } from "@/components/students/student-form";
 import { StatusBadge } from "@/components/status-badge";
 import { useGroups } from "@/hooks/use-groups";
 import {
   useBulkAction,
-  useCreateStudent,
   useDeletePreview,
   useDeleteStudent,
   useResetPassword,
@@ -45,7 +43,6 @@ const ALL = "__all__";
 export default function AdminStudentsPage() {
   const [filters, setFilters] = useState<StudentFilters>({ page: 1, page_size: 25 });
   const [selected, setSelected] = useState<Set<number>>(new Set());
-  const [createOpen, setCreateOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<StudentRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<StudentRow | null>(null);
   const [generatedPassword, setGeneratedPassword] = useState<{ name: string; password: string } | null>(null);
@@ -53,7 +50,6 @@ export default function AdminStudentsPage() {
 
   const { data, isLoading, error, refetch } = useStudents(filters);
   const { data: groupsPage } = useGroups();
-  const createStudent = useCreateStudent();
   const deleteStudent = useDeleteStudent();
   const resetPassword = useResetPassword();
   const bulkAction = useBulkAction();
@@ -76,20 +72,6 @@ export default function AdminStudentsPage() {
       next.has(id) ? next.delete(id) : next.add(id);
       return next;
     });
-  }
-
-  async function handleCreate(payload: Parameters<typeof createStudent.mutateAsync>[0]) {
-    try {
-      const result = await createStudent.mutateAsync(payload);
-      setCreateOpen(false);
-      if (result.generated_password) {
-        setGeneratedPassword({ name: result.student.full_name, password: result.generated_password });
-      } else {
-        toast.success("تم إنشاء حساب الطالب");
-      }
-    } catch {
-      // error surfaces via createStudent.error in the form
-    }
   }
 
   async function handleReset(password?: string) {
@@ -180,8 +162,10 @@ export default function AdminStudentsPage() {
               <FileSpreadsheet size={17} /> استيراد Excel
             </Link>
           </Button>
-          <Button onClick={() => setCreateOpen(true)}>
-            <UserPlus size={17} /> إضافة طالب
+          <Button asChild>
+            <Link href="/admin/students/new">
+              <UserPlus size={17} /> إضافة طالب
+            </Link>
           </Button>
         </div>
       </header>
@@ -241,7 +225,7 @@ export default function AdminStudentsPage() {
         {isLoading ? (
           <div className="flex flex-col gap-2">{[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
         ) : students.length === 0 ? (
-          <EmptyState icon={UsersRound} title="لسه مفيش طلاب" description="أضف طالب أو استورد قائمة من Excel." action={<Button onClick={() => setCreateOpen(true)}><UserPlus size={16} /> إضافة طالب</Button>} />
+          <EmptyState icon={UsersRound} title="لسه مفيش طلاب" description="أضف طالب أو استورد قائمة من Excel." action={<Button asChild><Link href="/admin/students/new"><UserPlus size={16} /> إضافة طالب</Link></Button>} />
         ) : (
           <>
             <div className="hidden overflow-x-auto rounded-lg border border-border lg:block">
@@ -308,10 +292,6 @@ export default function AdminStudentsPage() {
           </>
         )}
       </section>
-
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <StudentFormDrawer mode="create" loading={createStudent.isPending} error={createStudent.error as ApiError | null} onSubmit={handleCreate} />
-      </Dialog>
 
       <Dialog open={groupDialogOpen} onOpenChange={setBulkGroupOpen}>
         <DialogContent className="max-w-sm">

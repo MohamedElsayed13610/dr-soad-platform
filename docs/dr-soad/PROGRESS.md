@@ -23,7 +23,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P0 Branding / theme / landing | done — pytest 241 passed, lint + 7 unit tests + build green | `2a88c99` |
 | P0.5 Cleanup | done — pytest 240 passed (3 batches), lint + 7 unit + build green | `9bfa39f` |
 | P-SEC | done — 5 parts; backend 279 passed (batches), unit 16/16, lint + build green; audits clean (`SECURITY.md`) | `f01d441` `ef44a23` `0c6c5e3` `310bfcc` `c669801` |
-| P1 Tracks / groups / points / students | in progress | |
+| P1 Tracks / groups / points / students | done — 4 parts; backend 303 passed (5 batches), unit 29/29, lint + build green; pip-audit + npm audit clean | `2652a11` `bcccd1e` `f78c4f6` + part 4 |
 | P2–P7 | queued | |
 
 ## P0 checklist
@@ -90,7 +90,14 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
 - [x] 3/4 student home per design Student-Home (hero + stage path, points card + Miss Soad stickers, group board with
   medals / trend / (إنت), next quiz/mock, results, continue card) and the student dock shell; `/me/dashboard` points
   card gained course_id/title + mocks solved. Checked in a browser: light, dark, 390 px (fixed a phone overflow).
-- [ ] 4/4 add-student form (Admin-AddStudent) + admin student profile (Admin-Student).
+- [x] 4/4 add-student page (Admin-AddStudent: 4 sections, ID card preview, code + temp password after saving, wa.me
+  buttons for the student and the guardian, `?group=` preset from the groups panel) and the admin student profile
+  (Admin-Student: hero with contacts + guardian WhatsApp + PDF report, KPIs, scores per stage, attendance squares,
+  internal note, course access, exam history) from one new request `/admin/students/{id}/overview`. Migration 0014
+  (student phone, school, guardian name/relation). `lib/whatsapp.ts` (SPEC §11). Checked in a browser: 1440 / 390 px,
+  light and dark, save → WhatsApp link, password reset dialog.
+- **P1 COMPLETE.** Next: P2 (question bank + 3 ways to add questions, design files for the bank). Lesson levels on the
+  profile wait for P3 topics; parent portal / shared notes for P6; mock scaled scores for P4.
 
 ## Local preview (for checking screens; dev data only)
 - DB `drsoad_preview` on `drsoad-postgres`; backend container `drsoad-preview-backend` on :8002 (`drsoad-backend`

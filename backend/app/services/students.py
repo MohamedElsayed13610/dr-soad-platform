@@ -210,6 +210,10 @@ def student_detail(db: Session, student: User) -> StudentDetail:
     row = _to_row(student, profile, len(groups), len({e.course_id for e in enrollments}))
     return StudentDetail(
         **row.model_dump(),
+        phone=profile.phone or "",
+        school=profile.school or "",
+        guardian_name=profile.guardian_name or "",
+        guardian_relation=profile.guardian_relation or "",
         admin_notes=profile.admin_notes or "",
         subscription_status=profile.subscription_status.value,
         subscription_expires_at=profile.subscription_expires_at,
@@ -276,6 +280,10 @@ def create_student(db: Session, academy_id: int, payload: StudentCreate, actor: 
     db.add(
         StudentProfile(
             user_id=student.id,
+            phone=payload.phone.strip(),
+            school=payload.school.strip(),
+            guardian_name=payload.guardian_name.strip(),
+            guardian_relation=payload.guardian_relation.strip(),
             guardian_phone=payload.guardian_phone.strip(),
             grade_level=GradeLevel(payload.grade_level) if payload.grade_level else None,
             subscription_status=SubscriptionStatus(payload.subscription_status),
@@ -330,8 +338,9 @@ def update_student(db: Session, academy_id: int, student: User, payload: Student
             from app.services.auth_service import revoke_all_sessions
 
             revoke_all_sessions(db, student.id, commit=False)
-    if "guardian_phone" in data and data["guardian_phone"] is not None:
-        profile.guardian_phone = data["guardian_phone"].strip()
+    for field in ("phone", "school", "guardian_name", "guardian_relation", "guardian_phone"):
+        if data.get(field) is not None:
+            setattr(profile, field, data[field].strip())
     if "grade_level" in data:
         profile.grade_level = GradeLevel(data["grade_level"]) if data["grade_level"] else None
     if "subscription_status" in data and data["subscription_status"] is not None:

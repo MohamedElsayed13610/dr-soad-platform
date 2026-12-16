@@ -298,3 +298,11 @@ Still open, by design or for later:
   card (one query, only for Advanced). The group still comes only from the student's own membership.
 - The shell's notification dot reads the cached dashboard and never fetches, so other pages make no extra request.
 
+### P1 part 4 — add student, student profile
+- `GET /admin/students/{id}/overview` is admin/assistant only (`require_admin`, tested: student 403, assistant 200,
+  unknown id 404) and scoped to the academy through `get_student_or_404`. Query count capped in a test.
+- New contact fields are length-capped in the schema (422 past the limit) and stored as plain text; React escapes them.
+- WhatsApp is only ever a `wa.me` link the admin opens; the message is URL-encoded; nothing is sent by the server.
+- The generated password is shown once (create / reset) and never stored in the page after it is closed.
+- Audits before the commit: pip-audit "No known vulnerabilities found", npm audit 0.
+
