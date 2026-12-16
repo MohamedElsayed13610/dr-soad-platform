@@ -8,6 +8,7 @@ from app.api.v1 import (
     admin_reports,
     admin_settings,
     auth,
+    bank,
     courses,
     exams,
     files,
@@ -36,6 +37,7 @@ router.include_router(files.router)
 router.include_router(me_courses.router)
 router.include_router(live_sessions.router)
 router.include_router(me_live.router)
+router.include_router(bank.router)
 router.include_router(exams.router)
 router.include_router(exams.questions_router)
 router.include_router(exams.attempts_router)

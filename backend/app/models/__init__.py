@@ -1,5 +1,6 @@
 from app.models.academy import Academy, AcademySettings
 from app.models.audit import AuditLog, JobRun
+from app.models.bank import BankChoice, BankQuestion
 from app.models.courses import Course, Lesson, LessonMaterial, LessonProgress, Section
 from app.models.exams import (
     Exam,
@@ -24,6 +25,8 @@ from app.models.notifications import Announcement, AnnouncementRead
 
 __all__ = [
     "Academy",
+    "BankChoice",
+    "BankQuestion",
     "AcademySettings",
     "User",
     "StudentProfile",

@@ -24,7 +24,8 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P0.5 Cleanup | done — pytest 240 passed (3 batches), lint + 7 unit + build green | `9bfa39f` |
 | P-SEC | done — 5 parts; backend 279 passed (batches), unit 16/16, lint + build green; audits clean (`SECURITY.md`) | `f01d441` `ef44a23` `0c6c5e3` `310bfcc` `c669801` |
 | P1 Tracks / groups / points / students | done — 4 parts; backend 303 passed (5 batches), unit 29/29, lint + build green; pip-audit + npm audit clean | `2652a11` `bcccd1e` `f78c4f6` + part 4 |
-| P2–P7 | queued | |
+| P2 Question bank | in progress — 1/2 backend done | |
+| P3–P7 | queued | |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -105,4 +106,13 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
 - Frontend: `BACKEND_INTERNAL_URL=http://localhost:8002 npx next dev -p 3002` (don't set `NEXT_PUBLIC_API_URL` from
   Git Bash: it rewrites `/api/v1` into a Windows path). Screens: `node e2e/.artifacts/preview-*.mjs` (ignored folder).
 - Remove when done: `docker rm -f drsoad-preview-backend` and `dropdb drsoad_preview`.
+
+## P2 plan (SPEC §5; design Admin-Bank)
+- [x] 1/2 backend: migration 0015 (`bank_questions`, `bank_choices`, `exam_questions.bank_question_id`, file
+  delete-queue triggers), lessons with counts per track, list + filters, create / patch / delete (archive when
+  used), images + answer key in one request, Excel template / preview / commit; 13 tests (rules, filters, archive,
+  bulk errors, Excel rows, permissions, query count, migration round trip).
+- [ ] 2/2 bank screen: track switch + lessons rail with counts, filter chips, question cards (image or text,
+  difficulty / type / source chips, answer, usage), new / edit dialog (paste an image with Ctrl+V), bulk panel
+  (drop or paste images, live key preview), Excel import dialog; admin rail item "بنك الأسئلة".
 
