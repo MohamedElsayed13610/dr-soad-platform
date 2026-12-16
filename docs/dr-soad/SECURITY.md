@@ -49,6 +49,35 @@ Paths are relative to `backend/app` unless they start with `frontend/`.
 | Admin dashboard | 3 |
 Query defaults: `staleTime 30s`, `retry 1` (also on 4xx), `refetchOnWindowFocus` true; only `/live` polls (30 s).
 
+### Endpoint latency before P-SEC (at commit `9bfa39f`, `scripts/bench-backend-docker.sh`)
+In-process (TestClient, no network), 300 students / 900 attempts / 18,000 answers / 1,500 attendance rows,
+60 timed requests per endpoint after 3 warm-ups, on the dev laptop.
+
+| who | endpoint | p50 ms | p95 ms | SQL / request |
+|---|---|---|---|---|
+| student | `/auth/me` | 12.5 | 20.1 | 2 |
+| student | `/public/branding` | 9.7 | 16.5 | 1 |
+| student | `/me/dashboard` | 36.0 | 64.6 | 23 |
+| student | `/me/courses` | 23.9 | 37.3 | 7 |
+| student | `/me/courses/{id}` | 17.5 | 24.8 | 9 |
+| student | `/me/lessons` | 25.7 | 40.8 | 8 |
+| student | `/me/exams` | 17.2 | 44.0 | 11 |
+| student | `/me/attempts/{id}` | 16.1 | 38.4 | 7 |
+| student | `/me/live-sessions` | 18.3 | 43.4 | 9 |
+| student | `/me/notifications` | 23.9 | 37.0 | 7 |
+| admin | `/admin/dashboard` | 32.3 | 63.9 | 18 |
+| admin | `/admin/students?page_size=25` | 16.0 | 34.8 | 6 |
+| admin | `/admin/reports/students?page_size=25` | 21.2 | 48.2 | 9 |
+| admin | `/admin/exams` | 21.5 | 31.8 | 7 |
+| admin | `/admin/exams/{id}/results` | 46.9 | 81.3 | 6 |
+| admin | `/admin/live-sessions/{id}/attendance` | 60.8 | 101.3 | 14 |
+| admin | `/admin/groups` | 37.5 | 59.7 | 16 |
+| admin | `/admin/courses` | 48.2 | 78.8 | 7 |
+
+Page-load API calls after P0.5 (P0.5 removed the dashboard's leaderboard call): student home 3
+(`/auth/me`, `/public/branding`, `/me/dashboard`) + logo redirect + covers; exam result 3
+(`/auth/me`, `/public/branding`, `/me/attempts/{id}`) + every question image preloaded.
+
 ## 2. P-SEC plan
 1. **Authz**: fix A1 (logo route only signs the current settings logo), A3 (granted attempt → no questions until start), B4, B7, B10; IDOR test per endpoint family (student ↔ other student, assistant ↔ settings/admins, anonymous).
 2. **Brute force**: limits + lockout on login, refresh, change-password (and parent login later); constant-time login path; audit auth events.
@@ -61,3 +90,27 @@ Query defaults: `staleTime 30s`, `retry 1` (also on 4xx), `refetchOnWindowFocus`
 9. **Rate limits**: pluggable store (memory with eviction now, Redis later), per-user + per-IP on every route, stricter for writes/uploads/exports/exam events, 429 + `Retry-After`; trusted-proxy IP handling.
 10. **Fewer requests**: aggregated screen endpoints, tuned query defaults (no 4xx retry, no focus refetch on heavy pages, polling only on live pages and paused when hidden), N+1 checks, pagination, indexes, Cache-Control/ETag on public branding; before/after numbers.
 11. `pip-audit` + `npm audit` (fix high/critical).
+
+## 3. What P-SEC changed
+
+### Part 1/5 — rate limits and auth hardening
+
+| Area | Now | Where |
+|---|---|---|
+| Rate limits on every route | Per-user (logged in) **and** per-IP fixed windows, picked by category. Over the limit → **429** + `Retry-After` (seconds) + `details.retry_after`. | `core/rate_limit.py` (`POLICIES`, `classify`), middleware in `main.py` |
+| Limits (per minute, user / IP) | public 120/IP · refresh 30/IP · read 600 / 1200 · write 120 / 240 · exam events 90 / 300 · upload 30 / 60 · export 10 / 30 | `POLICIES` |
+| Store | `RateLimitStore` interface; `MemoryStore` sweeps expired windows every 30 s and caps keys at 50,000 (least recently hit dropped first). A Redis store can replace it without touching callers. | `core/rate_limit.py` |
+| Login brute force | 20/min per IP, 5/min per identifier (trimmed + lower-cased, so spacing/case can't dodge it), and **5 wrong passwords per (identifier, IP) → that pair waits 15 min** (`LOGIN_TEMPORARILY_BLOCKED`). The account-wide lock moved from 10 to **20** failures so one attacker can't cheaply lock a student out. | `api/v1/auth.py`, `services/auth_service.py` |
+| Login timing | Unknown and locked accounts still run one argon2 verify against a dummy hash. | `auth_service._burn_password_check` |
+| Change password | 5 attempts / 15 min per user (every attempt counts). Keeps the device's "remember me" choice (a browser-session login no longer becomes a 30-day one). | `api/v1/auth.py` |
+| Refresh | 30/min per IP. Reusing a rotated refresh token revokes the family **and is audited** (`auth.refresh_reuse`). | `auth_service.rotate_session` |
+| Session revocation | Every access token's `sid` is checked against `auth_sessions`. Logout, password change/reset and **deactivation** (single + bulk, students and assistants) revoke sessions, and the access token stops working at once (`SESSION_REVOKED`), not after 15 min. A normal rotation keeps the previous access token valid until it expires (two tabs). | `api/deps.py`, `auth_service.session_is_live` |
+| Logout | Needs the CSRF token when a session exists, so a cross-site form can't log someone out. Ends the whole login (current + rotated sessions). | `api/v1/auth.py` |
+| Origin check | Unsafe requests that carry an `Origin` header must come from `FRONTEND_URL`, `https://PUBLIC_DOMAIN` or `EXTRA_ALLOWED_ORIGINS`, else 403 `ORIGIN_NOT_ALLOWED`. The CSRF token check still applies. | `core/csrf.py` |
+| Client IP | The Next proxy forwards exactly one IP: the right-most `X-Forwarded-For` entry (written by our edge; `TRUSTED_PROXY_HOPS`, default 1) and drops client-sent `X-Real-IP`/`Forwarded`/`CF-Connecting-IP`. The audit log stores the resolved socket peer, not the raw header. uvicorn's trusted proxies come from `FORWARDED_ALLOW_IPS` (default `*`: **the backend must only be reachable through the frontend's private network**). | `frontend/src/lib/client-ip.ts`, `services/audit.py`, `backend/Dockerfile` |
+| API headers | `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`, `Cache-Control: no-store` (unless a route sets its own), `Permissions-Policy`, `Cross-Origin-Opener-Policy`, plus the existing nosniff / DENY / Referrer-Policy / HSTS (production). | `main.py` |
+| API docs | `/docs` and `/openapi.json` are off in production. | `main.py` |
+| Audit | `auth.login`, `auth.login_failed` (identifier, reason, locked_now), `auth.change_password_failed`, `auth.refresh_reuse` added. | `api/v1/auth.py`, `auth_service.py` |
+| Bench switch | `RATE_LIMIT_ENABLED=false` turns the per-request limits off (benchmark only). | `core/config.py` |
+
+Tests: `backend/tests/test_security_p1.py` (12), `frontend/unit/client-ip.test.ts` (5).

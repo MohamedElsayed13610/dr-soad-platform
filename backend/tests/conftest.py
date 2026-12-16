@@ -53,9 +53,9 @@ def _reset_rate_limiter():
     # `rate_limiter` is a process-global in-memory singleton (core/rate_limit.py — deliberately so
     # in production, a single backend instance). Without a reset, many tests logging in as the
     # same admin from the same TestClient "IP" would trip each other's rate limits.
-    rate_limiter._buckets.clear()
+    rate_limiter.clear()
     yield
-    rate_limiter._buckets.clear()
+    rate_limiter.clear()
 
 
 @pytest.fixture()

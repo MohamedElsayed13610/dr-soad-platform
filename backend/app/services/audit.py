@@ -24,7 +24,9 @@ def record_audit(
     """Adds an audit_logs row to the current (uncommitted) transaction. The caller commits."""
     ip = ""
     if request is not None:
-        ip = request.headers.get("x-forwarded-for", "") or (request.client.host if request.client else "")
+        # The socket peer as uvicorn resolved it from the trusted proxy's X-Forwarded-For; the raw
+        # header is client-controlled when a request skips the proxy (SECURITY.md A7).
+        ip = request.client.host if request.client else ""
     db.add(
         AuditLog(
             academy_id=academy_id,

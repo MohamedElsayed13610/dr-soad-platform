@@ -316,6 +316,10 @@ def update_student(db: Session, academy_id: int, student: User, payload: Student
         student.email = new_email.lower().strip()
     if "is_active" in data and data["is_active"] is not None:
         student.is_active = data["is_active"]
+        if not student.is_active:
+            from app.services.auth_service import revoke_all_sessions
+
+            revoke_all_sessions(db, student.id, commit=False)
     if "guardian_phone" in data and data["guardian_phone"] is not None:
         profile.guardian_phone = data["guardian_phone"].strip()
     if "grade_level" in data:
@@ -388,8 +392,11 @@ def bulk_action(db: Session, academy_id: int, payload: StudentBulkAction, actor:
             s.is_active = True
         affected = len(students)
     elif payload.action == "deactivate":
+        from app.services.auth_service import revoke_all_sessions
+
         for s in students:
             s.is_active = False
+            revoke_all_sessions(db, s.id, commit=False)
         affected = len(students)
     elif payload.action == "delete":
         for s in students:

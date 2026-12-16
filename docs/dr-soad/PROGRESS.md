@@ -21,8 +21,8 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 |---|---|---|
 | Setup | done — repo from LMS1 `perf/exam-autosave`, docs added | `Add Dr. Soad platform spec…` |
 | P0 Branding / theme / landing | done — pytest 241 passed, lint + 7 unit tests + build green | `2a88c99` |
-| P0.5 Cleanup | done — pytest 240 passed (3 batches), lint + 7 unit + build green | `P0.5: …` |
-| P-SEC | next (audit + plan in `SECURITY.md`) | |
+| P0.5 Cleanup | done — pytest 240 passed (3 batches), lint + 7 unit + build green | `9bfa39f` |
+| P-SEC | in progress (audit + plan + baseline numbers in `SECURITY.md`) | |
 | P1–P7 | queued | |
 
 ## P0 checklist
@@ -44,5 +44,25 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 - [x] slice B: student type, course subject/level → track/stage (migrations 0011, 0012)
 - [x] full pytest, lint, unit, build → commit `P0.5: …` → push
 
+## P-SEC checklist (commit per part: `P-SEC (n/5): …`)
+- [x] audit + plan (`SECURITY.md` §1–2), baseline bench numbers (`scripts/bench-backend-docker.sh`, SECURITY.md)
+- [x] 1/5 rate limits (pluggable store + eviction, per-user/IP on every route, 429 + Retry-After, trusted client IP), auth hardening (constant-time login, change-password limit, refresh limit, sid revocation, logout CSRF + Origin check, no lifetime upgrade), API security headers, auth audit events
+- [ ] 2/5 authz fixes (public logo, granted attempts, lesson video URL provider + signing, file purpose/academy checks, bulk academy checks, assistants: admins list + audit log primary-only, URL scheme validation) + IDOR test suite over every route
+- [ ] 3/5 uploads (stream cap, Pillow decode + re-encode, PDF check) + Excel (formula escaping everywhere, import size/row limits, corrupt file 422, commit row cap) + builder/upload/export audit
+- [ ] 4/5 fewer requests (N+1: /me/dashboard, /admin/groups, attendance, admin dashboard; branding Cache-Control/ETag; pagination; indexes; TanStack defaults, polling only on live pages + paused when hidden; Next CSP/HSTS headers)
+- [ ] 5/5 pip-audit + npm audit, SECURITY.md final, after numbers, full checks → push
+
 ## Blockers
 - none
+
+## Resume note (P-SEC)
+- 1/5 DONE (commit `P-SEC (1/5)`): backend 252 passed (run in 6 small batches after the first full run was
+  stopped for low memory; the rerun also caught a MemoryStore first-sweep bug, fixed), frontend unit 12/12, lint clean,
+  build OK.
+- 2/5 plan: A1 logo route signs only the current logo; A3 attempt payload has no questions unless in_progress
+  (frontend: granted → "start from the exam page" screen); B4 `services/video.py` (youtube/drive embed,
+  Bunny token embed sha256(key+video_id+expires), Cloudflare Stream RS256 JWT, raw URL never in JSON,
+  zoom/other via access-checked redirect), materials signed only if is_downloadable, published check on
+  progress/download; moving watermark overlay (student code) on the player; B5 http(s)-only URL validators +
+  safe join; B7 file purpose/academy checks; B10 assistants can't read admins list/audit log;
+  route-inventory IDOR test (every non-public route needs auth; students 403 on /admin/*; cross-student 404).

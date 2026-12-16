@@ -60,3 +60,13 @@ student type, point_ledger), the later owner instruction wins. Downgrades recrea
 | P05-4 | Admin reports: sort dropdown removed (only name sort was left); exam runner is one column (`max-w-3xl`) now that there is no passage column; student bottom nav has 4 items until P1/P3 add the design's dock | Follow-ons of the removals | n/a |
 | P05-5 | Clients that still send `exam_mode` are ignored, not rejected | Avoids breaking an open admin tab during the upgrade | n/a |
 | P05-6 | Test fixture disposes pooled DB connections before each test | Schema is rebuilt per test; stale prepared plans caused a flaky "cached plan must not change result type" | `tests/conftest.py` |
+
+## P-SEC
+
+| # | Decision | Why | How to undo |
+|---|---|---|---|
+| SEC-1 | Account-wide lockout raised from 10 to 20 wrong passwords; a per (identifier, IP) block after 5 wrong passwords in 15 min does the real brute-force stopping. | With only an account lock, anyone who knows a student code (they are sequential, DS-000001…) could lock that student out. The pair block stops guessing without hurting the real student on another network. | `MAX_FAILED_LOGINS` in `services/auth_service.py`, `LOGIN_FAILURES_PER_IDENTIFIER_IP` in `core/rate_limit.py`. |
+| SEC-2 | Per-request limits are fixed windows in process memory. | One backend process today (`--workers 1`); no paid services. The `RateLimitStore` interface is where a Redis store plugs in when there is more than one process. | Swap `rate_limiter = RateLimiter(RedisStore(...))`. |
+| SEC-3 | Requests without an `Origin` header are allowed (the CSRF token still decides). Requests with an unknown `Origin` are refused. | Some same-origin requests and server-side callers send no Origin; refusing them would break things for no gain because the CSRF token is still required. | Remove `verify_origin` from `verify_csrf` in `core/csrf.py`. |
+| SEC-4 | A rotated session's last access token stays valid until it expires (≤ 15 min); an explicit revoke (logout, password change, deactivation, reused refresh token) ends it at once. | Two open tabs refresh at slightly different times; killing the older tab's token on every rotation would bounce students to the login page. | `session_is_live` in `services/auth_service.py`. |
+| SEC-5 | The Next proxy forwards the right-most `X-Forwarded-For` entry only (`TRUSTED_PROXY_HOPS=1`). | That entry is the one the hosting edge appended; everything left of it is client-controlled. Set `TRUSTED_PROXY_HOPS=2` once Cloudflare sits in front of the host. | `frontend/src/lib/client-ip.ts`. |

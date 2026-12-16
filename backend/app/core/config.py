@@ -42,11 +42,26 @@ class Settings(BaseSettings):
 
     seed_dev_data: bool = False
 
+    # P-SEC: per-user/per-IP request limits (app/core/rate_limit.py). Only the benchmark turns them off.
+    rate_limit_enabled: bool = True
+    # Extra origins allowed to send unsafe (state-changing) requests, comma-separated, besides
+    # frontend_url and https://public_domain. Requests without an Origin header are not blocked
+    # (same-origin fetches from older browsers, server-side calls); the CSRF token still applies.
+    extra_allowed_origins: str = ""
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     @property
     def is_production(self) -> bool:
         return self.environment.lower() == "production"
+
+    @property
+    def allowed_origins(self) -> set[str]:
+        origins = {self.frontend_url.rstrip("/")}
+        if self.public_domain:
+            origins.add(f"https://{self.public_domain.strip().rstrip('/')}")
+        origins.update(o.strip().rstrip("/") for o in self.extra_allowed_origins.split(",") if o.strip())
+        return {o for o in origins if o}
 
     @property
     def cors_origins(self) -> list[str]:

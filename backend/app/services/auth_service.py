@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Request, Response
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -34,8 +34,29 @@ REFRESH_COOKIE = "refresh_token"
 CSRF_COOKIE = "csrf_token"
 REFRESH_COOKIE_PATH = f"{settings.api_prefix}/auth"
 
-MAX_FAILED_LOGINS = 10
+# Account-wide lockout. Per (identifier, IP) failures are limited much sooner in the login route
+# (rate_limit.LOGIN_FAILURES_PER_IDENTIFIER_IP), so one attacker can't cheaply lock a student out
+# for everyone (SECURITY.md B2).
+MAX_FAILED_LOGINS = 20
 LOCKOUT_MINUTES = 15
+
+_TIMING_DUMMY_HASH: str | None = None
+
+
+def _burn_password_check(password: str) -> None:
+    """Runs one argon2 verify so unknown and locked accounts take as long as real ones (SECURITY.md B2)."""
+    global _TIMING_DUMMY_HASH
+    if _TIMING_DUMMY_HASH is None:
+        _TIMING_DUMMY_HASH = hash_password("timing-dummy-password-not-a-real-account")
+    verify_password(password, _TIMING_DUMMY_HASH)
+
+
+@dataclass(frozen=True)
+class LoginResult:
+    user: User | None
+    # "unknown" | "locked" | "wrong_password" | "inactive" | None on success
+    failure: str | None = None
+    locked_now: bool = False
 
 # Two tabs whose access tokens expire together both POST /auth/refresh with the same refresh
 # cookie; whichever lands second presents a token the first one *just* rotated. Within this window
@@ -63,28 +84,57 @@ def find_user_by_identifier(db: Session, identifier: str) -> User | None:
     return db.scalar(select(User).where(func.upper(User.student_code) == identifier.upper()))
 
 
-def authenticate(db: Session, identifier: str, password: str) -> User | None:
+def authenticate(db: Session, identifier: str, password: str) -> LoginResult:
     user = find_user_by_identifier(db, identifier)
     if not user:
-        return None
+        _burn_password_check(password)
+        return LoginResult(None, "unknown")
     if user.locked_until and user.locked_until > utcnow():
-        return None
+        _burn_password_check(password)
+        return LoginResult(None, "locked")
     valid, needs_rehash = verify_password(password, user.password_hash)
     if not valid:
         user.failed_login_count = (user.failed_login_count or 0) + 1
-        if user.failed_login_count >= MAX_FAILED_LOGINS:
+        locked_now = user.failed_login_count >= MAX_FAILED_LOGINS
+        if locked_now:
             user.locked_until = utcnow() + timedelta(minutes=LOCKOUT_MINUTES)
+            user.failed_login_count = 0
         db.commit()
-        return None
+        return LoginResult(None, "wrong_password", locked_now=locked_now)
     if not user.is_active:
-        return None
+        return LoginResult(None, "inactive")
     if needs_rehash:
         user.password_hash = hash_password(password)
     user.failed_login_count = 0
     user.locked_until = None
     user.last_login_at = utcnow()
     db.commit()
-    return user
+    return LoginResult(user)
+
+
+def session_remember(db: Session, raw_refresh: str | None) -> bool:
+    """The `remember` flag of the session behind this refresh cookie (False if none)."""
+    if not raw_refresh:
+        return False
+    session = db.scalar(select(AuthSession).where(AuthSession.refresh_token_hash == hash_refresh_token(raw_refresh)))
+    return bool(session and session.remember)
+
+
+def session_is_live(db: Session, session_id: str, user_id: int) -> bool:
+    """An access token's `sid` still names an unrevoked, unexpired session of that user."""
+    row = db.execute(
+        select(AuthSession.revoked_at, AuthSession.rotated_at, AuthSession.expires_at)
+        .where(AuthSession.id == session_id, AuthSession.user_id == user_id)
+    ).first()
+    if row is None:
+        return False
+    revoked_at, rotated_at, expires_at = row
+    # A rotated session is "revoked" only because a successor replaced it; its last access token
+    # stays valid until it expires (<= 15 min). An explicit revoke (logout, password change, reset,
+    # deactivation) has no rotated_at and ends the token at once.
+    if revoked_at is not None and rotated_at is None:
+        return False
+    return expires_at > utcnow()
 
 
 def _refresh_lifetime(user: User, remember: bool) -> timedelta:
@@ -154,6 +204,13 @@ def rotate_session(db: Session, raw_refresh: str, request: Request) -> SessionTo
         # Reuse of a revoked/rotated token → revoke the whole family (possible token theft).
         for row in db.scalars(select(AuthSession).where(AuthSession.family_id == session.family_id)).all():
             row.revoked_at = utcnow()
+            row.rotated_at = None  # explicit revoke: the family's access tokens die now too
+        reuser = db.get(User, session.user_id)
+        if reuser is not None:
+            from app.services.audit import record_audit
+
+            record_audit(db, academy_id=reuser.academy_id, actor=reuser, action="auth.refresh_reuse", entity_type="user",
+                         entity_id=str(reuser.id), summary={"family": session.family_id[:8]}, request=request)
         db.commit()
         return None
     if session.expires_at < utcnow():
@@ -189,17 +246,29 @@ def rotate_session(db: Session, raw_refresh: str, request: Request) -> SessionTo
 def revoke_session_by_refresh(db: Session, raw_refresh: str) -> None:
     token_hash = hash_refresh_token(raw_refresh)
     session = db.scalar(select(AuthSession).where(AuthSession.refresh_token_hash == token_hash))
-    if session and session.revoked_at is None:
-        session.revoked_at = utcnow()
-        db.commit()
-
-
-def revoke_all_sessions(db: Session, user_id: int) -> None:
-    for row in db.scalars(
-        select(AuthSession).where(AuthSession.user_id == user_id, AuthSession.revoked_at.is_(None))
-    ).all():
-        row.revoked_at = utcnow()
+    if session is None:
+        return
+    # Logout ends the whole login: the current session and the rotated predecessors whose access
+    # tokens could still be inside their 15 minutes.
+    for row in db.scalars(select(AuthSession).where(AuthSession.family_id == session.family_id)).all():
+        if row.revoked_at is None:
+            row.revoked_at = utcnow()
+        row.rotated_at = None
     db.commit()
+
+
+def revoke_all_sessions(db: Session, user_id: int, *, commit: bool = True) -> None:
+    for row in db.scalars(
+        select(AuthSession).where(
+            AuthSession.user_id == user_id,
+            or_(AuthSession.revoked_at.is_(None), AuthSession.rotated_at.isnot(None)),
+        )
+    ).all():
+        if row.revoked_at is None:
+            row.revoked_at = utcnow()
+        row.rotated_at = None
+    if commit:
+        db.commit()
 
 
 def set_auth_cookies(response: Response, tokens: SessionTokens) -> None:

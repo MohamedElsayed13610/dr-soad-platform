@@ -10,7 +10,7 @@ from app.core.security import decode_access_token
 from app.db.scope import get_default_academy_id
 from app.db.session import get_db
 from app.models.identity import User, UserRole
-from app.services.auth_service import ACCESS_COOKIE
+from app.services.auth_service import ACCESS_COOKIE, session_is_live
 
 
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
@@ -21,11 +21,16 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     try:
         payload = decode_access_token(token)
         user_id = int(payload["sub"])
+        session_id = str(payload["sid"])
     except (InvalidTokenError, KeyError, ValueError):
         raise UnauthorizedError(code="INVALID_TOKEN", message="جلسة الدخول غير صالحة")
     user = db.get(User, user_id)
     if not user or not user.is_active:
         raise UnauthorizedError(code="NO_SESSION", message="يجب تسجيل الدخول")
+    # Logout, password change/reset and deactivation revoke the session; its access token must stop
+    # working at once, not after its 15 minutes (SECURITY.md B3).
+    if not session_is_live(db, session_id, user.id):
+        raise UnauthorizedError(code="SESSION_REVOKED", message="انتهت الجلسة، سجل الدخول من جديد")
     return user
 
 

@@ -7,7 +7,13 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
 from app.core.csrf import verify_csrf
 from app.core.errors import UnauthorizedError, ValidationAppError
-from app.core.rate_limit import LOGIN_PER_IDENTIFIER, LOGIN_PER_IP, rate_limiter
+from app.core.rate_limit import (
+    CHANGE_PASSWORD_PER_USER,
+    LOGIN_FAILURES_PER_IDENTIFIER_IP,
+    LOGIN_PER_IDENTIFIER,
+    LOGIN_PER_IP,
+    rate_limiter,
+)
 from app.core.security import hash_password, verify_password
 from app.db.session import get_db
 from app.models.identity import User, UserRole
@@ -22,6 +28,7 @@ from app.services.auth_service import (
     revoke_all_sessions,
     revoke_session_by_refresh,
     rotate_session,
+    session_remember,
     set_auth_cookies,
 )
 
@@ -45,13 +52,30 @@ def _me_out(user: User) -> MeOut:
 @router.post("/login", response_model=LoginResponse)
 def login(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)) -> LoginResponse:
     ip = request.client.host if request.client else "unknown"
+    identifier = payload.identifier.strip().lower()
     rate_limiter.hit(f"login:ip:{ip}", *LOGIN_PER_IP)
-    rate_limiter.hit(f"login:id:{payload.identifier.lower()}", *LOGIN_PER_IDENTIFIER)
+    rate_limiter.hit(f"login:id:{identifier}", *LOGIN_PER_IDENTIFIER)
+    # Too many wrong passwords for this identifier from this IP → that pair waits (no account lock).
+    failures_key = f"login:fail:{identifier}:{ip}"
+    rate_limiter.check_blocked(
+        failures_key, LOGIN_FAILURES_PER_IDENTIFIER_IP[0],
+        code="LOGIN_TEMPORARILY_BLOCKED", message="محاولات دخول غلط كتير. استنى شوية وجرّب تاني.",
+    )
 
-    user = authenticate(db, payload.identifier, payload.password)
-    if not user:
+    result = authenticate(db, payload.identifier, payload.password)
+    academy_id = get_default_academy_id(db)
+    if result.user is None:
+        rate_limiter.count(failures_key, LOGIN_FAILURES_PER_IDENTIFIER_IP[1])
+        record_audit(
+            db, academy_id=academy_id, actor=None, action="auth.login_failed", entity_type="user", entity_id="-",
+            summary={"identifier": identifier[:64], "reason": result.failure, "locked_now": result.locked_now}, request=request,
+        )
+        db.commit()
         raise UnauthorizedError(code="INVALID_CREDENTIALS", message="بيانات الدخول غير صحيحة")
 
+    user = result.user
+    rate_limiter.reset(failures_key)
+    record_audit(db, academy_id=academy_id, actor=user, action="auth.login", entity_type="user", entity_id=str(user.id), request=request)
     tokens = issue_session(db, user, request, payload.remember)
     set_auth_cookies(response, tokens)
     return LoginResponse(user=_me_out(user), must_change_password=user.must_change_password)
@@ -85,6 +109,8 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
 def logout(request: Request, response: Response, db: Session = Depends(get_db)) -> None:
     raw_refresh = request.cookies.get(REFRESH_COOKIE)
     if raw_refresh:
+        # A cross-site form must not be able to end someone's session (SECURITY.md B9).
+        verify_csrf(request)
         revoke_session_by_refresh(db, raw_refresh)
     clear_auth_cookies(response)
 
@@ -102,8 +128,12 @@ def change_password(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> LoginResponse:
+    # Every attempt counts, so a stolen session can't brute-force the current password (SECURITY.md B1).
+    rate_limiter.hit(f"pwchange:{user.id}", *CHANGE_PASSWORD_PER_USER)
     valid, _ = verify_password(payload.current_password, user.password_hash)
     if not valid:
+        record_audit(db, academy_id=get_default_academy_id(db), actor=user, action="auth.change_password_failed", entity_type="user", entity_id=str(user.id), request=request)
+        db.commit()
         raise ValidationAppError(code="WRONG_CURRENT_PASSWORD", message="كلمة المرور الحالية غير صحيحة")
     if payload.new_password == payload.current_password:
         raise ValidationAppError(code="SAME_PASSWORD", message="اختر كلمة مرور مختلفة عن الحالية")
@@ -114,8 +144,8 @@ def change_password(
     db.commit()
     # Revoke every other device's session, then issue a fresh one for *this* device/browser so
     # changing the password doesn't immediately log the user back out of the device they're using.
+    # Keep this device's "remember me" choice: a browser-session login must not become a 30-day one.
+    remember = session_remember(db, request.cookies.get(REFRESH_COOKIE))
     revoke_all_sessions(db, user.id)
-    raw_refresh = request.cookies.get(REFRESH_COOKIE)
-    remember = bool(raw_refresh)
     set_auth_cookies(response, issue_session(db, user, request, remember))
     return LoginResponse(user=_me_out(user), must_change_password=False)

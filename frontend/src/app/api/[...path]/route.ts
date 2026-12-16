@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
+import { CLIENT_IP_HEADERS, trustedClientIp } from "@/lib/client-ip";
+
 /**
  * Same-origin proxy to the backend (docs/ARCHITECTURE.md §1). The browser only ever calls
  * /api/v1/* on this origin; this route forwards to BACKEND_INTERNAL_URL (the backend's private
@@ -8,6 +10,9 @@ import { type NextRequest, NextResponse } from "next/server";
  */
 
 const BACKEND_URL = process.env.BACKEND_INTERNAL_URL || "http://localhost:8000";
+// How many proxies in front of Next append to X-Forwarded-For (1 = the hosting edge; 2 once
+// Cloudflare sits in front of it too). See lib/client-ip.ts.
+const TRUSTED_PROXY_HOPS = Number(process.env.TRUSTED_PROXY_HOPS || "1");
 
 // Headers that must not be copied from the incoming request, or that Next.js/undici set itself.
 const STRIP_REQUEST_HEADERS = new Set(["host", "connection", "content-length"]);
@@ -21,12 +26,13 @@ async function forward(request: NextRequest, params: Promise<{ path: string[] }>
 
   const headers = new Headers();
   request.headers.forEach((value, key) => {
-    if (!STRIP_REQUEST_HEADERS.has(key.toLowerCase())) headers.set(key, value);
+    const lower = key.toLowerCase();
+    if (!STRIP_REQUEST_HEADERS.has(lower) && !CLIENT_IP_HEADERS.includes(lower)) headers.set(key, value);
   });
-  // The backend rate limiter keys on the caller's IP (ARCHITECTURE.md §9) — pass the real client
-  // IP through, the way Cloudflare would once a domain exists (A17).
-  const forwardedFor = request.headers.get("x-forwarded-for") || "";
-  if (forwardedFor) headers.set("x-forwarded-for", forwardedFor);
+  // The backend rate limiter and audit log key on the caller's IP. Forward exactly one address,
+  // the one our edge proxy appended, never what the browser claimed (SECURITY.md A7).
+  const clientIp = trustedClientIp(request.headers.get("x-forwarded-for"), TRUSTED_PROXY_HOPS);
+  if (clientIp) headers.set("x-forwarded-for", clientIp);
 
   const hasBody = !["GET", "HEAD"].includes(request.method);
 

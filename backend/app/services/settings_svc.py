@@ -186,6 +186,8 @@ def update_admin(db: Session, academy_id: int, admin: User, payload: AdminAccoun
             admin.admin_profile.title = (data["title"] or "").strip() or None
     if "is_active" in data and data["is_active"] is not None:
         admin.is_active = data["is_active"]
+        if not admin.is_active:
+            revoke_all_sessions(db, admin.id, commit=False)
 
     record_audit(db, academy_id=academy_id, actor=actor, action="admin.update", entity_type="user", entity_id=str(admin.id), summary=data, request=request)
     db.commit()

@@ -45,3 +45,6 @@ docker-compose.override.yml
 Thumbs.db
 .vscode/
 .idea/
+
+# benchmark output (numbers are copied into docs/dr-soad/SECURITY.md)
+backend/bench/*.json

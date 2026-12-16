@@ -18,8 +18,9 @@ class AppError(HTTPException):
         code: str,
         message: str,
         details: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
-        super().__init__(status_code=status_code, detail=message)
+        super().__init__(status_code=status_code, detail=message, headers=headers)
         self.code = code
         self.message = message
         self.details = details or {}
@@ -64,15 +65,24 @@ class LockedError(AppError):
 
 
 class RateLimitedError(AppError):
-    def __init__(self, code: str = "RATE_LIMITED", message: str = "محاولات كثيرة جدًا، حاول لاحقًا", **kw: Any) -> None:
-        super().__init__(status.HTTP_429_TOO_MANY_REQUESTS, code, message, **kw)
+    """429 with a Retry-After header (seconds until the limit's window resets)."""
+
+    def __init__(self, code: str = "RATE_LIMITED", message: str = "محاولات كثيرة جدًا، حاول لاحقًا", retry_after: int = 60, **kw: Any) -> None:
+        details = {**kw.pop("details", {}), "retry_after": retry_after}
+        super().__init__(status.HTTP_429_TOO_MANY_REQUESTS, code, message, details=details, headers={"Retry-After": str(retry_after)}, **kw)
+        self.retry_after = retry_after
 
 
-async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
+def error_response(exc: AppError) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
         content={"error": {"code": exc.code, "message": exc.message, "details": exc.details}},
+        headers=exc.headers,
     )
+
+
+async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
+    return error_response(exc)
 
 
 async def http_exception_handler(_: Request, exc: HTTPException) -> JSONResponse:
