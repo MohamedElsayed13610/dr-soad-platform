@@ -25,7 +25,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P-SEC | done — 5 parts; backend 279 passed (batches), unit 16/16, lint + build green; audits clean (`SECURITY.md`) | `f01d441` `ef44a23` `0c6c5e3` `310bfcc` `c669801` |
 | P1 Tracks / groups / points / students | done — 4 parts; backend 303 passed (5 batches), unit 29/29, lint + build green; pip-audit + npm audit clean | `2652a11` `bcccd1e` `f78c4f6` + part 4 |
 | P2 Question bank | done | |
-| P3 Exams: builder, exam screen, results, أخطائي | in progress — 1/4 builder backend done | |
+| P3 Exams: builder, exam screen, results, أخطائي | in progress — 2/4 builder done | |
 | P4–P7 | queued | |
 
 ## P0 checklist
@@ -129,7 +129,11 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   draw, group freshness, difficulty split, copy with lesson + explanation), `PUT /{id}/blueprint` (redraw),
   `POST /{id}/questions/{qid}/replace`; bank lessons now carry counts per difficulty; exam detail signs all images
   in one query; cleanup job keeps shared files. 12 tests.
-- [ ] 2/4 builder screen (3 steps: lessons & percentages, preview with swap, schedule & publish).
+- [x] 2/4 builder screen: `/admin/exams/new` (step 1) and `/admin/exams/{id}/build?step=1|2|3` (percentages with live
+  counts and bank shortage warning, difficulty switch, dark summary; preview by lesson with «بدّل»; schedule &
+  publish). Checked in a browser: shortage disables the draw, draw → 15 questions, swap refused when the lesson has
+  no spare question and done when it has, publish, back to step 1 → redraw; 1440 / 390 px, light and dark.
+  Unit 36/36 (builder math matches the server).
 - [ ] 3/4 exam screen (paper, one question per screen, beads, flag, strike-out, reference sheet).
 - [ ] 4/4 results report (`/me/attempts/{id}/report`) + أخطائي (student_mistakes, practice quizzes, streak 2).
 

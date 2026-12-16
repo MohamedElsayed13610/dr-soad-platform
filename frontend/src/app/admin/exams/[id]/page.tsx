@@ -82,7 +82,10 @@ export default function ExamBuilderPage() {
             <span className="text-caption text-text-muted">{exam.course_title}{exam.group_name ? ` · ${exam.group_name}` : ""}</span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {exam.kind === "basic" && exam.blueprint && !exam.has_attempts ? (
+            <Button asChild variant="secondary"><Link href={`/admin/exams/${exam.id}/build?step=2`}>بدّل الأسئلة من البنك</Link></Button>
+          ) : null}
           <Button variant={exam.is_published ? "secondary" : "primary"} onClick={togglePublish} loading={publishExam.isPending || unpublishExam.isPending} disabled={!exam.is_published && !readyToPublish}>
             {exam.is_published ? "إلغاء النشر" : "نشر الامتحان"}
           </Button>

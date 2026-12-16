@@ -7,6 +7,8 @@ import type {
   AdminExamRow,
   AnswerKeyApplyIn,
   AnswerKeyPreview,
+  BasicExamInput,
+  Blueprint,
   ExamDeletePreview,
   ExamIn,
   ExamPatch,
@@ -143,3 +145,39 @@ export function usePreviewAnswerKey(examId: number) {
 export function useApplyAnswerKey(examId: number) {
   return useExamTreeMutation(examId, (payload: AnswerKeyApplyIn) => api.post<AdminExamDetail>(`/admin/exams/${examId}/answer-key`, payload));
 }
+
+// --- P3: Basics builder (SPEC §6.1) ---
+
+/** Step 1: saves a draft and draws its questions from the bank. */
+export function useBuildBasicExam() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: BasicExamInput) => api.post<AdminExamDetail>("/admin/exams/basic", payload),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["admin", "exams", data.id], data);
+      invalidateList(queryClient);
+      queryClient.invalidateQueries({ queryKey: ["admin", "bank"] });
+    },
+    meta: { silent: true },
+  });
+}
+
+/** Back to step 1 with new percentages: every question is drawn again. */
+export function useRedrawExam(examId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (blueprint: Blueprint) => api.put<AdminExamDetail>(`/admin/exams/${examId}/blueprint`, blueprint),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["admin", "exams", examId], data);
+      invalidateList(queryClient);
+      queryClient.invalidateQueries({ queryKey: ["admin", "bank"] });
+    },
+    meta: { silent: true },
+  });
+}
+
+/** Preview step: swap one question for another of the same lesson. */
+export function useReplaceQuestion(examId: number) {
+  return useExamTreeMutation(examId, (questionId: number) => api.post<AdminExamDetail>(`/admin/exams/${examId}/questions/${questionId}/replace`));
+}
+

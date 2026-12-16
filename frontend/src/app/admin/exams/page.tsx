@@ -57,7 +57,10 @@ export default function AdminExamsPage() {
           <h1 className="mt-1 text-h1">الامتحانات</h1>
           <p className="mt-1 text-body-sm text-text-muted">يُنشأ الامتحان كمسودة، ثم تنتقل مباشرة لإضافة الأسئلة.</p>
         </div>
-        <Button onClick={() => setCreateOpen(true)}><Plus size={17} /> إنشاء امتحان</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setCreateOpen(true)}><Plus size={17} /> امتحان يدوي</Button>
+          <Button asChild><Link href="/admin/exams/new"><Plus size={17} /> امتحان بيزكس جديد</Link></Button>
+        </div>
       </header>
 
       <section className="mt-6 flex flex-wrap items-center gap-3">

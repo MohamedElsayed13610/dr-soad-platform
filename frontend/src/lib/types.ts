@@ -528,9 +528,12 @@ export interface ExamIn {
 
 export type ExamPatch = Partial<ExamIn>;
 
+export type ExamKind = "basic" | "mock" | "practice" | "challenge";
+
 export interface AdminExamRow {
   id: number;
   title: string;
+  kind: ExamKind;
   course_title: string;
   group_name: string | null;
   state: ExamState;
@@ -560,6 +563,10 @@ export interface ExamQuestionOut {
   difficulty: Difficulty;
   points: number;
   choices: ExamChoiceOut[];
+  lesson_id: number | null;
+  bank_question_id: number | null;
+  explanation_text: string;
+  explanation_image_url: string | null;
 }
 
 export interface AdminExamDetail {
@@ -582,6 +589,8 @@ export interface AdminExamDetail {
   question_count: number;
   total_points: number;
   questions: ExamQuestionOut[];
+  kind: ExamKind;
+  blueprint: Blueprint | null;
 }
 
 export interface ExamDeletePreview {
@@ -1181,7 +1190,7 @@ export type ChoiceLetter = "A" | "B" | "C" | "D";
 
 export interface BankLessons {
   track: CourseTrack;
-  courses: { id: number; title: string; lessons: { id: number; title: string; count: number }[] }[];
+  courses: { id: number; title: string; lessons: { id: number; title: string; count: number; by_difficulty: Record<BankDifficulty, number> }[] }[];
   no_lesson_count: number;
 }
 
@@ -1226,3 +1235,19 @@ export interface BankImportRow {
   lesson_id: number | null;
   errors: string[];
 }
+
+// ------------------------------------------------------------ Basics builder (P3, SPEC §6.1) ----
+export interface Blueprint {
+  total: number;
+  lessons: { lesson_id: number; percent: number }[];
+  difficulty: Record<BankDifficulty, number> | null;
+}
+
+export interface BasicExamInput {
+  title: string;
+  course_id: number;
+  group_id: number | null;
+  duration_minutes: number;
+  blueprint: Blueprint;
+}
+
