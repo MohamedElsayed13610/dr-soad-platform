@@ -11,8 +11,7 @@ from app.models.exams import ChoiceLabel, Exam, ExamAttempt, ExamChoice, ExamQue
 from app.models.files import PendingFileDeletion
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 
-FAKE_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
-FAKE_JPEG = b"\xff\xd8\xff" + b"\x00" * 32
+from tests.images import FAKE_JPEG, FAKE_PNG  # noqa: E402 — real image bytes (uploads are re-encoded)
 
 
 def _make_course(db_session, title="ACT Math"):

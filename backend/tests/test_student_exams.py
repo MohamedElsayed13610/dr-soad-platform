@@ -17,7 +17,7 @@ from app.models.exams import AttemptStatus, ExamAttempt
 from app.models.groups import Enrollment
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 
-FAKE_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+from tests.images import FAKE_PNG  # noqa: E402 — real image bytes (uploads are re-encoded)
 
 
 def _make_course(db_session, title="ACT Reading"):

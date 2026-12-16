@@ -7,7 +7,7 @@ from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRo
 
 # Minimal-but-valid file bytes for magic-byte sniffing (storage_r2.sniff_content_type).
 FAKE_PDF = b"%PDF-1.4\n%fake pdf content for tests\n%%EOF"
-FAKE_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+from tests.images import FAKE_PNG  # noqa: E402 — real image bytes (uploads are re-encoded)
 
 
 def _make_course(db_session, *, title="SAT Math — Basics", published=True):

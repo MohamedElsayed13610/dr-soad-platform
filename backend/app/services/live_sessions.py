@@ -24,6 +24,7 @@ from app.models.live import AttendanceRecord, AttendanceSource, AttendanceStatus
 from app.core.config import settings
 from app.services.audit import record_audit
 from app.services.excel_style import write_report_sheet
+from app.services.excel_safe import save_workbook
 from app.schemas.live import (
     AdminLiveSessionOut,
     AttendanceRow,
@@ -334,7 +335,7 @@ def export_attendance_xlsx(sheet: AttendanceSheetOut, *, academy_name: str = DEF
         column_widths=[14, 24, 8, 12, 16, 30],
     )
     buf = io.BytesIO()
-    wb.save(buf)
+    save_workbook(wb, buf)
     return buf.getvalue()
 
 

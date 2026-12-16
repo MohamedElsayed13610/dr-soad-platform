@@ -7,6 +7,8 @@ speaks the same S3 API, so this code is identical in dev and production.
 
 from __future__ import annotations
 
+import io
+import re
 import threading
 import uuid
 from typing import Any
@@ -100,6 +102,66 @@ def backup_client():
 
 def backup_bucket() -> str:
     return settings.backup_r2_bucket or settings.r2_bucket_backups
+
+
+# Decompression-bomb guard: no legitimate cover/logo/question image needs more pixels than this.
+MAX_IMAGE_PIXELS = 40_000_000
+_PIL_FORMAT = {"image/png": "PNG", "image/jpeg": "JPEG", "image/webp": "WEBP"}
+# PDF features that run code or carry other files. A heuristic (compressed object streams can hide
+# them); the files are also served from the storage origin, never from the platform's own.
+_PDF_ACTIVE_MARKERS = re.compile(rb"/(?:JavaScript|JS|Launch|EmbeddedFile|RichMedia|XFA)\b")
+
+
+def _corrupt() -> ValidationAppError:
+    return ValidationAppError(code="FILE_CORRUPT", message="الملف تالف أو نوعه مش زي ما هو مكتوب")
+
+
+def _reencode_image(content: bytes, content_type: str) -> bytes:
+    """Decodes the image for real and saves a fresh copy: drops EXIF (GPS, camera), colour
+    profiles, comments and anything appended after the image data (SECURITY.md B6)."""
+    from PIL import Image, ImageOps, UnidentifiedImageError
+
+    fmt = _PIL_FORMAT[content_type]
+    try:
+        with Image.open(io.BytesIO(content)) as probe:
+            if probe.format != fmt or probe.width * probe.height > MAX_IMAGE_PIXELS:
+                raise _corrupt()
+            probe.verify()
+        with Image.open(io.BytesIO(content)) as img:
+            img.load()
+            image = ImageOps.exif_transpose(img)
+            if fmt == "JPEG" and image.mode not in ("RGB", "L"):
+                image = image.convert("RGB")
+            out = io.BytesIO()
+            options = {"JPEG": {"quality": 88, "optimize": True}, "WEBP": {"quality": 85}, "PNG": {"optimize": True}}[fmt]
+            image.save(out, fmt, **options)
+            return out.getvalue()
+    except ValidationAppError:
+        raise
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError):
+        raise _corrupt() from None
+
+
+def _check_pdf(content: bytes) -> None:
+    if b"%%EOF" not in content[-4096:]:
+        raise _corrupt()
+    if _PDF_ACTIVE_MARKERS.search(content):
+        raise ValidationAppError(code="PDF_ACTIVE_CONTENT", message="ملف الـ PDF فيه سكريبت أو ملفات مدمجة. احفظيه PDF عادي وارفعيه تاني")
+
+
+def sanitize_upload(purpose: str, content: bytes) -> tuple[str, bytes]:
+    """Validates an upload for its purpose and returns (content type, bytes to store): images are
+    re-encoded, PDFs checked. SVG/HTML/anything unsniffable never passes (SECURITY.md B6)."""
+    content_type = validate_upload(purpose, content)
+    if content_type in _PIL_FORMAT:
+        cleaned = _reencode_image(content, content_type)
+        _, max_bytes = ALLOWED_BY_PURPOSE[purpose]
+        if len(cleaned) > max_bytes:
+            raise ValidationAppError(code="FILE_TOO_LARGE", message=f"حجم الملف أكبر من الحد المسموح ({max_bytes // 1024} كيلوبايت)")
+        return content_type, cleaned
+    if content_type == "application/pdf":
+        _check_pdf(content)
+    return content_type, content
 
 
 def validate_upload(purpose: str, content: bytes) -> str:

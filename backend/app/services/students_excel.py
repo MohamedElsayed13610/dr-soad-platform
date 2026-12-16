@@ -7,7 +7,9 @@ of, so re-ordered or re-labelled columns still import correctly as long as the k
 from __future__ import annotations
 
 import csv
+import itertools
 import io
+import zipfile
 from datetime import timezone
 
 from fastapi import Request
@@ -22,6 +24,7 @@ from app.models.identity import GradeLevel, StudentProfile, SubscriptionStatus, 
 from app.services.audit import record_audit
 from app.services.excel_style import write_report_sheet
 from app.services.students import generate_student_code
+from app.services.excel_safe import save_workbook
 from app.schemas.students import (
     CredentialsRow,
     ImportCommitOut,
@@ -47,6 +50,21 @@ COLUMNS: list[tuple[str, str, str, bool]] = [
 ]
 MAX_ROWS = 2000
 MAX_BYTES = 2 * 1024 * 1024
+MAX_COLUMNS = 30
+MAX_CELL_CHARS = 300
+# An .xlsx is a zip: its unpacked size is checked before openpyxl opens it (zip bombs).
+MAX_XLSX_UNPACKED_BYTES = 40 * 1024 * 1024
+MAX_XLSX_ENTRIES = 200
+
+
+def _check_xlsx_container(content: bytes) -> None:
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            entries = archive.infolist()
+    except zipfile.BadZipFile:
+        raise ValueError("الملف تالف أو مش ملف Excel. استخدمي القالب المتاح للتحميل") from None
+    if len(entries) > MAX_XLSX_ENTRIES or sum(e.file_size for e in entries) > MAX_XLSX_UNPACKED_BYTES:
+        raise ValueError("الملف كبير جدًا بعد فكّه. استخدمي القالب المتاح للتحميل")
 
 
 def build_template_workbook() -> bytes:
@@ -56,7 +74,7 @@ def build_template_workbook() -> bytes:
     ws.append([f"{key}: {en} / {ar}" for key, en, ar, _ in COLUMNS])
     ws.append(["", "محمد أحمد", "", "", "G12", "academy", "active"])
     buf = io.BytesIO()
-    wb.save(buf)
+    save_workbook(wb, buf)
     return buf.getvalue()
 
 
@@ -71,22 +89,40 @@ def _parse_rows(content: bytes, filename: str) -> list[dict]:
     if len(content) > MAX_BYTES:
         raise ValueError("الملف أكبر من 2 ميجابايت")
 
+    # Header + MAX_ROWS data rows + 1 more to notice an over-long file. Rows are read lazily, so a
+    # huge sheet never sits in memory, and an over-long file is refused instead of silently cut
+    # (SECURITY.md B8).
+    limit = MAX_ROWS + 2
     if filename.lower().endswith(".csv"):
-        text = content.decode("utf-8-sig")
-        reader = csv.reader(io.StringIO(text))
-        rows = list(reader)
+        try:
+            text = content.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            raise ValueError("الملف مش CSV بترميز UTF-8. احفظيه من Excel كـ CSV UTF-8 أو استخدمي القالب") from None
+        rows = [row[:MAX_COLUMNS] for row in itertools.islice(csv.reader(io.StringIO(text)), limit)]
     else:
-        wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
-        ws = wb.active
-        rows = [[cell if cell is not None else "" for cell in row] for row in ws.iter_rows(values_only=True)]
+        _check_xlsx_container(content)
+        try:
+            wb = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+            ws = wb.active
+            rows = [
+                [cell if cell is not None else "" for cell in row[:MAX_COLUMNS]]
+                for row in itertools.islice(ws.iter_rows(values_only=True), limit)
+            ]
+            wb.close()
+        except ValueError:
+            raise
+        except Exception:  # noqa: BLE001 — any parse failure of an uploaded file is the file's fault
+            raise ValueError("الملف تالف أو مش ملف Excel. استخدمي القالب المتاح للتحميل") from None
 
     if not rows:
         return []
     header = [_header_key(str(cell)) for cell in rows[0]]
     if "full_name" not in header:
         raise ValueError("رأس الملف غير صحيح — استخدم القالب المتاح للتحميل")
+    if len(rows) > MAX_ROWS + 1:
+        raise ValueError(f"الملف فيه أكتر من {MAX_ROWS} طالب. قسّميه على أكتر من ملف")
 
-    data_rows = rows[1 : MAX_ROWS + 1]
+    data_rows = rows[1:]
     result = []
     for raw in data_rows:
         if all(str(cell).strip() == "" for cell in raw):
@@ -94,7 +130,7 @@ def _parse_rows(content: bytes, filename: str) -> list[dict]:
         record = {}
         for idx, key in enumerate(header):
             if key and idx < len(raw):
-                record[key] = str(raw[idx]).strip() if raw[idx] is not None else ""
+                record[key] = str(raw[idx]).strip()[:MAX_CELL_CHARS] if raw[idx] is not None else ""
         result.append(record)
     return result
 
@@ -198,7 +234,7 @@ def build_credentials_workbook(rows: list[CredentialsRow], *, academy_name: str 
         academy_name=academy_name, column_widths=[16, 28, 16],
     )
     buf = io.BytesIO()
-    wb.save(buf)
+    save_workbook(wb, buf)
     return buf.getvalue()
 
 
@@ -221,5 +257,5 @@ def build_students_export(rows: list[StudentRow], *, academy_name: str = DEFAULT
         column_widths=[14, 24, 26, 8, 10, 12, 8, 9, 9, 16],
     )
     buf = io.BytesIO()
-    wb.save(buf)
+    save_workbook(wb, buf)
     return buf.getvalue()

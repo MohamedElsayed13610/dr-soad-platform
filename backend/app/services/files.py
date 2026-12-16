@@ -20,7 +20,7 @@ from app.services import storage_r2
 
 
 def save_upload(db: Session, academy_id: int, purpose: str, content: bytes, original_name: str, uploaded_by: User) -> File:
-    content_type = storage_r2.validate_upload(purpose, content)
+    content_type, content = storage_r2.sanitize_upload(purpose, content)
     ext = storage_r2.ext_for_content_type(content_type)
     key = storage_r2.new_storage_key(academy_id, purpose, ext)
     storage_r2.upload_bytes(settings.r2_bucket_files, key, content, content_type)

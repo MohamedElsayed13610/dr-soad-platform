@@ -4,6 +4,8 @@ from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, Up
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_academy_id, require_admin
+from app.core.errors import ValidationAppError
+from app.core.uploads import read_capped
 from app.db.session import get_db
 from app.models.identity import User
 from app.schemas.admin_attempts import AdminAttemptDetail, AdminAttemptRow, ExtraTimeIn, NewAttemptIn, UnlockAttemptIn
@@ -25,6 +27,7 @@ from app.schemas.exams import (
 )
 from app.services import admin_attempts as attempts_svc
 from app.services import exams as svc
+from app.services.storage_r2 import ALLOWED_BY_PURPOSE
 
 router = APIRouter(prefix="/admin/exams", tags=["admin:exams"])
 questions_router = APIRouter(prefix="/admin/questions", tags=["admin:exams"])
@@ -88,7 +91,10 @@ async def upload_question_images(
     admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db),
 ):
     exam = svc.get_exam_or_404(db, academy_id, exam_id)
-    contents = [(f.filename or "", await f.read()) for f in files]
+    if len(files) > 10:
+        raise ValidationAppError(code="TOO_MANY_FILES", message="حد أقصى 10 صور لكل طلب")
+    max_bytes = ALLOWED_BY_PURPOSE["question_image"][1]
+    contents = [(f.filename or "", await read_capped(f, max_bytes)) for f in files]
     meta = QuestionImageMeta(topic=topic, difficulty=difficulty, points=points)
     return svc.add_image_questions(db, academy_id, exam, contents, meta, admin, request)
 

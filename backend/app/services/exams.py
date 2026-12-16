@@ -34,6 +34,7 @@ from app.models.identity import User
 from app.services import storage_r2
 from app.services.answer_key import parse_answer_key
 from app.services.audit import record_audit
+from app.services.excel_safe import save_workbook
 from app.schemas.common import Page
 from app.schemas.exams import (
     AdminExamDetail,
@@ -329,7 +330,7 @@ def add_image_questions(db: Session, academy_id: int, exam: Exam, files: list[tu
 
     created = 0
     for filename, content in ordered:
-        content_type = storage_r2.validate_upload("question_image", content)
+        content_type, content = storage_r2.sanitize_upload("question_image", content)
         ext = storage_r2.ext_for_content_type(content_type)
         key = storage_r2.new_storage_key(academy_id, "question_image", ext)
         storage_r2.upload_bytes(settings.r2_bucket_files, key, content, content_type)
@@ -539,5 +540,5 @@ def export_exam_results_xlsx(exam: Exam, rows: list[ExamResultRow]) -> bytes:
     import io
 
     buf = io.BytesIO()
-    wb.save(buf)
+    save_workbook(wb, buf)
     return buf.getvalue()

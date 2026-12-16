@@ -26,7 +26,7 @@ from tests.test_student_exams import (
     _publish,
 )
 
-FAKE_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+from tests.images import FAKE_PNG  # noqa: E402 — real image bytes (uploads are re-encoded)
 
 REMOVED_TABLES = {"exam_passages", "point_ledger"}
 REMOVED_COLUMNS = {

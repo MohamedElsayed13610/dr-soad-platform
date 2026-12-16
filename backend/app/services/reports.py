@@ -22,6 +22,7 @@ from app.services.access import accessible_course_ids, effective_subscription_st
 from app.services.excel_style import write_report_sheet
 from app.services.lessons import course_progress_percent
 from app.services.students import get_student_or_404, student_filter_stmt
+from app.services.excel_safe import save_workbook
 from app.schemas.common import Page
 from app.schemas.reports import (
     CourseProgressOut,
@@ -60,7 +61,6 @@ def list_student_reports(
         return Page[StudentReportRow](items=[], total=total, page=page, page_size=page_size)
 
     users = {r.User.id: r.User for r in rows}
-    profiles = {r.User.id: r.StudentProfile for r in rows}
     user_ids = list(users.keys())
 
     # -- accessible course ids per student (direct + group), for lesson-progress totals below --
@@ -144,7 +144,7 @@ def export_student_reports_xlsx(rows: list[StudentReportRow], *, academy_name: s
         column_widths=[14, 22, 8, 10, 12, 11, 9, 12, 12, 11, 13, 16],
     )
     buf = io.BytesIO()
-    wb.save(buf)
+    save_workbook(wb, buf)
     return buf.getvalue()
 
 
@@ -241,7 +241,7 @@ def export_student_report_detail_xlsx(detail: StudentReportDetail, *, academy_na
     )
 
     buf = io.BytesIO()
-    wb.save(buf)
+    save_workbook(wb, buf)
     return buf.getvalue()
 
 

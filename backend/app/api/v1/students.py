@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import current_academy_id, require_admin
 from app.core.errors import ValidationAppError
+from app.core.uploads import read_capped
 from app.db.session import get_db
 from app.models.identity import User
 from app.schemas.common import Page
@@ -67,7 +68,7 @@ def import_template(_: User = Depends(require_admin)):
 
 @router.post("/import/preview", response_model=ImportPreviewOut)
 async def import_preview(file: UploadFile = File(...), admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
-    content = await file.read()
+    content = await read_capped(file, excel_svc.MAX_BYTES)
     try:
         rows = excel_svc.preview_import(db, academy_id, content, file.filename or "import.xlsx")
     except ValueError as exc:

@@ -13,8 +13,8 @@ from app.db.scope import get_default_academy_id
 from app.main import app as fastapi_app
 from app.models.identity import AdminProfile, StudentProfile, SubscriptionStatus, User, UserRole
 
-FAKE_PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
-FAKE_PDF = b"%PDF-1.4\n" + b"\x00" * 32
+from tests.images import FAKE_PNG  # noqa: E402 — real image bytes (uploads are re-encoded)
+FAKE_PDF = b"%PDF-1.4\n" + b"\x00" * 32 + b"\n%%EOF"  # a PDF must end with %%EOF (P-SEC upload check)
 APPEARANCE = "/api/v1/admin/settings/appearance"
 
 

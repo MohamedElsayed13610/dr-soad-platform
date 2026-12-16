@@ -136,3 +136,15 @@ Tests: `backend/tests/test_security_p1.py` (12), `frontend/unit/client-ip.test.t
 5. YouTube links stay possible, but anyone with the id can watch an unlisted video; use them only for free content.
 
 Tests: `backend/tests/test_security_p2.py` (15), `frontend/unit/safe-url.test.ts` (2).
+
+### Part 3/5 — uploads, Excel, admin audit
+
+| Finding | Now | Where |
+|---|---|---|
+| B6 upload size | Request bodies over the route's limit are refused with **413** before parsing (from `Content-Length`; a body sent without one is counted and refused with 400/413). Limits: file upload 21 MB, question images 9 MB, import 3 MB, any JSON body 2 MB. Files are read in 64 KB chunks and stop at the purpose's limit (`read_capped`). | `core/uploads.py`, `main.py` |
+| B6 file content | Type comes from magic bytes only (SVG, HTML and anything unknown are refused). **Images are decoded and re-encoded** with Pillow: EXIF (GPS, camera), colour profiles, comments and anything appended after the image are dropped; > 40 MP refused (decompression bombs); header-only fakes → `FILE_CORRUPT`. **PDFs** must end with `%%EOF` and must not contain `/JavaScript`, `/JS`, `/Launch`, `/EmbeddedFile`, `/RichMedia` or `/XFA` (`PDF_ACTIVE_CONTENT`). This is a heuristic: compressed object streams can hide those names, so PDFs are also served only from the storage origin with a short signed URL. | `services/storage_r2.py` `sanitize_upload` |
+| A4 Excel export | Every workbook is saved through `save_workbook`: all text cells are stored as text, and text starting with `=` `+` `-` `@` (or tab/CR/LF) gets a leading `'`. Plain numbers and phone numbers stay as they are. There are no CSV exports. | `services/excel_safe.py` (7 save sites) |
+| B8 Excel import | xlsx zips are checked before opening (≤ 40 MB unpacked, ≤ 200 entries); a corrupt file or non-UTF-8 CSV → 422 with a clear message instead of 500; rows are read lazily and a file with more than 2,000 students is refused (no longer silently cut); ≤ 30 columns, cells cut at 300 characters; the commit body is capped at 2,000 rows. | `services/students_excel.py`, `schemas/students.py` |
+| B11 admin audit | Routes that already write their own audit entry keep it. Every other successful admin write (course builder: sections, lessons, materials and their links, uploads, …) gets an `admin.write` row with method + path, and every export an `admin.export` row. Routes marked by `record_audit` are not logged twice. Recording opens are audited (part 2); login events too (part 1). The auto-submit job's submits are recorded on the attempt (`submit_source`). | `services/admin_audit.py`, `services/audit.py`, `main.py` |
+
+Tests: `backend/tests/test_security_p3.py` (8); upload tests now use real images (`tests/images.py`).

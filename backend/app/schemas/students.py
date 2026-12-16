@@ -126,7 +126,8 @@ class ImportPreviewOut(BaseModel):
 
 
 class ImportCommitRequest(BaseModel):
-    rows: list[dict]
+    # Same cap as the preview (students_excel.MAX_ROWS): each row hashes a password (SECURITY.md B8).
+    rows: list[dict] = Field(max_length=2000)
 
 
 class ImportCreatedRow(BaseModel):

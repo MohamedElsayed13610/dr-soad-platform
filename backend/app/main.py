@@ -9,6 +9,8 @@ from app.api.v1.router import router as v1_router
 from app.core.config import settings
 from app.core.errors import AppError, RateLimitedError, app_error_handler, error_response, http_exception_handler, validation_exception_handler
 from app.core.rate_limit import check_request
+from app.core.uploads import BodySizeLimitMiddleware
+from app.services.admin_audit import audit_admin_request
 from app.core.security import decode_access_token
 from app.jobs import scheduler as jobs_scheduler
 
@@ -53,6 +55,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Oversized bodies are refused before they are parsed (SECURITY.md B6). Added before the
+# function middlewares below, so rate limits and security headers still wrap its 413.
+app.add_middleware(BodySizeLimitMiddleware, prefix=settings.api_prefix)
 
 
 def _request_user_id(request) -> str | None:
@@ -65,6 +70,14 @@ def _request_user_id(request) -> str | None:
         return str(decode_access_token(token)["sub"])
     except Exception:  # noqa: BLE001 — an invalid token just means "anonymous" here
         return None
+
+
+@app.middleware("http")
+async def admin_audit(request, call_next):
+    """Every successful admin write/export not already audited by its route (SECURITY.md B11)."""
+    response = await call_next(request)
+    await audit_admin_request(request, response.status_code)
+    return response
 
 
 @app.middleware("http")
