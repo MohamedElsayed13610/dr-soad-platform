@@ -26,6 +26,8 @@ export default function ExamAttemptPage() {
 
   if (data.status === "locked") return <LockedScreen violationCount={data.violation_count} violationLimit={data.violation_limit} />;
   if (data.status === "submitted" || data.status === "expired") return <ClosedScreen status={data.status} />;
+  // Only a running attempt carries its questions; any other state starts from the exam page.
+  if (data.status !== "in_progress") return <NotStartedScreen />;
 
   return <ActiveRunner attemptId={attemptId} initial={data} />;
 }
@@ -45,6 +47,17 @@ function LockedScreen({ violationCount, violationLimit }: { violationCount: numb
       <p className="text-body-sm text-danger-fg">
         تم قفل هذه المحاولة بعد {violationCount} من {violationLimit} مخالفات مسموحة (مغادرة الصفحة أو تبديل النافذة). تواصل مع الإدارة لإعادة فتحها.
       </p>
+      <BackToExams />
+    </div>
+  );
+}
+
+function NotStartedScreen() {
+  return (
+    <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-lg border border-border bg-surface-2 py-14 px-6 text-center">
+      <Clock size={28} className="text-text-muted" />
+      <h2 className="text-h3">المحاولة لسه ما بدأتش</h2>
+      <p className="text-body-sm text-text-muted">ابدأ الامتحان من صفحة الامتحانات عشان الوقت يبدأ يتحسب.</p>
       <BackToExams />
     </div>
   );

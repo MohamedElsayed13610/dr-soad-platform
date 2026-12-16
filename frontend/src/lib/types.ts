@@ -304,10 +304,13 @@ export interface StudentMaterial {
   is_downloadable: boolean;
 }
 
+// The player never gets the stored recording link (SECURITY.md B4): an embed URL (signed for
+// Bunny Stream) or, for links that can't be embedded, an access-checked redirect on the API.
 export interface Recording {
-  url: string;
+  kind: "bunny" | "cfstream" | "youtube" | "drive" | "zoom" | "other";
   embed_url: string | null;
-  kind: "youtube" | "drive" | "zoom" | "other";
+  open_url: string | null;
+  expires_at: string | null;
 }
 
 export interface LessonDetail {
@@ -400,7 +403,8 @@ export interface LiveSessionCard {
   provider: string;
   starts_at: string;
   ends_at: string;
-  recording_url: string | null;
+  // An access-checked redirect on the API, never the stored link (SECURITY.md B4).
+  recording_open_url: string | null;
   can_join: boolean;
   join_opens_at: string;
   my_attendance: MyAttendance;

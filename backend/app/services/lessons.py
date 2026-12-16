@@ -5,19 +5,18 @@ this module never trusts a lesson/course id without re-checking who's asking.
 
 from __future__ import annotations
 
-import re
-from urllib.parse import urlparse, parse_qs
-
 from fastapi import Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.errors import ForbiddenError, NotFoundError
+from app.core.config import settings
+from app.core.errors import NotFoundError
 from app.core.time import utcnow
 from app.models.courses import Course, Lesson, LessonMaterial, LessonProgress, Section
 from app.models.files import File
 from app.models.identity import StudentProfile, User
 from app.services import files as files_svc
+from app.services import video as video_svc
 from app.services.access import StudentAccess, accessible_course_ids, has_course_access, subscription_allows_access
 from app.services.audit import record_audit
 from app.schemas.courses import (
@@ -27,7 +26,6 @@ from app.schemas.courses import (
     ProgressUpdateOut,
     RecordedLessonRow,
     RecordedLessonsGroup,
-    RecordingOut,
     StudentLessonSummary,
     StudentMaterialOut,
     StudentSectionOut,
@@ -164,50 +162,24 @@ def recorded_lessons(db: Session, user: User) -> list[RecordedLessonsGroup]:
     return groups
 
 
-_YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "youtu.be", "m.youtube.com"}
-_DRIVE_HOSTS = {"drive.google.com"}
-_ZOOM_HOSTS = {"zoom.us", "www.zoom.us"}
+def _student_lesson(db: Session, user: User, lesson_id: int) -> tuple[Lesson, Course]:
+    """The lesson, if this student may see it: it exists, its course is published, and the
+    student has access (group + subscription). Same 404 otherwise, so ids can't be probed."""
+    lesson = db.get(Lesson, lesson_id)
+    section = db.get(Section, lesson.section_id) if lesson else None
+    course = db.get(Course, section.course_id) if section else None
+    profile = db.get(StudentProfile, user.id)
+    if course is None or not course.is_published or not has_course_access(db, user, profile, course.id):
+        raise NotFoundError(code="LESSON_NOT_FOUND", message="الدرس غير موجود أو غير متاح لك")
+    return lesson, course
 
 
-def _recording_info(url: str | None) -> RecordingOut | None:
-    if not url:
-        return None
-    try:
-        parsed = urlparse(url)
-    except ValueError:
-        return RecordingOut(url=url, embed_url=None, kind="other")
-
-    host = (parsed.hostname or "").lower()
-    if host in _YOUTUBE_HOSTS:
-        video_id = None
-        if host == "youtu.be":
-            video_id = parsed.path.lstrip("/").split("/")[0] or None
-        else:
-            qs = parse_qs(parsed.query)
-            video_id = (qs.get("v") or [None])[0]
-            if not video_id:
-                match = re.search(r"/embed/([\w-]+)", parsed.path)
-                video_id = match.group(1) if match else None
-        embed = f"https://www.youtube-nocookie.com/embed/{video_id}" if video_id else None
-        return RecordingOut(url=url, embed_url=embed, kind="youtube")
-    if host in _DRIVE_HOSTS:
-        match = re.search(r"/d/([\w-]+)", parsed.path)
-        embed = f"https://drive.google.com/file/d/{match.group(1)}/preview" if match else None
-        return RecordingOut(url=url, embed_url=embed, kind="drive")
-    if host in _ZOOM_HOSTS:
-        return RecordingOut(url=url, embed_url=None, kind="zoom")
-    return RecordingOut(url=url, embed_url=None, kind="other")
+def _recording_open_url(lesson_id: int) -> str:
+    return f"{settings.api_prefix}/me/lessons/{lesson_id}/recording"
 
 
 def lesson_detail(db: Session, user: User, lesson_id: int) -> LessonDetailOut:
-    lesson = db.scalar(select(Lesson).where(Lesson.id == lesson_id).options(selectinload(Lesson.materials)))
-    if not lesson:
-        raise NotFoundError(code="LESSON_NOT_FOUND", message="الدرس غير موجود")
-    section = db.get(Section, lesson.section_id)
-    course = db.get(Course, section.course_id)
-    profile = db.get(StudentProfile, user.id)
-    if not has_course_access(db, user, profile, course.id) or not course.is_published:
-        raise NotFoundError(code="LESSON_NOT_FOUND", message="الدرس غير موجود أو غير متاح لك")
+    lesson, course = _student_lesson(db, user, lesson_id)
 
     siblings = db.scalars(
         select(Lesson.id).join(Section, Section.id == Lesson.section_id)
@@ -225,25 +197,21 @@ def lesson_detail(db: Session, user: User, lesson_id: int) -> LessonDetailOut:
     for m in lesson.materials:
         url = m.url
         if m.material_type.value == "file" and m.file_id:
-            result = files_svc.signed_url(db, m.file_id, expires_in=300)
+            # View-only files open in the browser; downloadable ones download (SECURITY.md B4).
+            disposition = "attachment" if m.is_downloadable else "inline"
+            result = files_svc.signed_url(db, m.file_id, expires_in=300, disposition=disposition)
             url = result[0] if result else None
         materials_out.append(StudentMaterialOut(id=m.id, title=m.title, material_type=m.material_type.value, url=url, is_downloadable=m.is_downloadable))
 
     return LessonDetailOut(
         id=lesson.id, title=lesson.title, description=lesson.description, course_id=course.id, course_title=course.title,
-        recording=_recording_info(lesson.recording_url), materials=materials_out,
+        recording=video_svc.playback(lesson.recording_url, open_url=_recording_open_url(lesson.id)), materials=materials_out,
         prev_id=prev_id, next_id=next_id, completed=completed,
     )
 
 
 def update_progress(db: Session, user: User, lesson_id: int, completed: bool, request: Request | None) -> ProgressUpdateOut:
-    lesson = db.get(Lesson, lesson_id)
-    if not lesson:
-        raise NotFoundError(code="LESSON_NOT_FOUND", message="الدرس غير موجود")
-    section = db.get(Section, lesson.section_id)
-    profile = db.get(StudentProfile, user.id)
-    if not has_course_access(db, user, profile, section.course_id):
-        raise ForbiddenError(code="NO_COURSE_ACCESS", message="غير مشترك في هذا الكورس أو انتهى الاشتراك")
+    lesson, course = _student_lesson(db, user, lesson_id)
 
     progress = db.scalar(select(LessonProgress).where(LessonProgress.user_id == user.id, LessonProgress.lesson_id == lesson_id))
     if not progress:
@@ -252,8 +220,7 @@ def update_progress(db: Session, user: User, lesson_id: int, completed: bool, re
     progress.completed = completed
     progress.completed_at = utcnow() if completed else None
 
-    academy_id = db.scalar(select(Course.academy_id).where(Course.id == section.course_id))
-    record_audit(db, academy_id=academy_id, actor=user, action="lesson.progress", entity_type="lesson", entity_id=str(lesson_id), summary={"completed": completed}, request=request)
+    record_audit(db, academy_id=course.academy_id, actor=user, action="lesson.progress", entity_type="lesson", entity_id=str(lesson_id), summary={"completed": completed}, request=request)
     db.commit()
     return ProgressUpdateOut(completed=completed)
 
@@ -262,12 +229,20 @@ def material_download_url(db: Session, user: User, material_id: int) -> str:
     material = db.get(LessonMaterial, material_id)
     if not material or material.material_type.value != "file" or not material.file_id:
         raise NotFoundError(code="MATERIAL_NOT_FOUND", message="المرفق غير موجود")
-    lesson = db.get(Lesson, material.lesson_id)
-    section = db.get(Section, lesson.section_id)
-    profile = db.get(StudentProfile, user.id)
-    if not has_course_access(db, user, profile, section.course_id):
-        raise ForbiddenError(code="NO_COURSE_ACCESS", message="غير مشترك في هذا الكورس أو انتهى الاشتراك")
-    result = files_svc.signed_url(db, material.file_id, expires_in=300)
+    _student_lesson(db, user, material.lesson_id)
+    disposition = "attachment" if material.is_downloadable else "inline"
+    result = files_svc.signed_url(db, material.file_id, expires_in=300, disposition=disposition)
     if not result:
         raise NotFoundError(code="FILE_NOT_FOUND", message="الملف غير موجود")
     return result[0]
+
+
+def recording_redirect_url(db: Session, user: User, lesson_id: int, request: Request | None) -> str:
+    """The stored link of a recording that can't be embedded (Zoom cloud recording, other host),
+    only for a student who may watch the lesson, and audited (SECURITY.md B4)."""
+    lesson, course = _student_lesson(db, user, lesson_id)
+    if not lesson.recording_url:
+        raise NotFoundError(code="RECORDING_NOT_FOUND", message="لا يوجد تسجيل لهذا الدرس")
+    record_audit(db, academy_id=course.academy_id, actor=user, action="lesson.recording_open", entity_type="lesson", entity_id=str(lesson.id), request=request)
+    db.commit()
+    return lesson.recording_url

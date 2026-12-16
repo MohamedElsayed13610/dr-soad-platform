@@ -167,7 +167,8 @@ def test_material_with_uploaded_file_and_signed_download(admin_client, client, d
     other_student = _make_student(db_session, code="TA-050081")
     other_authed = _login_student(client, "TA-050081")
     forbidden = other_authed.get(f"/api/v1/me/materials/{material_id}/download", follow_redirects=False)
-    assert forbidden.status_code == 403
+    # Same 404 as the lesson page itself, so lesson/material ids can't be probed (P-SEC).
+    assert forbidden.status_code == 404
 
 
 def test_material_rejects_both_url_and_file_id(admin_client, db_session):
@@ -255,7 +256,7 @@ def test_student_cannot_mark_progress_without_access(client, db_session):
     _make_student(db_session, code="TA-050050")
     authed = _login_student(client, "TA-050050")
     response = authed.put(f"/api/v1/me/lessons/{lesson_row.id}/progress", json={"completed": True})
-    assert response.status_code == 403
+    assert response.status_code == 404  # same answer as for a lesson that doesn't exist (P-SEC)
 
 
 def test_lesson_detail_valid_access(admin_client, client, db_session):

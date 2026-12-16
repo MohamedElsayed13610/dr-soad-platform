@@ -21,6 +21,7 @@ from app.models.courses import Course
 from app.models.groups import GroupMembership, StudentGroup
 from app.models.identity import User
 from app.models.live import AttendanceRecord, AttendanceSource, AttendanceStatus, LiveSession
+from app.core.config import settings
 from app.services.audit import record_audit
 from app.services.excel_style import write_report_sheet
 from app.schemas.live import (
@@ -374,7 +375,8 @@ def list_my_sessions(db: Session, academy_id: int, user: User, status_filter: st
         row = attendance.get(s.id)
         out.append(LiveSessionCard(
             id=s.id, title=s.title, course_id=s.course_id, course_title=course_titles.get(s.course_id, ""),
-            provider=s.provider, starts_at=s.starts_at, ends_at=s.ends_at, recording_url=s.recording_url if window == "ended" else None,
+            provider=s.provider, starts_at=s.starts_at, ends_at=s.ends_at,
+            recording_open_url=f"{settings.api_prefix}/me/live-sessions/{s.id}/recording" if window == "ended" and s.recording_url else None,
             can_join=can_join, join_opens_at=join_opens_at,
             my_attendance=MyAttendance(status=row.status.value if row else "unmarked", joined_at=row.joined_at if row else None),
         ))
@@ -393,6 +395,24 @@ def _late_threshold_minutes(db: Session, academy_id: int) -> int:
 
     row = db.get(AcademySettings, academy_id)
     return row.late_threshold_minutes if row else 10
+
+
+def recording_redirect_url(db: Session, academy_id: int, user: User, session_id: int, request: Request | None) -> str:
+    """An ended session's recording link, only for a student in its audience; audited (SECURITY.md B4)."""
+    from app.services.access import load_student_access
+
+    session = db.scalar(select(LiveSession).where(LiveSession.id == session_id, LiveSession.academy_id == academy_id))
+    access = load_student_access(db, user)
+    visible = (
+        session is not None and session.is_active and session.recording_url and access.subscription_ok
+        and session.course_id in access.course_ids and (session.group_id is None or session.group_id in access.group_ids)
+        and utcnow() > session.ends_at
+    )
+    if not visible:
+        raise NotFoundError(code="RECORDING_NOT_FOUND", message="التسجيل غير متاح")
+    record_audit(db, academy_id=academy_id, actor=user, action="live.recording_open", entity_type="live_session", entity_id=str(session.id), request=request)
+    db.commit()
+    return session.recording_url
 
 
 def join_session(db: Session, academy_id: int, user: User, session_id: int, request: Request | None) -> JoinResponse:

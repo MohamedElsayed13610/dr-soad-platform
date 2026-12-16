@@ -42,3 +42,11 @@ def update_progress(lesson_id: int, payload: ProgressUpdateIn, request: Request,
 def download_material(material_id: int, user: User = Depends(require_student), db: Session = Depends(get_db)):
     url = svc.material_download_url(db, user, material_id)
     return RedirectResponse(url, status_code=302)
+
+
+@router.get("/lessons/{lesson_id}/recording")
+def open_recording(lesson_id: int, request: Request, user: User = Depends(require_student), db: Session = Depends(get_db)):
+    """Recordings that can't be embedded: redirect after an access check, so the link itself never
+    appears in the lesson JSON (SECURITY.md B4)."""
+    url = svc.recording_redirect_url(db, user, lesson_id, request)
+    return RedirectResponse(url, status_code=302, headers={"Referrer-Policy": "no-referrer"})

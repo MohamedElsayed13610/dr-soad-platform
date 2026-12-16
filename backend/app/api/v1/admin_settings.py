@@ -46,7 +46,7 @@ def update_appearance(
 
 
 @router.get("/admins", response_model=list[AdminAccountOut])
-def list_admins(_: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+def list_admins(_: User = Depends(require_primary_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     return svc.list_admins(db, academy_id)
 
 
@@ -90,6 +90,6 @@ def reset_admin_password(
 @router.get("/audit-log", response_model=Page[AuditLogRow])
 def audit_log(
     action: str | None = None, entity_type: str | None = None, page: int = 1, page_size: int = Query(default=25, le=100),
-    _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db),
+    _: User = Depends(require_primary_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db),
 ):
     return svc.list_audit_log(db, academy_id, action=action, entity_type=entity_type, page=page, page_size=page_size)

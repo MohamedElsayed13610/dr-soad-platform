@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
+
+from app.schemas.common import HttpUrlStr
 
 Accent = Literal["blue", "navy", "sky", "teal", "gold", "violet", "rose"]
 MaterialTypeL = Literal["pdf", "link", "file"]
@@ -118,7 +121,7 @@ class LessonIn(BaseModel):
     title: str = Field(min_length=2, max_length=180)
     description: str = Field(default="", max_length=5000)
     duration_minutes: int = Field(default=20, ge=1, le=600)
-    recording_url: str | None = Field(default=None, max_length=800)
+    recording_url: HttpUrlStr | None = Field(default=None, max_length=800)
     is_preview: bool = False
 
 
@@ -126,14 +129,14 @@ class LessonPatch(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=180)
     description: str | None = Field(default=None, max_length=5000)
     duration_minutes: int | None = Field(default=None, ge=1, le=600)
-    recording_url: str | None = Field(default=None, max_length=800)
+    recording_url: HttpUrlStr | None = Field(default=None, max_length=800)
     is_preview: bool | None = None
 
 
 class MaterialIn(BaseModel):
     title: str = Field(min_length=2, max_length=180)
     material_type: MaterialTypeL = "link"
-    url: str | None = Field(default=None, max_length=1000)
+    url: HttpUrlStr | None = Field(default=None, max_length=1000)
     file_id: str | None = None
     is_downloadable: bool = True
 
@@ -205,9 +208,14 @@ class StudentMaterialOut(BaseModel):
 
 
 class RecordingOut(BaseModel):
-    url: str
+    """What the student player gets; never the stored recording URL (services/video.py)."""
+
+    kind: Literal["bunny", "cfstream", "youtube", "drive", "zoom", "other"]
     embed_url: str | None
-    kind: Literal["youtube", "drive", "zoom", "other"]
+    # For links that can't be embedded: an access-checked redirect on this API, not the link itself.
+    open_url: str | None = None
+    # When a signed embed URL stops working (the page refetches the lesson after that).
+    expires_at: datetime | None = None
 
 
 class LessonDetailOut(BaseModel):

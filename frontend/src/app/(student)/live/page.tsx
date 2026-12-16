@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useJoinLiveSession, useMyLiveSessions } from "@/hooks/use-my-live-sessions";
 import { ApiError } from "@/lib/api";
 import type { LiveSessionCard, LiveSessionStatusFilter } from "@/lib/types";
+import { safeHref } from "@/lib/safe-url";
 
 const TABS: { value: LiveSessionStatusFilter; label: string }[] = [
   { value: "upcoming", label: "القادمة" },
@@ -30,7 +31,8 @@ export default function StudentLivePage() {
     try {
       const result = await join.mutateAsync(session.id);
       // Same-tab navigation right after recording attendance (spec Q3/A19) — not a new tab.
-      window.location.assign(result.join_url);
+      const target = safeHref(result.join_url);
+      if (target) window.location.assign(target);
     } catch (err) {
       if (err instanceof ApiError && err.code === "JOIN_NOT_OPEN") toast.error("باب الدخول للحصة لسه ما فتحش");
       else if (err instanceof ApiError && err.code === "SESSION_ENDED") toast.error("انتهت هذه الحصة");
@@ -78,9 +80,9 @@ export default function StudentLivePage() {
                     </div>
                     <div>
                       {tab === "ended" ? (
-                        session.recording_url ? (
+                        session.recording_open_url ? (
                           <Button variant="secondary" asChild>
-                            <a href={session.recording_url} target="_blank" rel="noreferrer"><PlayCircle size={16} /> مشاهدة التسجيل</a>
+                            <a href={session.recording_open_url} target="_blank" rel="noreferrer"><PlayCircle size={16} /> مشاهدة التسجيل</a>
                           </Button>
                         ) : null
                       ) : (

@@ -191,7 +191,20 @@ def get_pre_start(db: Session, academy_id: int, user: User, exam_id: int) -> Exa
 
 # ------------------------------------------------------------------------------ attempt payload ----
 
+def _closed_payload(db: Session, attempt: ExamAttempt) -> AttemptPayload:
+    """An attempt that isn't running shows no questions and signs no images: a granted attempt
+    hasn't started its clock yet, and a finished one must not be re-read (SECURITY.md A3)."""
+    settings_row = db.get(AcademySettings, db.scalar(select(Exam.academy_id).where(Exam.id == attempt.exam_id)))
+    return AttemptPayload(
+        attempt_id=attempt.id, status=attempt.status.value, expires_at=attempt.expires_at, server_now=utcnow(),
+        violation_count=attempt.violation_count, violation_limit=settings_row.violation_limit if settings_row else 2,
+        questions=[], saved_answers={}, last_client_seq=0,
+    )
+
+
 def _attempt_payload(db: Session, attempt: ExamAttempt) -> AttemptPayload:
+    if attempt.status != AttemptStatus.in_progress:
+        return _closed_payload(db, attempt)
     exam = db.scalar(
         select(Exam).where(Exam.id == attempt.exam_id)
         .options(selectinload(Exam.questions).selectinload(ExamQuestion.choices))

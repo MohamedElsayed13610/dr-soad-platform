@@ -10,6 +10,7 @@ from app.core.errors import ConflictError, NotFoundError
 from app.core.search import normalize_search_text
 from app.models.courses import Course, CourseAccent, CourseStage, CourseTrack, Lesson, LessonMaterial, LessonProgress, MaterialType, Section
 from app.models.exams import Exam
+from app.models.files import FilePurpose
 from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership
 from app.models.identity import StudentProfile, User, UserRole
 from app.models.live import LiveSession
@@ -160,7 +161,8 @@ def create_course(db: Session, academy_id: int, payload: CourseIn, actor: User, 
     course = Course(
         academy_id=academy_id, title=payload.title.strip(), title_search=normalize_search_text(payload.title),
         subtitle=payload.subtitle.strip(), description=payload.description.strip(),
-        track=CourseTrack(payload.track), stage=CourseStage(payload.stage), accent=CourseAccent(payload.accent), cover_file_id=payload.cover_file_id,
+        track=CourseTrack(payload.track), stage=CourseStage(payload.stage), accent=CourseAccent(payload.accent),
+        cover_file_id=files_svc.require_file(db, academy_id, payload.cover_file_id, FilePurpose.course_cover).id if payload.cover_file_id else None,
         is_published=payload.is_published,
     )
     db.add(course)
@@ -185,7 +187,8 @@ def update_course(db: Session, academy_id: int, course: Course, payload: CourseP
     if "accent" in data and data["accent"] is not None:
         course.accent = CourseAccent(data["accent"])
     if "cover_file_id" in data:
-        course.cover_file_id = data["cover_file_id"]
+        cover_id = data["cover_file_id"]
+        course.cover_file_id = files_svc.require_file(db, academy_id, cover_id, FilePurpose.course_cover).id if cover_id else None
     if "is_published" in data and data["is_published"] is not None:
         course.is_published = data["is_published"]
     record_audit(db, academy_id=academy_id, actor=actor, action="course.update", entity_type="course", entity_id=str(course.id), summary=data, request=request)
@@ -344,6 +347,9 @@ def reorder_lessons(db: Session, section: Section, ids: list[int]) -> None:
 def add_material(db: Session, lesson: Lesson, payload: MaterialIn) -> None:
     if bool(payload.url) == bool(payload.file_id):
         raise ConflictError(code="MATERIAL_SOURCE_INVALID", message="حدد رابط خارجي أو ملف مرفوع، وليس الاثنين معًا")
+    if payload.file_id:
+        academy_id = db.scalar(select(Course.academy_id).join(Section, Section.course_id == Course.id).where(Section.id == lesson.section_id))
+        files_svc.require_file(db, academy_id, payload.file_id, FilePurpose.material_pdf)
     position = (db.scalar(select(func.max(LessonMaterial.position)).where(LessonMaterial.lesson_id == lesson.id)) or 0) + 1
     db.add(LessonMaterial(
         lesson_id=lesson.id, title=payload.title.strip(), material_type=MaterialType(payload.material_type),

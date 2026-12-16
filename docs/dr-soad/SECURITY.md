@@ -114,3 +114,25 @@ Page-load API calls after P0.5 (P0.5 removed the dashboard's leaderboard call): 
 | Bench switch | `RATE_LIMIT_ENABLED=false` turns the per-request limits off (benchmark only). | `core/config.py` |
 
 Tests: `backend/tests/test_security_p1.py` (12), `frontend/unit/client-ip.test.ts` (5).
+
+### Part 2/5 — authorization fixes
+
+| Finding | Now | Where |
+|---|---|---|
+| A1 public logo | `/public/logo/{id}` signs only the academy's **current** logo; any other file id → 404. The redirect may be cached 5 min. | `api/v1/public.py` |
+| A3 attempt payload | `GET /me/attempts/{id}` returns questions (and signs their images) **only while the attempt is in progress**. Granted (clock not started), locked, submitted and expired attempts return no questions and no saved answers. The runner shows "المحاولة لسه ما بدأتش" for a granted one. | `services/student_exams.py`, attempt page |
+| B4 lesson video | The lesson JSON never carries the stored recording link. `services/video.py` returns: **Bunny Stream** signed embed (`token = sha256(key + video_id + expires)`, 3 h); Cloudflare Stream / YouTube / Drive embed URLs; anything else (Zoom cloud recordings, other links) gets `open_url` = `/me/lessons/{id}/recording`, an access-checked, audited 302. Live-session recordings use the same pattern (`recording_open_url` → `/me/live-sessions/{id}/recording`). A **moving watermark** (student code + name) floats over the player and changes position every 7 s. | `services/video.py`, `services/lessons.py`, `services/live_sessions.py`, `components/lesson/moving-watermark.tsx` |
+| B4 materials | View-only files are signed `Content-Disposition: inline`, downloadable ones `attachment`. Progress, downloads and recordings all use one check: lesson exists, course **published**, student has access; otherwise the same 404 (ids can't be probed). | `services/lessons.py` |
+| B5 links | Recording, material, join and WhatsApp links must be `http(s)` with a host (422 otherwise; `""` still clears). The frontend also only follows `http(s)` links (`safeHref`) for rows saved earlier. | `schemas/common.py` `HttpUrlStr`, `frontend/src/lib/safe-url.ts` |
+| B7 file ids | A course cover must be one of this academy's `course_cover` uploads and a material file a `material_pdf` upload (422 `FILE_INVALID`). The student bulk action checks that its group/course belongs to the academy. | `services/files.py` `require_file`, `services/courses.py`, `services/students.py` |
+| B10 assistants | `GET /admin/admins` and `GET /admin/audit-log` are primary-admin only; the settings page hides those tabs for assistants. | `api/v1/admin_settings.py`, `admin/settings/page.tsx` |
+| IDOR sweep | A test walks **every** API route (from the OpenAPI schema): anonymous → 401/403 except the 6 public ones; a student → 403 on every `/admin/*` route; another student → 404 on someone else's attempt (read, answers, events, submit). | `tests/test_security_p2.py` |
+
+#### Video plan (Bunny Stream recommended)
+1. Create a Bunny Stream library, upload lesson videos, turn on **Token authentication** for embeds, and put the key in `BUNNY_STREAM_TOKEN_KEY`.
+2. Paste the video's `https://iframe.mediadelivery.net/embed/<library>/<video>` link as the lesson's recording; students get a 3-hour signed embed.
+3. In the Bunny library, allow only the platform's domain (referrer allow-list), turn off direct play / MP4 fallback, and optionally enable MediaCage DRM.
+4. Cloudflare Stream works as an alternative: links are recognised today; signed playback needs its RS256 signing key (`kid` + PEM) and the `cryptography` package (one more dependency), then `video.playback` returns `https://iframe.videodelivery.net/<signed-jwt>`.
+5. YouTube links stay possible, but anyone with the id can watch an unlisted video; use them only for free content.
+
+Tests: `backend/tests/test_security_p2.py` (15), `frontend/unit/safe-url.test.ts` (2).

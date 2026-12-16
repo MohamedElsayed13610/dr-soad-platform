@@ -26,6 +26,9 @@ import { formatCairo } from "@/lib/cairo-time";
 import type { AcademySettingsOut, AdminAccountOut } from "@/lib/types";
 
 export default function AdminSettingsPage() {
+  // Admin accounts and the activity log are the primary admin's only (SECURITY.md B10).
+  const { data: me } = useMe();
+  const isPrimary = me?.is_primary_admin === true;
   return (
     <div className="ds-admin-page">
       <header className="border-b border-border pb-6">
@@ -37,14 +40,14 @@ export default function AdminSettingsPage() {
         <TabsList className="flex-wrap">
           <TabsTrigger value="branding"><Settings2 size={15} className="me-1.5 inline" /> بيانات المنصة</TabsTrigger>
           <TabsTrigger value="rules"><ShieldCheck size={15} className="me-1.5 inline" /> الحدود</TabsTrigger>
-          <TabsTrigger value="admins"><UserCog size={15} className="me-1.5 inline" /> حسابات الإدارة</TabsTrigger>
-          <TabsTrigger value="audit"><ScrollText size={15} className="me-1.5 inline" /> سجل النشاط</TabsTrigger>
+          {isPrimary ? <TabsTrigger value="admins"><UserCog size={15} className="me-1.5 inline" /> حسابات الإدارة</TabsTrigger> : null}
+          {isPrimary ? <TabsTrigger value="audit"><ScrollText size={15} className="me-1.5 inline" /> سجل النشاط</TabsTrigger> : null}
         </TabsList>
 
         <TabsContent value="branding" className="mt-6"><BrandingSection /></TabsContent>
         <TabsContent value="rules" className="mt-6"><RulesSection /></TabsContent>
-        <TabsContent value="admins" className="mt-6"><AdminsSection /></TabsContent>
-        <TabsContent value="audit" className="mt-6"><AuditSection /></TabsContent>
+        {isPrimary ? <TabsContent value="admins" className="mt-6"><AdminsSection /></TabsContent> : null}
+        {isPrimary ? <TabsContent value="audit" className="mt-6"><AuditSection /></TabsContent> : null}
       </Tabs>
       {/* Backup status/controls are deliberately not surfaced here (Scope E): backup is
           technical-operator functionality only, never shown to the academy admin. */}

@@ -7,9 +7,12 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MovingWatermark } from "@/components/lesson/moving-watermark";
+import { useMe } from "@/hooks/use-auth";
 import { useBranding } from "@/hooks/use-branding";
 import { useMyLessonDetail, useUpdateLessonProgress } from "@/hooks/use-my-courses";
 import { ApiError } from "@/lib/api";
+import { safeHref } from "@/lib/safe-url";
 
 // Not found / unauthorized both render this same card, on purpose: the backend returns the same
 // 404 for "this lesson doesn't exist", "you don't have access to it", and "it belongs to a
@@ -35,6 +38,7 @@ export default function LessonPlayerPage() {
   const { data: lesson, isLoading, error, refetch } = useMyLessonDetail(lessonId);
   const updateProgress = useUpdateLessonProgress(lessonId, courseId);
   const { data: branding } = useBranding();
+  const { data: me } = useMe();
 
   if (isLoading) return <Skeleton className="h-96 w-full" />;
   // The backend only ever checks access via the lesson's own real course (never trusts the URL's
@@ -56,6 +60,7 @@ export default function LessonPlayerPage() {
   }
 
   const recording = lesson.recording;
+  const watermark = [me?.student_code, me?.full_name].filter(Boolean).join(" · ");
 
   return (
     <div>
@@ -73,14 +78,15 @@ export default function LessonPlayerPage() {
               <span dir="ltr">{branding?.display_name ?? "Dr. Soad Hassan"}</span>
             </div>
             {recording?.embed_url ? (
-              <div className="aspect-video">
+              <div className="relative aspect-video">
+                <MovingWatermark text={watermark} />
                 <iframe src={recording.embed_url} title={lesson.title} allowFullScreen className="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
               </div>
-            ) : recording?.url ? (
+            ) : recording?.open_url ? (
               <div className="flex aspect-video flex-col items-center justify-center gap-3 text-white">
                 <p className="text-body-sm text-[var(--brand-200)]">التسجيل متاح على رابط خارجي</p>
                 <Button asChild>
-                  <a href={recording.url} target="_blank" rel="noreferrer">
+                  <a href={recording.open_url} target="_blank" rel="noreferrer">
                     فتح التسجيل <ExternalLink size={16} />
                   </a>
                 </Button>
@@ -105,7 +111,7 @@ export default function LessonPlayerPage() {
             {lesson.materials.length > 0 ? (
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {lesson.materials.map((m) => (
-                  <a key={m.id} href={m.url ?? undefined} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-md border border-border px-3.5 py-3 text-body-sm hover:bg-surface-2">
+                  <a key={m.id} href={safeHref(m.url)} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-md border border-border px-3.5 py-3 text-body-sm hover:bg-surface-2">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-soft-fg"><FileText size={17} /></span>
                     <span className="flex-1">{m.title}</span>
                     {m.is_downloadable ? <Download size={15} className="text-text-subtle" /> : null}

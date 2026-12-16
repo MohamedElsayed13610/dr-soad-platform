@@ -42,8 +42,12 @@ def logo(file_id: str, db: Session = Depends(get_db)):
     # The logo file lives in a private R2 bucket like every other upload, so this can't just be a
     # static URL (BrandingOut.logo_url) -- it redirects to a fresh short-lived presigned URL on
     # every request instead, which is fine for a logo the browser fetches occasionally.
-    result = files_svc.signed_url(db, file_id, expires_in=3600)
+    # Only the academy's *current* logo: this route needs no login, so it must never sign any other
+    # file id (materials, question images) someone guesses or copies (SECURITY.md A1).
+    current_logo = db.scalar(select(AcademySettings.logo_file_id))
+    result = files_svc.signed_url(db, file_id, expires_in=3600) if current_logo and file_id == current_logo else None
     if not result:
         raise NotFoundError(code="FILE_NOT_FOUND", message="الشعار غير موجود")
     url, _ = result
-    return RedirectResponse(url)
+    # The redirect target stays valid for an hour; browsers may reuse the redirect for 5 minutes.
+    return RedirectResponse(url, headers={"Cache-Control": "public, max-age=300"})

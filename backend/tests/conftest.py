@@ -135,6 +135,10 @@ class AuthedClient:
     def get(self, path, **kw):
         return self._client.get(path, **kw)
 
+    def request(self, method, path, **kw):
+        headers = {**self._csrf_headers(), **kw.pop("headers", {})}
+        return self._client.request(method, path, headers=headers, **kw)
+
     def post(self, path, **kw):
         headers = {**self._csrf_headers(), **kw.pop("headers", {})}
         return self._client.post(path, headers=headers, **kw)

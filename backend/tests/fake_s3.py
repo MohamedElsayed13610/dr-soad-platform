@@ -58,4 +58,6 @@ class FakeS3Client:
 
     def generate_presigned_url(self, operation, Params, ExpiresIn=300):  # noqa: N803
         bucket, key = Params["Bucket"], Params["Key"]
-        return f"https://fake-r2.test/{bucket}/{key}?expires={ExpiresIn}"
+        disposition = Params.get("ResponseContentDisposition")
+        suffix = f"&disposition={disposition}" if disposition else ""
+        return f"https://fake-r2.test/{bucket}/{key}?expires={ExpiresIn}{suffix}"

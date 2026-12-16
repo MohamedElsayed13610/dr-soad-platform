@@ -14,6 +14,7 @@ import { useMe } from "@/hooks/use-auth";
 import { ApiError } from "@/lib/api";
 import { formatCairo } from "@/lib/cairo-time";
 import type { AccessBlockedReason } from "@/lib/types";
+import { safeHref } from "@/lib/safe-url";
 
 const ACCESS_BLOCKED_MESSAGE: Record<AccessBlockedReason, string> = {
   subscription_expired: "انتهى اشتراكك — تواصل معنا لتجديده والوصول لكل الكورسات.",
@@ -39,7 +40,7 @@ export default function DashboardPage() {
         <div className="mt-6 flex flex-col items-center gap-3 rounded-lg border border-warning-soft bg-warning-soft px-6 py-10 text-center">
           <p className="text-body-lg text-warning-fg">{ACCESS_BLOCKED_MESSAGE[data.access_blocked.reason]}</p>
           {branding?.whatsapp_url ? (
-            <a href={branding.whatsapp_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-md bg-primary px-4 py-2.5 text-body-sm font-medium text-primary-fg hover:bg-primary-hover">
+            <a href={safeHref(branding.whatsapp_url)} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-md bg-primary px-4 py-2.5 text-body-sm font-medium text-primary-fg hover:bg-primary-hover">
               <MessageCircle size={16} /> تواصل عبر واتساب
             </a>
           ) : null}

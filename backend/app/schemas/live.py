@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.schemas.common import HttpUrlStr
+
 AttendanceStatusL = Literal["present", "late", "absent", "excused"]
 AttendanceStatusOrUnmarkedL = Literal["present", "late", "absent", "excused", "unmarked"]
 StatusFilterL = Literal["upcoming", "live", "ended"]
@@ -16,10 +18,10 @@ class LiveSessionIn(BaseModel):
     course_id: int
     group_id: int | None = None
     provider: str = Field(default="Zoom", max_length=80)
-    join_url: str = Field(min_length=1, max_length=800)
+    join_url: HttpUrlStr = Field(min_length=1, max_length=800)
     starts_at: datetime
     ends_at: datetime
-    recording_url: str | None = Field(default=None, max_length=800)
+    recording_url: HttpUrlStr | None = Field(default=None, max_length=800)
     is_active: bool = True
 
     @model_validator(mode="after")
@@ -35,10 +37,10 @@ class LiveSessionPatch(BaseModel):
     course_id: int | None = None
     group_id: int | None = None
     provider: str | None = Field(default=None, max_length=80)
-    join_url: str | None = Field(default=None, min_length=1, max_length=800)
+    join_url: HttpUrlStr | None = Field(default=None, min_length=1, max_length=800)
     starts_at: datetime | None = None
     ends_at: datetime | None = None
-    recording_url: str | None = Field(default=None, max_length=800)
+    recording_url: HttpUrlStr | None = Field(default=None, max_length=800)
     is_active: bool | None = None
 
 
@@ -116,7 +118,8 @@ class LiveSessionCard(BaseModel):
     provider: str
     starts_at: datetime
     ends_at: datetime
-    recording_url: str | None
+    # An access-checked redirect on this API (never the stored link; SECURITY.md B4).
+    recording_open_url: str | None
     can_join: bool
     join_opens_at: datetime
     my_attendance: MyAttendance

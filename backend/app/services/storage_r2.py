@@ -145,11 +145,14 @@ def list_objects(bucket: str, prefix: str, *, client=None) -> list[dict]:
     return out
 
 
-def presigned_get_url(bucket: str, key: str, expires_in: int = 300) -> str:
+def presigned_get_url(bucket: str, key: str, expires_in: int = 300, disposition: str | None = None) -> str:
+    """`disposition` ("inline" / "attachment") is signed into the URL as the response's
+    Content-Disposition, so the browser views or downloads the file as the lesson allows."""
     public_endpoint = settings.r2_public_endpoint_url or settings.r2_endpoint_url
-    return _client(public_endpoint).generate_presigned_url(
-        "get_object", Params={"Bucket": bucket, "Key": key}, ExpiresIn=expires_in
-    )
+    params = {"Bucket": bucket, "Key": key}
+    if disposition:
+        params["ResponseContentDisposition"] = disposition
+    return _client(public_endpoint).generate_presigned_url("get_object", Params=params, ExpiresIn=expires_in)
 
 
 def new_storage_key(academy_id: int, purpose: str, ext: str) -> str:

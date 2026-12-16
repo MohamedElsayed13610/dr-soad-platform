@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.errors import NotFoundError
+from app.core.errors import NotFoundError, ValidationAppError
 from app.models.files import File, FilePurpose
 from app.models.identity import User
 from app.services import storage_r2
@@ -48,6 +48,15 @@ def get_file_or_404(db: Session, academy_id: int, file_id: str) -> File:
     return row
 
 
+def require_file(db: Session, academy_id: int, file_id: str, *purposes: FilePurpose) -> File:
+    """A file id sent by the client must be one of this academy's uploads, made for this use
+    (SECURITY.md B7): a question image can't become a course cover, nor another academy's file."""
+    row = db.get(File, file_id)
+    if not row or row.academy_id != academy_id or row.purpose not in purposes:
+        raise ValidationAppError(code="FILE_INVALID", message="الملف ده مش مناسب هنا، ارفعيه من جديد")
+    return row
+
+
 def signed_urls(db: Session, file_ids: Iterable[str | None], *, expires_in: int = 300) -> dict[str, str]:
     """Presigned GET URLs for many files with a single query for their rows (file_id -> URL).
     Ids that are None or have no row are simply absent from the result."""
@@ -58,10 +67,10 @@ def signed_urls(db: Session, file_ids: Iterable[str | None], *, expires_in: int 
     return {row.id: storage_r2.presigned_get_url(row.bucket, row.storage_key, expires_in=expires_in) for row in rows}
 
 
-def signed_url(db: Session, file_id: str, *, expires_in: int = 300) -> tuple[str, datetime] | None:
+def signed_url(db: Session, file_id: str, *, expires_in: int = 300, disposition: str | None = None) -> tuple[str, datetime] | None:
     row = db.get(File, file_id)
     if not row:
         return None
-    url = storage_r2.presigned_get_url(row.bucket, row.storage_key, expires_in=expires_in)
+    url = storage_r2.presigned_get_url(row.bucket, row.storage_key, expires_in=expires_in, disposition=disposition)
     expires_at = datetime.now(timezone.utc) + timedelta(seconds=expires_in)
     return url, expires_at

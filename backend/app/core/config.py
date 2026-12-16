@@ -42,6 +42,11 @@ class Settings(BaseSettings):
 
     seed_dev_data: bool = False
 
+    # Lesson video (services/video.py). Bunny Stream library → Security → "Embed view token
+    # authentication" key; empty = unsigned embeds (only play if token auth is off).
+    bunny_stream_token_key: str = ""
+    video_token_ttl_seconds: int = 3 * 3600
+
     # P-SEC: per-user/per-IP request limits (app/core/rate_limit.py). Only the benchmark turns them off.
     rate_limit_enabled: bool = True
     # Extra origins allowed to send unsafe (state-changing) requests, comma-separated, besides

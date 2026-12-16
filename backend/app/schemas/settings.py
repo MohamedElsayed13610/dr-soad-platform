@@ -6,6 +6,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
+from app.schemas.common import HttpUrlStr
+
 from app.core.themes import CUSTOM_THEME_KEY, HEX_COLOR, THEME_KEYS
 
 
@@ -29,7 +31,7 @@ class AcademySettingsOut(BaseModel):
 class AcademySettingsUpdate(BaseModel):
     # Colours and logo moved to AppearanceUpdate (PUT /admin/settings/appearance, SPEC §2).
     display_name: str | None = Field(default=None, min_length=1, max_length=180)
-    whatsapp_url: str | None = Field(default=None, max_length=500)
+    whatsapp_url: HttpUrlStr | None = Field(default=None, max_length=500)
     late_threshold_minutes: int | None = Field(default=None, ge=0, le=120)
     violation_limit: int | None = Field(default=None, ge=1, le=20)
     join_open_minutes_before: int | None = Field(default=None, ge=0, le=180)

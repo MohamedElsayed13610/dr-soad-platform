@@ -386,6 +386,13 @@ def bulk_action(db: Session, academy_id: int, payload: StudentBulkAction, actor:
         return 0
     ids = [s.id for s in students]
     affected = 0
+    # The target group/course must be this academy's too (SECURITY.md B7).
+    if payload.action in ("add_to_group", "remove_from_group") and payload.group_id is not None:
+        if not db.scalar(select(StudentGroup.id).where(StudentGroup.id == payload.group_id, StudentGroup.academy_id == academy_id)):
+            raise NotFoundError(code="GROUP_NOT_FOUND", message="المجموعة غير موجودة")
+    if payload.action in ("enroll", "unenroll") and payload.course_id is not None:
+        if not db.scalar(select(Course.id).where(Course.id == payload.course_id, Course.academy_id == academy_id)):
+            raise NotFoundError(code="COURSE_NOT_FOUND", message="الكورس غير موجود")
 
     if payload.action == "activate":
         for s in students:
