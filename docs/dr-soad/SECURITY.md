@@ -286,3 +286,9 @@ Still open, by design or for later:
   join and an exam.
 - Queries: the groups board takes 9 statements and the standings 12, whatever the number of groups or
   members (query-count test). Student home went from 19 to 22 statements for the whole points card.
+
+### P1 part 2 — groups screen and admin rail
+- No new routes. The screen uses part 1's endpoints. A points edit answers with the new standings, so nothing is
+  refetched. Polling is off (§4 rule 8: these aren't live screens).
+- `PATCH /admin/groups/{id}` now changes only the fields it is sent (was: missing fields were blanked).
+- Student codes: generation skips taken numbers instead of failing with a 500 (`test_students`).

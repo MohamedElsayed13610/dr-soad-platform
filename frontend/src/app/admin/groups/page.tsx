@@ -1,146 +1,150 @@
 "use client";
 
-import Link from "next/link";
-import { AlertTriangle, BookOpen, Plus, Search, Trash2, UsersRound } from "lucide-react";
-import { FormEvent, useState } from "react";
+import { UsersRound } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { GroupFormDialog } from "@/components/groups/group-form-dialog";
+import { GroupLaneCard } from "@/components/groups/group-lane-card";
+import { GroupPanel } from "@/components/groups/group-panel";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { Input, Label, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCreateGroup, useDeleteGroup, useGroups } from "@/hooks/use-groups";
+import { useCreateGroup, useGroupsBoard, type GroupPayload } from "@/hooks/use-groups";
 import { ApiError } from "@/lib/api";
-import type { AdminGroup } from "@/lib/types";
+import type { GroupCard } from "@/lib/types";
 
+function LaneHeader({ step, title, hint, dark }: { step: number; title: string; hint: string; dark?: boolean }) {
+  return (
+    <div className="flex items-center gap-2 px-1.5 pb-3 pt-1">
+      <span
+        className={`flex size-7 items-center justify-center rounded-[9px] font-num text-[13px] font-bold ${
+          dark ? "bg-accent text-on-accent" : "bg-primary text-primary-fg"
+        }`}
+      >
+        {step}
+      </span>
+      <strong className="text-base">{title}</strong>
+      <span className={`ms-auto text-xs ${dark ? "text-on-dark-accent" : "text-text-muted"}`}>{hint}</span>
+    </div>
+  );
+}
+
+function EmptyLane({ dark }: { dark?: boolean }) {
+  return (
+    <div className={`rounded-[20px] border-[1.5px] border-dashed p-4 text-[13px] ${dark ? "border-on-dark-line text-on-dark-muted" : "border-border text-text-muted"}`}>
+      لسه مفيش جروبات هنا
+    </div>
+  );
+}
+
+/** Groups screen (design/Admin-Groups.dc.html): Basics and Advanced lanes, and the picked group's panel. */
 export default function AdminGroupsPage() {
-  const [q, setQ] = useState("");
-  const [createOpen, setCreateOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<AdminGroup | null>(null);
-  const [inUseInfo, setInUseInfo] = useState<{ live_sessions: string[]; exams: string[] } | null>(null);
-
-  const { data, isLoading, error, refetch } = useGroups(q);
+  const { data, isLoading, error, refetch } = useGroupsBoard();
   const createGroup = useCreateGroup();
-  const deleteGroup = useDeleteGroup();
+  const [picked, setPicked] = useState<number | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
 
-  async function handleCreate(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const form = new FormData(e.currentTarget);
-    try {
-      await createGroup.mutateAsync({ name: String(form.get("name") || "").trim(), description: String(form.get("description") || "").trim() });
-      setCreateOpen(false);
-      toast.success("تم إنشاء المجموعة");
-    } catch {
-      // surfaced via createGroup.error below
-    }
+  const all: GroupCard[] = data ? [...data.basics, ...data.advanced, ...data.no_course] : [];
+  // The picked group, or the first one (also after the picked group was deleted elsewhere).
+  const selectedId = all.some((g) => g.id === picked) ? picked : (all[0]?.id ?? null);
+
+  function create(payload: GroupPayload) {
+    createGroup.mutate(payload, {
+      onSuccess: (group) => {
+        setCreateOpen(false);
+        setPicked(group.id);
+        toast.success(`اتعمل جروب ${group.name}`);
+      },
+    });
   }
 
-  async function handleDelete() {
-    if (!deleteTarget) return;
-    try {
-      await deleteGroup.mutateAsync(deleteTarget.id);
-      toast.success(`تم حذف ${deleteTarget.name}`);
-      setDeleteTarget(null);
-    } catch (err) {
-      if (err instanceof ApiError && err.code === "GROUP_IN_USE") {
-        setInUseInfo(err.details as { live_sessions: string[]; exams: string[] });
-        setDeleteTarget(null);
-      }
-    }
-  }
+  const card = (g: GroupCard, tone: "light" | "dark", i: number) => (
+    <GroupLaneCard key={g.id} card={g} tone={tone} selected={g.id === selectedId} onSelect={() => setPicked(g.id)} delay={i * 60} />
+  );
 
   return (
-    <div className="ds-admin-page">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-6">
-        <div>
-          <span className="text-overline text-primary">GROUPS</span>
-          <h1 className="mt-1 text-h1">مجموعات الطلاب</h1>
-          <p className="mt-1 text-body-sm text-text-muted">مجموعات مخصصة يديرها الأدمن يدويًا — بدون ربط تلقائي بالصف الدراسي.</p>
+    <div>
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-[13px] text-text-muted">الطلبة</div>
+          <h1 className="mt-0.5 text-[28px] font-bold">الجروبات</h1>
         </div>
-        <Button onClick={() => setCreateOpen(true)}><Plus size={17} /> إنشاء مجموعة</Button>
-      </header>
-
-      <div className="relative mt-6 max-w-sm">
-        <Search size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-text-subtle" />
-        <Input className="ps-9" placeholder="ابحث عن مجموعة..." value={q} onChange={(e) => setQ(e.target.value)} />
+        <button
+          type="button"
+          onClick={() => {
+            createGroup.reset();
+            setCreateOpen(true);
+          }}
+          className="ds-press h-11 rounded-[14px] bg-accent px-5 text-sm font-semibold text-on-accent"
+        >
+          + جروب جديد
+        </button>
       </div>
 
-      <section className="mt-6">
-        {error ? <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل المجموعات"} onRetry={() => refetch()} /> : null}
-        {isLoading ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-32 w-full" />)}</div>
-        ) : (data?.items.length || 0) === 0 ? (
-          <EmptyState icon={UsersRound} title="لسه مفيش مجموعات" description="أنشئ مجموعة وابدأ بإضافة الطلاب لها." action={<Button onClick={() => setCreateOpen(true)}><Plus size={16} /> إنشاء مجموعة</Button>} />
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {data?.items.map((group) => (
-              <Link key={group.id} href={`/admin/groups/${group.id}`} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5 transition-shadow hover:shadow-[var(--shadow-2)]">
-                <div className="flex items-start justify-between">
-                  <h3 className="text-h3">{group.name}</h3>
-                  <button
-                    onClick={(e) => { e.preventDefault(); setDeleteTarget(group); }}
-                    className="text-text-subtle hover:text-danger-fg"
-                    aria-label="حذف"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+      {error ? (
+        <div className="mt-6">
+          <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل الجروبات"} onRetry={() => refetch()} />
+        </div>
+      ) : isLoading || !data ? (
+        <div className="mt-[22px] grid gap-4 lg:grid-cols-2">
+          {[1, 2].map((i) => <Skeleton key={i} className="h-80 w-full rounded-[28px]" />)}
+        </div>
+      ) : all.length === 0 ? (
+        <div className="mt-6">
+          <EmptyState
+            icon={UsersRound}
+            title="لسه مفيش جروبات"
+            description="اعملي جروب واختاري الكورس بتاعه، وبعدين ضيفي الطلبة."
+          />
+        </div>
+      ) : (
+        <div className="mt-[22px] flex flex-wrap items-start gap-5">
+          <div className="flex min-w-0 flex-[1_1_560px] flex-col gap-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <section aria-label="كورس البيزكس" className="rounded-[28px] bg-primary-soft p-4">
+                <LaneHeader step={1} title="كورس البيزكس" hint="شرح الدروس + كويزات" />
+                <div className="flex flex-col gap-3">
+                  {data.basics.length ? data.basics.map((g, i) => card(g, "light", i)) : <EmptyLane />}
                 </div>
-                {group.description ? <p className="text-body-sm text-text-muted">{group.description}</p> : null}
-                <div className="mt-auto flex items-center gap-3 text-caption">
-                  <span className="flex items-center gap-1"><UsersRound size={14} /> {group.members_count} طالب</span>
-                  <span className="flex items-center gap-1"><BookOpen size={14} /> {group.courses.length} كورس</span>
+              </section>
+              <section aria-label="كورس الأدفانسد" className="rounded-[28px] bg-deep p-4 text-on-dark">
+                <LaneHeader step={2} title="كورس الأدفانسد" hint="موك من امتحانات حقيقية" dark />
+                <div className="flex flex-col gap-3">
+                  {data.advanced.length ? data.advanced.map((g, i) => card(g, "dark", i)) : null}
+                  <div className="rounded-[20px] border-[1.5px] border-dashed border-on-dark-line p-4 text-[13px] leading-[1.7] text-on-dark-muted">
+                    الجروب لما يخلص البيزكس، تدوسي &quot;رقّي للأدفانسد&quot; فيتنقل هو وطلبته، ونتايج البيزكس بتفضل محفوظة.
+                  </div>
                 </div>
-              </Link>
-            ))}
+              </section>
+            </div>
+
+            {data.no_course.length ? (
+              <section aria-label="جروبات من غير كورس" className="rounded-[28px] border border-dashed border-border p-4">
+                <div className="px-1.5 pb-3">
+                  <strong className="text-base">جروبات من غير كورس</strong>
+                  <p className="mt-0.5 text-xs text-text-muted">اختاري كورس للجروب من الإعدادات عشان يدخل المسار بتاعه.</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">{data.no_course.map((g, i) => card(g, "light", i))}</div>
+              </section>
+            ) : null}
           </div>
-        )}
-      </section>
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>إنشاء مجموعة</DialogTitle>
-            <DialogDescription>اسم مميز — مش هيتكرر مع مجموعة تانية.</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleCreate} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="name">اسم المجموعة</Label>
-              <Input id="name" name="name" required minLength={2} placeholder="مثال: SAT Saturday Group" />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="description">وصف المجموعة (اختياري)</Label>
-              <Textarea id="description" name="description" rows={2} />
-            </div>
-            {createGroup.error ? <p className="text-body-sm text-danger-fg">{(createGroup.error as ApiError).message}</p> : null}
-            <Button loading={createGroup.isPending}>إنشاء</Button>
-          </form>
-        </DialogContent>
-      </Dialog>
+          <div className="min-w-0 flex-[0_1_380px] lg:sticky lg:top-6 lg:min-w-[300px]">
+            {selectedId !== null ? <GroupPanel key={selectedId} groupId={selectedId} groups={all} /> : null}
+          </div>
+        </div>
+      )}
 
-      <ConfirmDialog
-        open={!!deleteTarget}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title={`حذف ${deleteTarget?.name || ""}`}
-        destructive
-        loading={deleteGroup.isPending}
-        onConfirm={handleDelete}
-        description="سيتم حذف عضويات الطلاب وإسنادات الكورسات لهذه المجموعة فقط — الطلاب أنفسهم يبقون كما هم."
+      <GroupFormDialog
+        key={createOpen ? "open" : "closed"}
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        title="جروب جديد"
+        submitLabel="اعمل الجروب"
+        pending={createGroup.isPending}
+        error={createGroup.error}
+        onSubmit={create}
       />
-
-      <Dialog open={!!inUseInfo} onOpenChange={(open) => !open && setInUseInfo(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-danger-fg"><AlertTriangle size={19} /> لا يمكن حذف المجموعة</DialogTitle>
-            <DialogDescription>المجموعة مخصصة لحصص أو امتحانات. أعد توجيهها أو احذفها أولًا.</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2 text-body-sm">
-            {inUseInfo?.live_sessions.map((s) => <span key={s} className="rounded-md bg-surface-2 px-3 py-2">حصة: {s}</span>)}
-            {inUseInfo?.exams.map((s) => <span key={s} className="rounded-md bg-surface-2 px-3 py-2">امتحان: {s}</span>)}
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

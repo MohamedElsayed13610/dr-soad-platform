@@ -1,22 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { ArrowRight, GraduationCap, Plus, Search, Trash2, UserPlus, UsersRound, X } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { AlertTriangle, ArrowRight, GraduationCap, Pencil, Plus, Search, Trash2, UserPlus, UsersRound, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { GroupFormDialog } from "@/components/groups/group-form-dialog";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCourses } from "@/hooks/use-courses";
-import { useAddByGrade, useAddMembers, useAssignCourse, useGroup, useGroupMembers, useRemoveCourse, useRemoveMember } from "@/hooks/use-groups";
+import {
+  useAddByGrade,
+  useAddMembers,
+  useAssignCourse,
+  useDeleteGroup,
+  useGroup,
+  useGroupMembers,
+  useRemoveCourse,
+  useRemoveMember,
+  useUpdateGroup,
+  type GroupPayload,
+} from "@/hooks/use-groups";
 import { useStudents } from "@/hooks/use-students";
 import { ApiError } from "@/lib/api";
+import { STAGE_LABEL, TRACK_LABEL } from "@/lib/courses";
 
 const GRADES = ["G10", "G11", "G12"] as const;
 
@@ -32,6 +46,12 @@ export default function GroupDetailPage() {
   const addByGrade = useAddByGrade(groupId);
   const assignCourse = useAssignCourse(groupId);
   const removeCourse = useRemoveCourse(groupId);
+  const updateGroup = useUpdateGroup(groupId);
+  const deleteGroup = useDeleteGroup();
+  const router = useRouter();
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [inUseInfo, setInUseInfo] = useState<{ live_sessions: string[]; exams: string[] } | null>(null);
 
   const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [gradeOpen, setGradeOpen] = useState(false);
@@ -73,17 +93,55 @@ export default function GroupDetailPage() {
     }
   }
 
+  function saveGroup(payload: GroupPayload) {
+    updateGroup.mutate(payload, {
+      onSuccess: () => {
+        setEditOpen(false);
+        toast.success("اتحفظ");
+      },
+    });
+  }
+
+  async function removeGroup() {
+    if (!group) return;
+    try {
+      await deleteGroup.mutateAsync(group.id);
+      toast.success(`اتمسح ${group.name}`);
+      router.push("/admin/groups");
+    } catch (err) {
+      setDeleteOpen(false);
+      if (err instanceof ApiError && err.code === "GROUP_IN_USE") setInUseInfo(err.details as { live_sessions: string[]; exams: string[] });
+    }
+  }
+
   const availableCourses = (courses || []).filter((c) => !group.courses.some((gc) => gc.id === c.id));
 
   return (
     <div className="ds-admin-page max-w-3xl">
       <Link href="/admin/groups" className="flex items-center gap-1.5 text-body-sm text-text-muted hover:text-text">
-        <ArrowRight size={16} className="rtl-flip" /> رجوع للمجموعات
+        <ArrowRight size={16} className="rtl-flip" /> رجوع للجروبات
       </Link>
 
-      <header className="mt-3 border-b border-border pb-6">
-        <h1 className="text-h1">{group.name}</h1>
-        {group.description ? <p className="mt-1 text-body-sm text-text-muted">{group.description}</p> : null}
+      <header className="mt-3 flex flex-wrap items-start justify-between gap-3 border-b border-border pb-6">
+        <div className="min-w-0">
+          <h1 className="text-h1">{group.name}</h1>
+          <p className="mt-1 text-body-sm text-text-muted">
+            {group.course_title ? (
+              <>
+                الكورس: <bdi dir="ltr">{group.course_title}</bdi>
+                {group.track && group.stage ? ` · ${TRACK_LABEL[group.track]} ${STAGE_LABEL[group.stage]}` : ""}
+              </>
+            ) : (
+              "من غير كورس"
+            )}
+            {" · "}المواعيد: {group.schedule_text || "لسه متحددتش"}
+          </p>
+          {group.description ? <p className="mt-1 text-body-sm text-text-muted">{group.description}</p> : null}
+        </div>
+        <div className="flex gap-2">
+          <Button variant="secondary" size="sm" onClick={() => { updateGroup.reset(); setEditOpen(true); }}><Pencil size={15} /> تعديل</Button>
+          <Button variant="ghost" size="sm" className="text-danger-fg" onClick={() => setDeleteOpen(true)}><Trash2 size={15} /> حذف</Button>
+        </div>
       </header>
 
       <Card className="mt-6">
@@ -138,13 +196,48 @@ export default function GroupDetailPage() {
         </div>
       </Card>
 
+      <GroupFormDialog
+        key={editOpen ? "edit-open" : "edit-closed"}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        title="تعديل الجروب"
+        submitLabel="حفظ"
+        initial={{ name: group.name, course_id: group.course_id, schedule_text: group.schedule_text }}
+        pending={updateGroup.isPending}
+        error={updateGroup.error}
+        onSubmit={saveGroup}
+      />
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={`حذف ${group.name}؟`}
+        destructive
+        loading={deleteGroup.isPending}
+        onConfirm={() => void removeGroup()}
+        description="هيتمسح الجروب ونقط طلبته فيه. الطلبة نفسهم ونتايجهم بيفضلوا زي ما هم."
+      />
+
+      <Dialog open={!!inUseInfo} onOpenChange={(open) => !open && setInUseInfo(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-danger-fg"><AlertTriangle size={19} /> مينفعش يتمسح</DialogTitle>
+            <DialogDescription>الجروب مربوط بحصص أو امتحانات. غيّريها أو امسحيها الأول.</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2 text-body-sm">
+            {inUseInfo?.live_sessions.map((t) => <span key={`s-${t}`} className="rounded-md bg-surface-2 px-3 py-2">حصة: <bdi dir="ltr">{t}</bdi></span>)}
+            {inUseInfo?.exams.map((t) => <span key={`e-${t}`} className="rounded-md bg-surface-2 px-3 py-2">امتحان: <bdi dir="ltr">{t}</bdi></span>)}
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <AddMemberDialog open={addMemberOpen} onOpenChange={setAddMemberOpen} groupId={groupId} onAdd={(id) => addMembers.mutate([id])} existingIds={new Set((members?.items || []).map((m) => m.id))} />
 
       <Dialog open={gradeOpen} onOpenChange={(open) => { setGradeOpen(open); if (!open) setGradePreviewCount(null); }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>إضافة كل طلاب صف للمجموعة</DialogTitle>
-            <DialogDescription>إجراء صريح — هيضيف كل طلاب الصف المختار غير الموجودين بالفعل.</DialogDescription>
+            <DialogDescription>هيضيف طلاب الصف المختار اللي لسه مش في أي جروب.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-4">
             <Select value={gradeChoice} onValueChange={(v) => { setGradeChoice(v); setGradePreviewCount(null); }}>
@@ -192,7 +285,14 @@ function AddMemberDialog({ open, onOpenChange, onAdd, existingIds }: { open: boo
               className="flex items-center justify-between rounded-md px-3 py-2 text-start text-body-sm hover:bg-surface-2 disabled:opacity-40"
             >
               <span>{s.full_name} <span className="text-caption ltr">({s.student_code})</span></span>
-              {existingIds.has(s.id) ? <Badge tone="neutral">عضو بالفعل</Badge> : <Plus size={15} />}
+              {existingIds.has(s.id) ? (
+                <Badge tone="neutral">عضو بالفعل</Badge>
+              ) : s.groups_count > 0 ? (
+                // One group per student (DECISIONS P1-1): adding moves them here with their points.
+                <Badge tone="warning">في جروب تاني · هيتنقل</Badge>
+              ) : (
+                <Plus size={15} />
+              )}
             </button>
           ))}
           {q && (data?.items.length || 0) === 0 ? <p className="p-3 text-body-sm text-text-muted">لا نتائج.</p> : null}

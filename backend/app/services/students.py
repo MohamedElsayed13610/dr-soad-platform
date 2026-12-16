@@ -222,9 +222,15 @@ def student_detail(db: Session, student: User) -> StudentDetail:
 def generate_student_code(db: Session) -> str:
     """DS-000001, DS-000002, ... via a Postgres sequence (migration 0006) -- nextval() is atomic
     across concurrent transactions and never transactional itself, so two simultaneous creates can
-    never collide and a rolled-back or later-deleted student's number is never reused (Scope B)."""
-    n = db.scalar(text("SELECT nextval('student_code_seq')"))
-    return f"DS-{n:06d}"
+    never collide and a rolled-back or later-deleted student's number is never reused (Scope B).
+
+    Codes typed in by hand (an import sheet, a corrected typo, the dev seed) can be ahead of the
+    sequence, so a number that is already taken is skipped instead of failing the insert."""
+    while True:
+        n = db.scalar(text("SELECT nextval('student_code_seq')"))
+        code = f"DS-{n:06d}"
+        if db.scalar(select(User.id).where(func.upper(User.student_code) == code).limit(1)) is None:
+            return code
 
 
 def _assert_unique_code_and_email(db: Session, academy_id: int, code: str, email: str | None, *, exclude_id: int | None = None) -> None:

@@ -13,7 +13,7 @@ function getStored(): "light" | "dark" | null {
   }
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ className }: { className?: string } = {}) {
   const [theme, setTheme] = useState<"light" | "dark" | null>(null);
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label="تبديل الوضع الليلي"
-      className="flex size-10 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
+      className={className ?? "flex size-10 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-2 hover:text-text"}
     >
       {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
     </button>

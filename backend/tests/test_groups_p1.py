@@ -304,3 +304,13 @@ def test_migration_0013_round_trip_backfills_course_and_keeps_one_group_per_stud
         assert conn.execute(text("SELECT course_id FROM student_groups WHERE id = :g"), {"g": g1}).scalar() == second.id
         assert conn.execute(text("SELECT group_id FROM group_memberships WHERE user_id = :u"), {"u": s.id}).scalars().all() == [g2]
         assert conn.execute(text("SELECT sticker_thresholds FROM academy_settings")).scalar() == [250, 500, 1000, 1500, 2000]
+
+
+def test_patch_keeps_fields_the_client_left_out(admin_client, db_session):
+    course = _course(db_session, "Kept")
+    g = _group(admin_client, "Patch me", course.id, "السبت · 5:00 م")
+    assert admin_client.patch(f"/api/v1/admin/groups/{g['id']}", json={"name": "Patch me", "description": "وصف"}).status_code == 200
+    renamed = admin_client.patch(f"/api/v1/admin/groups/{g['id']}", json={"name": "Patched", "schedule_text": "الأحد · 7:00 م", "course_id": None})
+    assert renamed.status_code == 200, renamed.text
+    body = renamed.json()
+    assert (body["name"], body["description"], body["schedule_text"], body["course_id"]) == ("Patched", "وصف", "الأحد · 7:00 م", course.id)

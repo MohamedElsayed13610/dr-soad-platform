@@ -94,8 +94,14 @@ def update_group(db: Session, academy_id: int, group: StudentGroup, payload: Gro
         raise ConflictError(code="GROUP_NAME_TAKEN", message="اسم المجموعة مستخدم بالفعل")
     group.name = name
     group.name_search = normalize_search_text(name)
-    group.description = payload.description.strip()
-    group.schedule_text = payload.schedule_text.strip()
+    # PATCH: fields the client left out keep their value (the settings page edits name +
+    # description, the groups screen name + course + schedule).
+    sent = payload.model_fields_set
+    if "description" in sent:
+        group.description = payload.description.strip()
+    if "schedule_text" in sent:
+        group.schedule_text = payload.schedule_text.strip()
+    # A group's course is changed or promoted, never cleared: null keeps the current one.
     if payload.course_id is not None and payload.course_id != group.course_id:
         _set_course(db, academy_id, group, payload.course_id, actor)
     record_audit(db, academy_id=academy_id, actor=actor, action="group.update", entity_type="group", entity_id=str(group.id), request=request)

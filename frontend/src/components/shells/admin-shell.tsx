@@ -6,163 +6,138 @@ import {
   BookOpen,
   ClipboardCheck,
   FileText,
+  House,
   LogOut,
   Megaphone,
   Menu,
   Palette,
-  PanelLeftClose,
-  PanelLeftOpen,
   Radio,
   ScrollText,
   Settings,
-  ShieldCheck,
   UserRound,
   UsersRound,
   X,
 } from "lucide-react";
-import { useEffect, useState, type ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLogout, useMe } from "@/hooks/use-auth";
 
-type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number }> };
+type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>; primaryOnly?: boolean };
 
-const nav: NavItem[] = [
-  { href: "/admin", label: "نظرة عامة", icon: ShieldCheck },
-  { href: "/admin/students", label: "الطلاب", icon: UserRound },
-  { href: "/admin/groups", label: "المجموعات", icon: UsersRound },
+// The design's dark rail (design/Admin-Groups.dc.html and the other admin screens), in its order.
+// Courses, live sessions and announcements aren't in the design's rail but still exist, so they sit
+// where they fit the teacher's work (DECISIONS P1-10).
+const mainNav: NavItem[] = [
+  { href: "/admin", label: "الرئيسية", icon: House },
+  { href: "/admin/students", label: "الطلبة", icon: UserRound },
+  { href: "/admin/groups", label: "الجروبات", icon: UsersRound },
   { href: "/admin/courses", label: "الكورسات", icon: BookOpen },
-  { href: "/admin/live", label: "الحصص", icon: Radio },
+  { href: "/admin/live", label: "اللايف", icon: Radio },
   { href: "/admin/attendance", label: "الحضور", icon: ClipboardCheck },
   { href: "/admin/exams", label: "الامتحانات", icon: ScrollText },
   { href: "/admin/reports", label: "التقارير", icon: FileText },
   { href: "/admin/announcements", label: "الإعلانات", icon: Megaphone },
-  { href: "/admin/settings", label: "الإعدادات", icon: Settings },
-  { href: "/admin/settings/appearance", label: "المظهر", icon: Palette },
 ];
+const bottomNav: NavItem[] = [
+  { href: "/admin/settings/appearance", label: "المظهر", icon: Palette, primaryOnly: true },
+  { href: "/admin/settings", label: "الإعدادات", icon: Settings },
+];
+
+const itemClass =
+  "flex w-[76px] flex-col items-center gap-[3px] rounded-[16px] py-2 text-[10.5px] leading-tight transition-[background,transform] duration-200 hover:scale-[1.06]";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { data: me } = useMe();
   const logout = useLogout();
-  const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  useEffect(() => {
-    // Same reasoning as ThemeToggle: read the per-viewer preference only after mount, so the
-    // server-rendered first paint and the client's first render stay in sync.
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCollapsed(localStorage.getItem("ds-admin-sidebar") === "collapsed");
-    } catch {
-      // Private window / blocked storage — falls back to expanded, which is fine.
-    }
-  }, []);
-
-  function toggleCollapsed() {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("ds-admin-sidebar", next ? "collapsed" : "open");
-      } catch {
-        // per-viewer convenience only — fine if it doesn't persist
-      }
-      return next;
-    });
-  }
-
+  const visible = (items: NavItem[]) => items.filter((item) => !item.primaryOnly || me?.is_primary_admin);
   // The most specific matching item wins, so /admin/settings/appearance lights up "المظهر" only.
-  const activeHref = nav
+  const activeHref = [...mainNav, ...bottomNav]
     .filter((item) => (item.href === "/admin" ? pathname === "/admin" : pathname === item.href || pathname.startsWith(`${item.href}/`)))
     .reduce<string | null>((best, item) => (!best || item.href.length > best.length ? item.href : best), null);
-  const isActive = (href: string) => href === activeHref;
 
-  const sidebarContent = (
-    <>
-      <div className="flex items-center justify-between px-1 pb-4">
-        {!collapsed && <Brand compact />}
-        <button
-          onClick={toggleCollapsed}
-          aria-label={collapsed ? "توسيع القائمة" : "طي القائمة"}
-          className="hidden size-9 items-center justify-center rounded-md text-text-muted hover:bg-surface-2 lg:flex"
-        >
-          {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-        </button>
-        <button
-          onClick={() => setMobileOpen(false)}
-          aria-label="إغلاق"
-          className="flex size-9 items-center justify-center rounded-md text-text-muted hover:bg-surface-2 lg:hidden"
-        >
-          <X size={19} />
+  const link = (item: NavItem) => {
+    const active = item.href === activeHref;
+    return (
+      <Link
+        key={item.href}
+        href={item.href}
+        onClick={() => setMobileOpen(false)}
+        aria-current={active ? "page" : undefined}
+        className={`${itemClass} ${active ? "bg-accent text-on-accent" : "text-on-dark-muted hover:bg-on-dark-line"}`}
+      >
+        <item.icon size={20} aria-hidden />
+        {item.label}
+      </Link>
+    );
+  };
+
+  const rail = (
+    <nav aria-label="قائمة الإدارة" className="flex h-full w-[92px] flex-col items-center gap-1 overflow-y-auto bg-deep py-[18px]">
+      <Link href="/admin" aria-label="الرئيسية" className="mb-3" onClick={() => setMobileOpen(false)}>
+        <Brand compact />
+      </Link>
+      {visible(mainNav).map(link)}
+      <div className="mt-auto flex flex-col items-center gap-1 pt-3">
+        {visible(bottomNav).map(link)}
+        <ThemeToggle className={`${itemClass} text-on-dark-muted hover:bg-on-dark-line`} />
+        {me ? (
+          <Link href="/change-password" title={me.full_name} className={`${itemClass} text-on-dark-muted hover:bg-on-dark-line`}>
+            <span className="flex size-6 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-on-accent" aria-hidden>
+              {me.full_name.charAt(0)}
+            </span>
+            حسابي
+          </Link>
+        ) : null}
+        <button type="button" onClick={() => logout.mutate()} className={`${itemClass} text-on-dark-muted hover:bg-on-dark-line`}>
+          <LogOut size={20} aria-hidden />
+          خروج
         </button>
       </div>
-      <nav className="flex flex-1 flex-col gap-1" aria-label="قائمة الإدارة">
-        {nav.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={() => setMobileOpen(false)}
-            title={collapsed ? item.label : undefined}
-            className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-body-sm font-medium transition-colors ${
-              isActive(item.href) ? "bg-primary-soft text-primary-soft-fg" : "text-text-muted hover:bg-surface-2 hover:text-text"
-            } ${collapsed ? "justify-center" : ""}`}
-          >
-            <item.icon size={18} />
-            {!collapsed && item.label}
-          </Link>
-        ))}
-      </nav>
-      <button
-        onClick={() => logout.mutate()}
-        className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-body-sm font-medium text-danger-fg hover:bg-danger-soft ${collapsed ? "justify-center" : ""}`}
-      >
-        <LogOut size={18} />
-        {!collapsed && "تسجيل الخروج"}
-      </button>
-    </>
+    </nav>
   );
 
   return (
     <div className="flex min-h-dvh bg-bg">
-      <aside className={`hidden shrink-0 flex-col border-e border-border bg-surface p-3 transition-[width] duration-[var(--t)] lg:flex ${collapsed ? "w-[72px]" : "w-[264px]"}`}>
-        {sidebarContent}
-      </aside>
+      <aside className="sticky top-0 hidden h-dvh shrink-0 lg:block">{rail}</aside>
 
-      {mobileOpen ? (
-        <button aria-label="إغلاق القائمة" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-40 bg-black/40 lg:hidden" />
-      ) : null}
+      {mobileOpen ? <button aria-label="إغلاق القائمة" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-40 bg-black/40 lg:hidden" /> : null}
       <aside
-        className={`fixed inset-y-0 start-0 z-50 flex w-72 flex-col border-e border-border bg-surface p-3 shadow-[var(--shadow-3)] transition-transform duration-[var(--t-slow)] lg:hidden ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full rtl:translate-x-full"
+        className={`fixed inset-y-0 start-0 z-50 transition-transform duration-[var(--t-slow)] lg:hidden ${
+          mobileOpen ? "translate-x-0" : "translate-x-full ltr:-translate-x-full"
         }`}
       >
-        {sidebarContent}
+        {/* Sits outside the rail, so it's only rendered while the drawer is open (it would cover
+            the menu button otherwise). */}
+        {mobileOpen ? (
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            aria-label="إغلاق"
+            className="absolute -end-11 top-3 flex size-9 items-center justify-center rounded-full bg-surface text-text shadow-[var(--shadow-2)]"
+          >
+            <X size={18} />
+          </button>
+        ) : null}
+        {rail}
       </aside>
 
-      <div className="flex min-h-dvh flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface/95 px-4 backdrop-blur">
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+        {/* Phones only: the design has no top bar; the rail opens as a drawer here. */}
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface/95 px-3 backdrop-blur lg:hidden">
           <button
             onClick={() => setMobileOpen(true)}
             aria-label="فتح القائمة"
-            className="flex size-10 items-center justify-center rounded-md text-text-muted hover:bg-surface-2 lg:hidden"
+            className="flex size-10 items-center justify-center rounded-md text-text-muted hover:bg-surface-2"
           >
             <Menu size={22} />
           </button>
-          <span className="hidden text-body-sm text-text-muted lg:inline">لوحة الإدارة</span>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            {me ? (
-              <Link
-                href="/change-password"
-                title="تغيير كلمة المرور"
-                className="rounded-md px-2 py-1.5 text-body-sm text-text-muted transition-colors hover:bg-surface-2 hover:text-text"
-              >
-                {me.full_name}
-              </Link>
-            ) : null}
-          </div>
+          <Brand compact />
         </header>
-        <main className="flex-1 p-4 lg:p-8">{children}</main>
+        <main className="min-w-0 flex-1 px-4 py-5 lg:px-[30px] lg:py-[26px]">{children}</main>
       </div>
     </div>
   );

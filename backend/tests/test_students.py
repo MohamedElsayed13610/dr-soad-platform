@@ -101,6 +101,21 @@ def test_concurrent_student_creation_never_collides(admin_user, db_session, engi
     assert len(codes) == len(set(codes)) == 20
 
 
+def test_generated_code_skips_numbers_already_taken_by_hand(admin_client, db_session):
+    """The dev seed and import sheets write codes without the sequence; the next generated code
+    must step over them instead of failing with a 500 (found while previewing P1)."""
+    from sqlalchemy import text
+
+    nxt = db_session.scalar(text("SELECT last_value + CASE WHEN is_called THEN 1 ELSE 0 END FROM student_code_seq"))
+    taken = [f"DS-{n:06d}" for n in (nxt, nxt + 1)]
+    for code in taken:
+        _make_student(db_session, code=code, name=f"كود {code}")
+
+    created = admin_client.post("/api/v1/admin/students", json={"full_name": "طالب بعد الاستيراد"})
+    assert created.status_code == 201, created.text
+    assert created.json()["student"]["student_code"] == f"DS-{nxt + 2:06d}"
+
+
 def test_deleted_student_code_is_never_reused(admin_client, db_session):
     create = admin_client.post("/api/v1/admin/students", json={"full_name": "طالب سيُحذف"})
     student_id = create.json()["student"]["id"]

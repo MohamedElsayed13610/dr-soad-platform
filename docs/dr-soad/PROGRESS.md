@@ -83,6 +83,17 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   (lanes: stage, progress, count, attendance %, average), standings (members by points, score, trend), manual
   points edit (audited), promote to the advanced course of the same track, move a student with their points;
   `/me/dashboard` points card + stickers + group leaderboard; sticker thresholds in settings; IDOR + query tests.
-- [ ] 2/4 admin groups page (lanes, side panel, pencil edit, promote / move) + the design's admin rail.
+- [x] 2/4 admin groups page (lanes, side panel, pencil edit, promote / move) + the design's admin rail; group settings
+  page edits course/schedule and deletes. Fixed on the way: CSS layer bug hiding text/border colour classes app-wide
+  (P1-16), dark-mode status colours, student-code collision 500 (P1-18), group PATCH wiping fields (P1-19).
+  Checked in a browser (local preview below): light, dark, phone, pencil edit, move with points, promote, no-course error.
 - [ ] 3/4 student home: points card, stickers, leaderboard (design Student-Home), current stage.
 - [ ] 4/4 add-student form (Admin-AddStudent) + admin student profile (Admin-Student).
+
+## Local preview (for checking screens; dev data only)
+- DB `drsoad_preview` on `drsoad-postgres`; backend container `drsoad-preview-backend` on :8002 (`drsoad-backend`
+  image, `./backend` mounted, migrates + `seed_dev` on start). Sample groups/students: scratchpad `seed_preview.py`.
+- Frontend: `BACKEND_INTERNAL_URL=http://localhost:8002 npx next dev -p 3002` (don't set `NEXT_PUBLIC_API_URL` from
+  Git Bash: it rewrites `/api/v1` into a Windows path). Screens: `node e2e/.artifacts/preview-*.mjs` (ignored folder).
+- Remove when done: `docker rm -f drsoad-preview-backend` and `dropdb drsoad_preview`.
+

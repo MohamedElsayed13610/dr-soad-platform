@@ -147,6 +147,50 @@ export interface AdminGroup {
   description: string;
   members_count: number;
   courses: AdminGroupCourse[];
+  course_id: number | null;
+  course_title: string | null;
+  track: CourseTrack | null;
+  stage: CourseStage | null;
+  schedule_text: string;
+}
+
+/** One card in the groups screen's Basics / Advanced lanes (GET /admin/groups/board). */
+export interface GroupCard {
+  id: number;
+  name: string;
+  schedule_text: string;
+  course_id: number | null;
+  course_title: string | null;
+  track: CourseTrack | null;
+  stage: CourseStage | null;
+  members_count: number;
+  progress_done: number;
+  progress_total: number;
+  progress_percent: number;
+  attendance_percent: number | null;
+  average_percent: number | null;
+}
+
+export interface GroupsBoard {
+  basics: GroupCard[];
+  advanced: GroupCard[];
+  no_course: GroupCard[];
+}
+
+export interface StandingRow {
+  rank: number;
+  student_id: number;
+  full_name: string;
+  student_code: string | null;
+  points: number;
+  score_percent: number | null;
+  /** Places gained (+) or lost (-) this week; null for a student who joined this week. */
+  trend: number | null;
+}
+
+export interface GroupStandings {
+  group: GroupCard;
+  members: StandingRow[];
 }
 
 export interface AdminCourse {
