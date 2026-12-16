@@ -49,7 +49,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 - [x] 1/5 rate limits (pluggable store + eviction, per-user/IP on every route, 429 + Retry-After, trusted client IP), auth hardening (constant-time login, change-password limit, refresh limit, sid revocation, logout CSRF + Origin check, no lifetime upgrade), API security headers, auth audit events
 - [x] 2/5 authz fixes (public logo, granted attempts, lesson video URL provider + signing, file purpose/academy checks, bulk academy checks, assistants: admins list + audit log primary-only, URL scheme validation) + IDOR test suite over every route
 - [x] 3/5 uploads (stream cap, Pillow decode + re-encode, PDF check) + Excel (formula escaping everywhere, import size/row limits, corrupt file 422, commit row cap) + builder/upload/export audit
-- [ ] 4/5 fewer requests (N+1: /me/dashboard, /admin/groups, attendance, admin dashboard; branding Cache-Control/ETag; pagination; indexes; TanStack defaults, polling only on live pages + paused when hidden; Next CSP/HSTS headers)
+- [x] 4/5 fewer requests (N+1: /me/dashboard, /admin/groups, attendance, admin dashboard; branding Cache-Control/ETag; pagination; indexes; TanStack defaults, polling only on live pages + paused when hidden; Next CSP/HSTS headers)
 - [ ] 5/5 pip-audit + npm audit, SECURITY.md final, after numbers, full checks → push
 
 ## Blockers
@@ -63,6 +63,13 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
   published check), B5, B7, B10, IDOR sweep. Backend 267 passed (small batches), unit 14/14, lint clean, build OK.
 - 3/5 DONE (commit `P-SEC (3/5)`): body-size limits, capped reads, image re-encode, PDF check, Excel escaping on
   every export, import limits, catch-all admin audit. Backend 275 passed (small batches); no frontend changes.
-- 4/5 next: fewer requests — N+1 fixes (/me/dashboard 23 queries, /admin/groups 16, attendance 14, admin dashboard 18),
-  branding Cache-Control/ETag, pagination/indexes, TanStack defaults (no 4xx retry, no refetch on focus for heavy
-  pages, polling only on live pages, paused when hidden), Next CSP/HSTS headers (read Next 16 CSP docs first).
+- 4/5 DONE (commit `P-SEC (4/5)`; paused 2026-12-16 at the owner's request, resumed the same day): one auth query
+  per request, N+1 fixes (groups 15 → 5 SQL, attendance 14 → 9, admin dashboard 18 → 11, student home 23 → 19,
+  every student page −1), branding ETag/304, query defaults (60 s fresh, no focus refetch, no 4xx retry, polling
+  only on the live page and roster, paused when hidden), page CSP/HSTS/headers, index and pagination check.
+  SECURITY.md part 4 has requests per screen and the before/after SQL + latency table (median of 3 alternating
+  clean runs). Backend 279 passed (5 small batches), unit 16/16, lint clean, build OK. Decisions SEC-15…SEC-21.
+- **5/5 next:** `pip-audit` (in the drsoad-backend-test image) and `npm audit`; fix high/critical; secret scan;
+  SECURITY.md final status; full checks; commit "P-SEC (5/5): …" and push. Then P1 (SPEC §14).
+  Temp baseline worktree for benchmarks: `C:/Users/Mohamed Elsayed/.claude/jobs/5d861227/tmp/before-wt`
+  (`git worktree remove --force <path>` once P-SEC is closed).

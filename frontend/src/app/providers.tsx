@@ -5,13 +5,15 @@ import { Toaster, toast } from "sonner";
 import { useState } from "react";
 import { BrandingEffect } from "@/components/branding-effect";
 import { ApiError } from "@/lib/api";
+import { QUERY_STALE_MS, shouldRetry } from "@/lib/query-defaults";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { staleTime: 30_000, retry: 1 },
+          // lib/query-defaults.ts: fresh for a minute, no refetch on focus, no 4xx retries.
+          queries: { staleTime: QUERY_STALE_MS, refetchOnWindowFocus: false, retry: shouldRetry },
         },
         // Global safety net: every mutation error shows a toast here, regardless of whether the
         // calling page's own try/catch (if any) also handles it. This is what actually stops a

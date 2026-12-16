@@ -148,3 +148,75 @@ Tests: `backend/tests/test_security_p2.py` (15), `frontend/unit/safe-url.test.ts
 | B11 admin audit | Routes that already write their own audit entry keep it. Every other successful admin write (course builder: sections, lessons, materials and their links, uploads, …) gets an `admin.write` row with method + path, and every export an `admin.export` row. Routes marked by `record_audit` are not logged twice. Recording opens are audited (part 2); login events too (part 1). The auto-submit job's submits are recorded on the attempt (`submit_source`). | `services/admin_audit.py`, `services/audit.py`, `main.py` |
 
 Tests: `backend/tests/test_security_p3.py` (8); upload tests now use real images (`tests/images.py`).
+
+### Part 4/5 — fewer requests, fewer queries, page headers
+
+| Area | Now | Where |
+|---|---|---|
+| Every signed-in request | The user and their session are loaded in **one** query (part 1's session check had added a second one). | `api/deps.py`, `services/auth_service.session_row_is_live` |
+| Student home `/me/dashboard` | One `UNION` query for course grants (direct + group), reusing the group ids already loaded; course titles reused from the course cards instead of being fetched again for sessions and exams; recent results join the exam title. The grants change also saves a query on every course-access check. | `services/access.py`, `services/dashboard.py` |
+| `/admin/groups` | N+1 removed: member counts in one `GROUP BY`, courses in one `IN` query. Now 5 statements for any number of groups. | `services/groups._to_outs` |
+| Attendance sheet | The roster is computed once and reused. | `services/live_sessions.attendance_sheet` |
+| Admin dashboard | Counts that share a table are one `COUNT(*) FILTER (…)` query. | `services/admin_dashboard.py` |
+| Branding | `ETag` + `Cache-Control: public, no-cache`: a repeat visit gets **304 with no body** when nothing changed. The app keeps it for the whole visit and refetches only after an Appearance/settings save. | `api/v1/public.py`, `hooks/use-branding.ts` |
+| Query defaults | Fresh for 60 s; **no refetch on tab focus**; **no retry on 4xx** (one retry on network errors and 5xx). Polling only on the student live page (30 s) and the admin live roster (30 s, only from 15 min before start until the end), both paused while the tab is hidden. | `src/lib/query-defaults.ts`, `providers.tsx`, live hooks |
+| Page headers (A5) | Pages now send CSP (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri`/`form-action 'self'`, `connect-src 'self'`, frames only from Bunny / Cloudflare Stream / YouTube-nocookie / Drive), HSTS (production), nosniff, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, COOP. Static CSP without nonces (DECISIONS SEC-15). `ALLOW_HTTP_PREVIEW=1` at build time drops the HTTPS-only headers for a local http preview. | `frontend/next.config.ts` |
+| Indexes | Checked every hot per-student filter: all foreign keys used (`user_id`, `exam_id`, `group_id`, `course_id`, `live_session_id`) are indexed; logins use the unique `(academy_id, student_code)` and partial email indexes; audit/job lookups are indexed. No new index needed. | `app/models/*` |
+| Pagination | Students, reports, exams, groups, announcements, notifications and audit log are paged. Courses (a handful), one exam's results (one row per student, same as its Excel) and live sessions (date/status filtered) stay plain lists (DECISIONS SEC-21). | — |
+
+#### Requests per screen (browser → API)
+
+| Screen and moment | Before P-SEC | After |
+|---|---|---|
+| Student home, first open | 3 (`/auth/me`, `/public/branding`, `/me/dashboard`) | 3; branding answers 304 with no body when unchanged |
+| Student home, every return to the tab (after 30 s) | 2 (`/auth/me`, `/me/dashboard`), 3 once branding is 5 min old | **0** |
+| Student home, opened again inside the app | 2 after 30 s | 0 within 60 s, then 2 (branding never) |
+| Exam result, first open | 3 (`/auth/me`, `/public/branding`, `/me/attempts/{id}`) | 3; branding 304 |
+| Exam result, every return to the tab (after 30 s) | 1 (`/auth/me`) | **0** |
+| A 4xx answer on a default query | sent twice (`retry: 1`) | once |
+| Admin live roster | no refresh (manual reload) | every 30 s, only while the session runs and the tab is visible |
+
+Example: a student who opens home, switches to WhatsApp 5 times during a 20-minute study session and comes back each time used to cause about 3 + 5 × 2 = **13** API calls; now **3**.
+
+#### Endpoint latency and SQL, before vs after
+Same dataset and method as §1 (300 students, 900 attempts, 18,000 answers; in-process, 60 timed requests per
+endpoint). **Before** is the pre-P-SEC code (`9bfa39f`) and **after** is this part's code, run alternately three
+times each on the same quiet laptop; the table shows the median of the three runs. SQL is the median number of
+statements per request.
+
+| who | endpoint | SQL before | SQL after | p50 ms before | p50 ms after | p95 ms before | p95 ms after |
+|---|---|---:|---:|---:|---:|---:|---:|
+| student | `/auth/me` | 2 | 2 | 5.9 | 7.0 | 7.4 | 9.6 |
+| student | `/public/branding` | 1 | 1 | 4.2 | 5.4 | 5.5 | 6.1 |
+| student | `/me/dashboard` | 23 | 19 | 22.2 | 23.2 | 36.3 | 29.4 |
+| student | `/me/courses` | 7 | 6 | 10.5 | 11.4 | 14.4 | 14.2 |
+| student | `/me/courses/{id}` | 9 | 8 | 12.7 | 13.7 | 21.4 | 17.8 |
+| student | `/me/lessons` | 8 | 7 | 10.7 | 11.9 | 12.6 | 14.6 |
+| student | `/me/exams` | 11 | 10 | 12.9 | 14.1 | 17.0 | 17.8 |
+| student | `/me/attempts/{id}` | 7 | 4 | 11.2 | 8.6 | 14.0 | 12.7 |
+| student | `/me/live-sessions` | 9 | 8 | 12.2 | 12.7 | 15.1 | 15.8 |
+| student | `/me/notifications` | 7 | 6 | 11.3 | 11.3 | 13.4 | 15.5 |
+| admin | `/admin/dashboard` | 18 | 11 | 18.0 | 15.5 | 23.8 | 20.6 |
+| admin | `/admin/students?page_size=25` | 6 | 6 | 11.8 | 12.6 | 13.3 | 16.7 |
+| admin | `/admin/reports/students?page_size=25` | 9 | 9 | 16.8 | 16.7 | 21.1 | 22.5 |
+| admin | `/admin/exams` | 7 | 7 | 11.5 | 11.7 | 23.7 | 13.9 |
+| admin | `/admin/exams/{id}/results` | 6 | 6 | 22.5 | 22.5 | 27.7 | 26.8 |
+| admin | `/admin/live-sessions/{id}/attendance` | 14 | 9 | 30.7 | 20.6 | 40.6 | 26.9 |
+| admin | `/admin/groups` | 15 | 5 | 14.4 | 9.6 | 19.5 | 13.4 |
+| admin | `/admin/courses` | 7 | 7 | 15.6 | 24.4 | 26.1 | 29.1 |
+
+Reading the numbers:
+- Fewer statements wherever a screen was reworked: groups 15 → 5, attendance 14 → 9, admin dashboard 18 → 11,
+  student home 23 → 19, exam result 7 → 4 (part 2: a submitted attempt no longer loads its questions); every
+  student page −1 (one `UNION` for course grants). Parts 1–3 added no statements: the session check from part 1
+  shares the user query.
+- Clear time gains on those screens: attendance p95 40.6 → 26.9 ms, groups 19.5 → 13.4, student home 36.3 → 29.4,
+  admin dashboard 23.8 → 20.6.
+- Simple endpoints are about 1–2 ms slower: that is the cost of the rate limiter, security headers, body-size
+  and admin-audit middlewares from parts 1–3.
+- Other differences are noise: on this laptop one endpoint's p50 can move between runs by ±10 ms
+  (`/admin/courses` went 13.6–23.6 ms before and 14.8–25.7 after with the same code path).
+- §1's older "before" table was measured on another day under different load, so compare within this table only.
+
+Tests: `backend/tests/test_perf_p4.py` (4: branding ETag/304, groups query count flat, one auth query, student
+home doesn't refetch); `frontend/unit/query-defaults.test.ts` (2).

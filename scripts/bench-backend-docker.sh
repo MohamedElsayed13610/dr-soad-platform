@@ -11,4 +11,5 @@ MSYS_NO_PATHCONV=1 docker run --rm --network drsoad-net \
   -e BENCH_DATABASE_URL=postgresql+psycopg://drsoad:drsoad@drsoad-postgres:5432/drsoad_bench \
   -e BENCH_JSON="${1:+/app/bench/$(basename "$1")}" \
   -e PYTHONDONTWRITEBYTECODE=1 \
+  -e BENCH_SQL_TRACE="${BENCH_SQL_TRACE:-}" -e BENCH_REQUESTS="${BENCH_REQUESTS:-60}" \
   drsoad-backend-test python -m bench.bench_endpoints

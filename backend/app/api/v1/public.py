@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+import hashlib
+
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,8 +17,23 @@ from app.services import files as files_svc
 router = APIRouter(prefix="/public", tags=["public"])
 
 
+# Branding changes rarely, but a saved theme must show at once: browsers always revalidate with
+# the ETag (an unchanged branding is a body-less 304), and the frontend keeps it for the whole visit
+# and refetches only after an Appearance save (P-SEC).
+BRANDING_CACHE_CONTROL = "public, no-cache"
+
+
 @router.get("/branding", response_model=BrandingOut)
-def branding(db: Session = Depends(get_db)) -> BrandingOut:
+def branding(request: Request, db: Session = Depends(get_db)):
+    body = _branding(db).model_dump_json()
+    etag = '"' + hashlib.sha256(body.encode()).hexdigest()[:20] + '"'
+    headers = {"ETag": etag, "Cache-Control": BRANDING_CACHE_CONTROL}
+    if etag in [tag.strip() for tag in request.headers.get("if-none-match", "").split(",")]:
+        return Response(status_code=304, headers=headers)
+    return Response(content=body, media_type="application/json", headers=headers)
+
+
+def _branding(db: Session) -> BrandingOut:
     settings_row = db.scalar(select(AcademySettings))
     if not settings_row:
         preset = THEME_PRESETS[DEFAULT_THEME_KEY]

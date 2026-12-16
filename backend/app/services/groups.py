@@ -16,17 +16,30 @@ from app.schemas.common import Page
 from app.schemas.groups import GroupCourseOut, GroupIn, GroupOut
 
 
-def _to_out(db: Session, group: StudentGroup) -> GroupOut:
-    members_count = db.scalar(select(func.count()).where(GroupMembership.group_id == group.id).select_from(GroupMembership)) or 0
-    courses = db.execute(
+def _to_outs(db: Session, groups: list[StudentGroup]) -> list[GroupOut]:
+    """Member counts and courses for many groups in two queries, not two per group (P-SEC)."""
+    ids = [g.id for g in groups]
+    if not ids:
+        return []
+    counts = dict(db.execute(
+        select(GroupMembership.group_id, func.count()).where(GroupMembership.group_id.in_(ids)).group_by(GroupMembership.group_id)
+    ).all())
+    courses: dict[int, list[GroupCourseOut]] = {}
+    for enrollment, title in db.execute(
         select(GroupCourseEnrollment, Course.title)
         .join(Course, Course.id == GroupCourseEnrollment.course_id)
-        .where(GroupCourseEnrollment.group_id == group.id)
-    ).all()
-    return GroupOut(
-        id=group.id, name=group.name, description=group.description, members_count=members_count,
-        courses=[GroupCourseOut(id=c.course_id, title=title, expires_at=c.expires_at) for c, title in courses],
-    )
+        .where(GroupCourseEnrollment.group_id.in_(ids))
+        .order_by(GroupCourseEnrollment.id)
+    ).all():
+        courses.setdefault(enrollment.group_id, []).append(GroupCourseOut(id=enrollment.course_id, title=title, expires_at=enrollment.expires_at))
+    return [
+        GroupOut(id=g.id, name=g.name, description=g.description, members_count=counts.get(g.id, 0), courses=courses.get(g.id, []))
+        for g in groups
+    ]
+
+
+def _to_out(db: Session, group: StudentGroup) -> GroupOut:
+    return _to_outs(db, [group])[0]
 
 
 def list_groups(db: Session, academy_id: int, q: str | None, page: int, page_size: int) -> Page[GroupOut]:
@@ -36,7 +49,7 @@ def list_groups(db: Session, academy_id: int, q: str | None, page: int, page_siz
     total = db.scalar(select(func.count()).select_from(stmt.with_only_columns(StudentGroup.id).subquery())) or 0
     stmt = stmt.order_by(StudentGroup.created_at.desc()).offset((page - 1) * page_size).limit(page_size)
     groups = db.scalars(stmt).all()
-    return Page[GroupOut](items=[_to_out(db, g) for g in groups], total=total, page=page, page_size=page_size)
+    return Page[GroupOut](items=_to_outs(db, list(groups)), total=total, page=page, page_size=page_size)
 
 
 def get_group_or_404(db: Session, academy_id: int, group_id: int) -> StudentGroup:

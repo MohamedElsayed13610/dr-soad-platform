@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { livePollInterval } from "@/lib/query-defaults";
 import type { AdminLiveSession, AttendanceSheet, LiveSessionIn, LiveSessionPatch } from "@/lib/types";
 
 export interface LiveSessionFilters {
@@ -64,6 +65,9 @@ export function useAttendanceSheet(sessionId: number | null) {
     queryKey: ["admin", "live-sessions", sessionId, "attendance"],
     queryFn: () => api.get<AttendanceSheet>(`/admin/live-sessions/${sessionId}/attendance`),
     enabled: sessionId !== null,
+    // The live roster fills itself as students join: poll while the session runs, not after.
+    refetchInterval: (query) => livePollInterval(query.state.data?.session.starts_at, query.state.data?.session.ends_at),
+    refetchIntervalInBackground: false,
   });
 }
 

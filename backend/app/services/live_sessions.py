@@ -111,11 +111,16 @@ def _status_window(now, starts_at, ends_at) -> str:
     return "live"
 
 
-def _to_admin_out(db: Session, session: LiveSession) -> AdminLiveSessionOut:
+def _to_admin_out(
+    db: Session, session: LiveSession, *, audience: set[int] | None = None, rows: list[AttendanceRecord] | None = None,
+) -> AdminLiveSessionOut:
+    """`audience`/`rows` can be passed in by a caller that already loaded them (attendance sheet)."""
     course = db.get(Course, session.course_id)
     group = db.get(StudentGroup, session.group_id) if session.group_id else None
-    audience = audience_ids(db, session.course_id, session.group_id)
-    rows = db.scalars(select(AttendanceRecord).where(AttendanceRecord.live_session_id == session.id)).all()
+    if audience is None:
+        audience = audience_ids(db, session.course_id, session.group_id)
+    if rows is None:
+        rows = db.scalars(select(AttendanceRecord).where(AttendanceRecord.live_session_id == session.id)).all()
     by_student = {r.user_id: r for r in rows}
     counts = AttendanceSummary(present=0, late=0, absent=0, excused=0, unmarked=0)
     for student_id in audience:
@@ -215,14 +220,17 @@ def delete_session(db: Session, academy_id: int, session: LiveSession, actor: Us
 # --------------------------------------------------------------------------- attendance sheet ----
 
 def attendance_sheet(db: Session, academy_id: int, session: LiveSession) -> AttendanceSheetOut:
-    audience = audience_ids(db, session.course_id, session.group_id)
-    students = db.execute(select(User).where(User.id.in_(audience))).scalars().all() if audience else []
-    rows_by_student = {
-        r.user_id: r for r in db.scalars(select(AttendanceRecord).where(AttendanceRecord.live_session_id == session.id)).all()
-    }
     from app.models.identity import StudentProfile
 
-    grades = dict(db.execute(select(StudentProfile.user_id, StudentProfile.grade_level).where(StudentProfile.user_id.in_(audience))).all()) if audience else {}
+    audience = audience_ids(db, session.course_id, session.group_id)
+    # Students and their grade in one query; the summary below reuses audience + records (P-SEC).
+    student_rows = db.execute(
+        select(User, StudentProfile.grade_level).outerjoin(StudentProfile, StudentProfile.user_id == User.id).where(User.id.in_(audience))
+    ).all() if audience else []
+    students = [user for user, _ in student_rows]
+    grades = {user.id: grade for user, grade in student_rows}
+    records = db.scalars(select(AttendanceRecord).where(AttendanceRecord.live_session_id == session.id)).all()
+    rows_by_student = {r.user_id: r for r in records}
 
     counts = AttendanceSummary(present=0, late=0, absent=0, excused=0, unmarked=0)
     out_rows: list[AttendanceRow] = []
@@ -236,7 +244,7 @@ def attendance_sheet(db: Session, academy_id: int, session: LiveSession) -> Atte
             grade_level=grade.value if grade else None, status=status, source=row.source.value if row else None,
             joined_at=row.joined_at if row else None, note=row.note if row else "",
         ))
-    return AttendanceSheetOut(session=_to_admin_out(db, session), counts=counts, students=out_rows)
+    return AttendanceSheetOut(session=_to_admin_out(db, session, audience=audience, rows=list(records)), counts=counts, students=out_rows)
 
 
 def _apply_attendance(db: Session, session: LiveSession, student_id: int, status: str, note: str | None, actor: User) -> None:
@@ -341,8 +349,11 @@ def export_attendance_xlsx(sheet: AttendanceSheetOut, *, academy_name: str = DEF
 
 # --------------------------------------------------------------------------------- student ----
 
-def list_my_sessions(db: Session, academy_id: int, user: User, status_filter: str | None, access: StudentAccess | None = None) -> list[LiveSessionCard]:
-    from app.services.access import load_student_access
+def list_my_sessions(
+    db: Session, academy_id: int, user: User, status_filter: str | None, access: StudentAccess | None = None,
+    known_titles: dict[int, str] | None = None,
+) -> list[LiveSessionCard]:
+    from app.services.access import course_titles_for, load_student_access
 
     access = access or load_student_access(db, user)
     if not access.subscription_ok or not access.course_ids:
@@ -357,7 +368,7 @@ def list_my_sessions(db: Session, academy_id: int, user: User, status_filter: st
         return []
 
     # One query each for course titles and this student's attendance rows, not one per session.
-    course_titles = dict(db.execute(select(Course.id, Course.title).where(Course.id.in_({s.course_id for s in sessions}))).all())
+    course_titles = course_titles_for(db, {s.course_id for s in sessions}, known_titles)
     attendance = {
         r.live_session_id: r for r in db.scalars(
             select(AttendanceRecord).where(AttendanceRecord.user_id == user.id, AttendanceRecord.live_session_id.in_([s.id for s in sessions]))

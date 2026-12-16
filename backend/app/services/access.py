@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select, union
 from sqlalchemy.orm import Session
 
 from app.core.time import utcnow
+from app.models.courses import Course
 from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 
@@ -40,23 +42,25 @@ def subscription_ok_clause() -> ColumnElement[bool]:
     )
 
 
-def accessible_course_ids(db: Session, user_id: int) -> set[int]:
-    """Union of direct + group course grants, both not-expired (ARCHITECTURE.md §4.1 rule 3)."""
-    direct = db.scalars(
-        select(Enrollment.course_id).where(
-            Enrollment.user_id == user_id,
-            or_(Enrollment.expires_at.is_(None), Enrollment.expires_at > func.now()),
+def accessible_course_ids(db: Session, user_id: int, group_ids: Iterable[int] | None = None) -> set[int]:
+    """Union of direct + group course grants, both not-expired (ARCHITECTURE.md §4.1 rule 3), in
+    one query. Callers that already loaded the student's groups pass them (no membership join)."""
+    direct = select(Enrollment.course_id).where(
+        Enrollment.user_id == user_id,
+        or_(Enrollment.expires_at.is_(None), Enrollment.expires_at > func.now()),
+    )
+    group_live = or_(GroupCourseEnrollment.expires_at.is_(None), GroupCourseEnrollment.expires_at > func.now())
+    if group_ids is None:
+        grouped = (
+            select(GroupCourseEnrollment.course_id)
+            .join(GroupMembership, GroupMembership.group_id == GroupCourseEnrollment.group_id)
+            .where(GroupMembership.user_id == user_id, group_live)
         )
-    ).all()
-    grouped = db.scalars(
-        select(GroupCourseEnrollment.course_id)
-        .join(GroupMembership, GroupMembership.group_id == GroupCourseEnrollment.group_id)
-        .where(
-            GroupMembership.user_id == user_id,
-            or_(GroupCourseEnrollment.expires_at.is_(None), GroupCourseEnrollment.expires_at > func.now()),
-        )
-    ).all()
-    return set(direct) | set(grouped)
+    else:
+        group_ids = list(group_ids)
+        grouped = select(GroupCourseEnrollment.course_id).where(GroupCourseEnrollment.group_id.in_(group_ids), group_live) if group_ids else None
+    stmt = direct if grouped is None else union(direct, grouped)
+    return set(db.scalars(stmt).all())
 
 
 @dataclass(frozen=True)
@@ -77,7 +81,7 @@ def load_student_access(db: Session, user: User) -> StudentAccess:
     return StudentAccess(
         profile=profile,
         subscription_ok=subscription_allows_access(user, profile),
-        course_ids=frozenset(accessible_course_ids(db, user.id)),
+        course_ids=frozenset(accessible_course_ids(db, user.id, group_ids)),
         group_ids=frozenset(group_ids),
     )
 
@@ -88,3 +92,13 @@ def has_course_access(db: Session, user: User, profile: StudentProfile | None, c
     if not subscription_allows_access(user, profile):
         return False
     return course_id in accessible_course_ids(db, user.id)
+
+
+def course_titles_for(db: Session, course_ids: set[int], known: dict[int, str] | None = None) -> dict[int, str]:
+    """Titles for these courses, querying only the ones the caller doesn't already have."""
+    known = known or {}
+    titles = {cid: known[cid] for cid in course_ids if cid in known}
+    missing = course_ids - titles.keys()
+    if missing:
+        titles.update(db.execute(select(Course.id, Course.title).where(Course.id.in_(missing))).all())
+    return titles

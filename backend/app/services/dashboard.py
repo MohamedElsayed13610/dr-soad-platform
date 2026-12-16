@@ -41,20 +41,17 @@ def _next_exam(cards: list[StudentExamCard]) -> StudentExamCard | None:
 
 
 def _recent_results(db: Session, user_id: int) -> list[Result]:
-    attempts = db.scalars(
-        select(ExamAttempt).where(ExamAttempt.user_id == user_id, ExamAttempt.status.in_((AttemptStatus.submitted, AttemptStatus.expired)))
+    rows = db.execute(
+        select(ExamAttempt, Exam.title).join(Exam, Exam.id == ExamAttempt.exam_id)
+        .where(ExamAttempt.user_id == user_id, ExamAttempt.status.in_((AttemptStatus.submitted, AttemptStatus.expired)))
         .order_by(ExamAttempt.submitted_at.desc()).limit(3)
     ).all()
-    if not attempts:
-        return []
-    exam_ids = {a.exam_id for a in attempts}
-    titles = dict(db.execute(select(Exam.id, Exam.title).where(Exam.id.in_(exam_ids))).all())
     return [
         Result(
-            attempt_id=a.id, exam_title=titles.get(a.exam_id, ""), score_points=a.score_points, total_points=a.total_points,
+            attempt_id=a.id, exam_title=title, score_points=a.score_points, total_points=a.total_points,
             percentage=a.percentage, passed=a.passed, submitted_at=a.submitted_at,
         )
-        for a in attempts
+        for a, title in rows
     ]
 
 
@@ -66,11 +63,12 @@ def get_dashboard(db: Session, academy_id: int, user: User) -> DashboardOut:
     blocked = _access_blocked(user, profile)
 
     courses = [] if blocked else lessons_svc.list_course_cards(db, user, access)
-    sessions = [] if blocked else live_svc.list_my_sessions(db, academy_id, user, None, access)
+    known_titles = {c.id: c.title for c in courses}  # sessions and exams reuse these, no second lookup
+    sessions = [] if blocked else live_svc.list_my_sessions(db, academy_id, user, None, access, known_titles)
     now = utcnow()
     next_session = next((s for s in sessions if s.ends_at >= now), None)
 
-    exam_cards = [] if blocked else exams_svc.list_my_exams(db, academy_id, user, access)
+    exam_cards = [] if blocked else exams_svc.list_my_exams(db, academy_id, user, access, known_titles)
     next_exam = _next_exam(exam_cards)
 
     unread = 0

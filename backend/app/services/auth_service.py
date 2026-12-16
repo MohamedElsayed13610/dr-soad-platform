@@ -128,7 +128,12 @@ def session_is_live(db: Session, session_id: str, user_id: int) -> bool:
     ).first()
     if row is None:
         return False
-    revoked_at, rotated_at, expires_at = row
+    return session_row_is_live(*row)
+
+
+def session_row_is_live(revoked_at: datetime | None, rotated_at: datetime | None, expires_at: datetime | None) -> bool:
+    if expires_at is None:  # no such session (outer join found nothing)
+        return False
     # A rotated session is "revoked" only because a successor replaced it; its last access token
     # stays valid until it expires (<= 15 min). An explicit revoke (logout, password change, reset,
     # deactivation) has no rotated_at and ends the token at once.

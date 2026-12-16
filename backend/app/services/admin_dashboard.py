@@ -40,11 +40,16 @@ _EFFECTIVE_STATUS = case(
 
 
 def _students(db: Session, academy_id: int, now) -> AdminDashboardStudentsOut:
-    base = select(User, StudentProfile).join(StudentProfile, StudentProfile.user_id == User.id).where(
-        User.academy_id == academy_id, User.role == UserRole.student
-    )
-    total = db.scalar(select(func.count()).select_from(base.with_only_columns(User.id).subquery())) or 0
-    active = db.scalar(select(func.count()).select_from(base.where(User.is_active.is_(True)).with_only_columns(User.id).subquery())) or 0
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    # One pass over the students for all three counts (COUNT ... FILTER), not three queries (P-SEC).
+    total, active, new_this_month = db.execute(
+        select(
+            func.count(),
+            func.count().filter(User.is_active.is_(True)),
+            func.count().filter(User.created_at >= month_start),
+        ).select_from(User).join(StudentProfile, StudentProfile.user_id == User.id)
+        .where(User.academy_id == academy_id, User.role == UserRole.student)
+    ).one()
     by_sub_rows = db.execute(
         select(_EFFECTIVE_STATUS, func.count()).select_from(StudentProfile)
         .join(User, User.id == StudentProfile.user_id)
@@ -52,10 +57,6 @@ def _students(db: Session, academy_id: int, now) -> AdminDashboardStudentsOut:
         .group_by(_EFFECTIVE_STATUS)
     ).all()
     by_subscription = {status: count for status, count in by_sub_rows}
-    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    new_this_month = db.scalar(
-        select(func.count()).where(User.academy_id == academy_id, User.role == UserRole.student, User.created_at >= month_start)
-    ) or 0
     return AdminDashboardStudentsOut(
         total=total, active=active, inactive=total - active,
         by_subscription={s.value: by_subscription.get(s.value, 0) for s in SubscriptionStatus},
@@ -64,8 +65,9 @@ def _students(db: Session, academy_id: int, now) -> AdminDashboardStudentsOut:
 
 
 def _courses(db: Session, academy_id: int) -> AdminDashboardCoursesOut:
-    total = db.scalar(select(func.count()).where(Course.academy_id == academy_id)) or 0
-    published = db.scalar(select(func.count()).where(Course.academy_id == academy_id, Course.is_published.is_(True))) or 0
+    total, published = db.execute(
+        select(func.count(), func.count().filter(Course.is_published.is_(True))).where(Course.academy_id == academy_id)
+    ).one()
     return AdminDashboardCoursesOut(total=total, published=published, unpublished=total - published)
 
 
@@ -76,18 +78,13 @@ def _groups(db: Session, academy_id: int) -> AdminDashboardGroupsOut:
 
 def _sessions(db: Session, academy_id: int, now) -> AdminDashboardSessionsOut:
     week = now + timedelta(days=7)
-    upcoming_7d = db.scalar(
-        select(func.count()).where(LiveSession.academy_id == academy_id, LiveSession.is_active.is_(True), LiveSession.starts_at >= now, LiveSession.starts_at <= week)
-    ) or 0
-    live_now = db.scalar(
-        select(func.count()).where(LiveSession.academy_id == academy_id, LiveSession.is_active.is_(True), LiveSession.starts_at <= now, LiveSession.ends_at >= now)
-    ) or 0
-    pending_finalization = db.scalar(
-        select(func.count()).where(
-            LiveSession.academy_id == academy_id, LiveSession.is_active.is_(True),
-            LiveSession.ends_at < now - timedelta(hours=1), LiveSession.attendance_finalized_at.is_(None),
-        )
-    ) or 0
+    upcoming_7d, live_now, pending_finalization = db.execute(
+        select(
+            func.count().filter(LiveSession.starts_at >= now, LiveSession.starts_at <= week),
+            func.count().filter(LiveSession.starts_at <= now, LiveSession.ends_at >= now),
+            func.count().filter(LiveSession.ends_at < now - timedelta(hours=1), LiveSession.attendance_finalized_at.is_(None)),
+        ).where(LiveSession.academy_id == academy_id, LiveSession.is_active.is_(True))
+    ).one()
     next_row = db.scalar(
         select(LiveSession).where(LiveSession.academy_id == academy_id, LiveSession.is_active.is_(True), LiveSession.ends_at >= now)
         .order_by(LiveSession.starts_at.asc()).limit(1)
@@ -101,16 +98,13 @@ def _sessions(db: Session, academy_id: int, now) -> AdminDashboardSessionsOut:
 
 def _exams(db: Session, academy_id: int, now) -> AdminDashboardExamsOut:
     week = now + timedelta(days=7)
-    published = db.scalar(select(func.count()).where(Exam.academy_id == academy_id, Exam.is_published.is_(True))) or 0
-    open_now = db.scalar(
-        select(func.count()).where(
-            Exam.academy_id == academy_id, Exam.is_published.is_(True),
-            or_(Exam.starts_at.is_(None), Exam.starts_at <= now), or_(Exam.ends_at.is_(None), Exam.ends_at >= now),
-        )
-    ) or 0
-    upcoming_7d = db.scalar(
-        select(func.count()).where(Exam.academy_id == academy_id, Exam.is_published.is_(True), Exam.starts_at.isnot(None), Exam.starts_at >= now, Exam.starts_at <= week)
-    ) or 0
+    published, open_now, upcoming_7d = db.execute(
+        select(
+            func.count(),
+            func.count().filter(or_(Exam.starts_at.is_(None), Exam.starts_at <= now), or_(Exam.ends_at.is_(None), Exam.ends_at >= now)),
+            func.count().filter(Exam.starts_at.isnot(None), Exam.starts_at >= now, Exam.starts_at <= week),
+        ).where(Exam.academy_id == academy_id, Exam.is_published.is_(True))
+    ).one()
     return AdminDashboardExamsOut(published=published, open_now=open_now, upcoming_7d=upcoming_7d)
 
 

@@ -208,9 +208,16 @@ def _seed() -> dict:
 class _QueryCounter:
     def __init__(self) -> None:
         self.count = 0
+        self.statements: list[str] = []
 
-    def __call__(self, *args, **kwargs) -> None:
+    def __call__(self, conn, cursor, statement, *args, **kwargs) -> None:
         self.count += 1
+        self.statements.append(" ".join(statement.split())[:220])
+
+
+# BENCH_SQL_TRACE=dashboard,groups prints every statement of one request to endpoints whose path
+# contains one of those words (to find N+1 patterns).
+TRACE = [t for t in os.environ.get("BENCH_SQL_TRACE", "").split(",") if t]
 
 
 def _login(client: TestClient, identifier: str) -> dict:
@@ -230,9 +237,18 @@ def _measure(client: TestClient, path: str, counter: _QueryCounter) -> dict:
         client.get(path)
         times.append((time.perf_counter() - t0) * 1000)
         queries.append(counter.count)
+    if any(t in path for t in TRACE):
+        counter.count, counter.statements = 0, []
+        client.get(path)
+        print(f"\n--- SQL for {path} ({counter.count}) ---")
+        for n, sql in enumerate(counter.statements, 1):
+            print(f"{n:>3}. {sql}")
     times.sort()
     p95 = times[max(0, int(round(0.95 * len(times))) - 1)]
-    return {"path": path, "p50_ms": round(statistics.median(times), 1), "p95_ms": round(p95, 1), "queries": max(queries)}
+    # Median statements per request: background jobs (APScheduler) share the engine and can land in
+    # a single request's count, so the max is reported separately.
+    return {"path": path, "p50_ms": round(statistics.median(times), 1), "p95_ms": round(p95, 1),
+            "queries": int(statistics.median(queries)), "queries_max": max(queries)}
 
 
 def main() -> None:
@@ -267,11 +283,11 @@ def main() -> None:
     event.remove(engine, "before_cursor_execute", counter)
 
     print(f"dataset: {json.dumps(info['rows'])}, {REQUESTS} timed requests per endpoint\n")
-    print("| who | endpoint | p50 ms | p95 ms | SQL / request |")
-    print("|---|---|---|---|---|")
+    print("| who | endpoint | p50 ms | p95 ms | SQL / request (median) | max |")
+    print("|---|---|---|---|---|---|")
     for r in results:
         path = re.sub(r"/\d+(?=/|$|\?)", "/{id}", r["path"].replace("/api/v1", ""))
-        print(f"| {r['who']} | `{path}` | {r['p50_ms']} | {r['p95_ms']} | {r['queries']} |")
+        print(f"| {r['who']} | `{path}` | {r['p50_ms']} | {r['p95_ms']} | {r['queries']} | {r['queries_max']} |")
     out = os.environ.get("BENCH_JSON")
     if out:
         with open(out, "w", encoding="utf-8") as fh:

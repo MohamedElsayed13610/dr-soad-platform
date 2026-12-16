@@ -11,6 +11,7 @@ export function useBranding() {
   return useQuery<Branding>({
     queryKey: ["public", "branding"],
     queryFn: () => api.get<Branding>("/public/branding"),
-    staleTime: 5 * 60_000,
+    // Kept for the whole visit; the Appearance/settings saves invalidate it (P-SEC: fewer requests).
+    staleTime: Infinity,
   });
 }

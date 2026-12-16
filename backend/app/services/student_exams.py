@@ -32,7 +32,7 @@ from app.models.exams import (
 from app.models.groups import StudentGroup
 from app.models.identity import User, UserRole
 from app.services import files as files_svc
-from app.services.access import StudentAccess, load_student_access
+from app.services.access import StudentAccess, course_titles_for, load_student_access
 from app.services.audit import record_audit
 from app.schemas.student_exams import (
     AnswerIn,
@@ -167,13 +167,15 @@ def _cards(db: Session, user: User, exams: list[Exam], course_titles: dict[int, 
     return cards
 
 
-def list_my_exams(db: Session, academy_id: int, user: User, access: StudentAccess | None = None) -> list[StudentExamCard]:
+def list_my_exams(
+    db: Session, academy_id: int, user: User, access: StudentAccess | None = None, known_titles: dict[int, str] | None = None,
+) -> list[StudentExamCard]:
     access = access or load_student_access(db, user)
     exams = db.scalars(select(Exam).where(Exam.academy_id == academy_id, Exam.is_published.is_(True))).all()
     eligible = [e for e in exams if _eligible(user, e, access)]
     if not eligible:
         return []
-    course_titles = dict(db.execute(select(Course.id, Course.title).where(Course.id.in_({e.course_id for e in eligible}))).all())
+    course_titles = course_titles_for(db, {e.course_id for e in eligible}, known_titles)
     group_ids = {e.group_id for e in eligible if e.group_id}
     group_names = dict(db.execute(select(StudentGroup.id, StudentGroup.name).where(StudentGroup.id.in_(group_ids))).all()) if group_ids else {}
     return _cards(db, user, eligible, course_titles, group_names)
