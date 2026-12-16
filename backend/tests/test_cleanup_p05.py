@@ -187,6 +187,9 @@ def test_lesson_attendance_and_exam_flows_award_no_points(admin_client, db_sessi
 
     student = _make_student(db_session, code="DS-950002")
     _enroll(db_session, student, course)
+    # In a group, so the P1 points card exists: its points must stay at the manual value (0).
+    group = admin_client.post("/api/v1/admin/groups", json={"name": "No auto points", "course_id": course.id}).json()
+    assert admin_client.post(f"/api/v1/admin/groups/{group['id']}/members", json={"student_ids": [student.id]}).status_code == 200
     student_client = _student_client(student.student_code)
 
     progress = student_client.put(f"/api/v1/me/lessons/{lesson.id}/progress", json={"completed": True})
@@ -208,7 +211,9 @@ def test_lesson_attendance_and_exam_flows_award_no_points(admin_client, db_sessi
     assert "points_awarded" not in submitted.json()
 
     dashboard = student_client.get("/api/v1/me/dashboard").json()
-    assert not {"points", "course_ranks"} & set(dashboard)
+    assert "course_ranks" not in dashboard
+    assert dashboard["points"]["points"] == 0
+    assert db_session.execute(text("SELECT count(*) FROM group_points")).scalar() == 0
     assert dashboard["attendance"]["present"] == 1
     assert all("points_awarded" not in r for r in dashboard["recent_results"])
 

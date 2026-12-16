@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -21,11 +21,18 @@ class StudentGroup(Base, TimestampMixin):
     name: Mapped[str] = mapped_column(String(140))
     name_search: Mapped[str] = mapped_column(String(140), default="")
     description: Mapped[str] = mapped_column(Text, default="")
+    # SPEC §4: the group's current course; its stage puts the group in the Basics or Advanced lane.
+    course_id: Mapped[int | None] = mapped_column(ForeignKey("courses.id", ondelete="SET NULL"), nullable=True, index=True)
+    schedule_text: Mapped[str] = mapped_column(String(200), default="", server_default="")
 
 
 class GroupMembership(Base):
     __tablename__ = "group_memberships"
-    __table_args__ = (UniqueConstraint("group_id", "user_id", name="uq_group_membership"),)
+    __table_args__ = (
+        UniqueConstraint("group_id", "user_id", name="uq_group_membership"),
+        # SPEC §3/§4: a student is in one group (one stage) at a time; moving keeps their points.
+        Index("uq_group_membership_user", "user_id", unique=True),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     group_id: Mapped[int] = mapped_column(ForeignKey("student_groups.id", ondelete="CASCADE"), index=True)
@@ -60,3 +67,32 @@ class GroupCourseEnrollment(Base):
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     granted_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default="now()")
+
+
+class GroupPoints(Base):
+    """A student's points in one group, set by hand by the teacher (SPEC §4: no automatic awards)."""
+
+    __tablename__ = "group_points"
+    __table_args__ = (UniqueConstraint("group_id", "user_id", name="uq_group_points_group_user"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("student_groups.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    points: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default="now()")
+
+
+class GroupPointsSnapshot(Base):
+    """The group's standings at the start of a week (written before the week's first change), so the
+    leaderboard can show each student's rank movement this week."""
+
+    __tablename__ = "group_points_snapshots"
+    __table_args__ = (UniqueConstraint("group_id", "user_id", "week_start", name="uq_group_points_snapshot"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("student_groups.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    week_start: Mapped[date] = mapped_column(Date)
+    points: Mapped[int] = mapped_column(Integer)
+    rank: Mapped[int] = mapped_column(Integer)

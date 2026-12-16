@@ -33,6 +33,41 @@ class DashboardStudentOut(BaseModel):
     grade_level: str | None
 
 
+class StickerOut(BaseModel):
+    name: str
+    threshold: int
+    unlocked: bool
+
+
+class NextStickerOut(BaseModel):
+    name: str
+    points_needed: int
+    # Progress from the previous sticker's threshold to this one (design: "فاضلك 260 نقطة").
+    progress_percent: int
+
+
+class LeaderboardRow(BaseModel):
+    rank: int
+    full_name: str
+    points: int
+    trend: int | None
+    is_me: bool
+
+
+class PointsCardOut(BaseModel):
+    """SPEC §4: the student's points in their group, rank "4 من 24", stickers and the group board."""
+
+    group_name: str
+    stage: Literal["basics", "advanced"] | None
+    track: Literal["est", "sat"] | None
+    points: int
+    rank: int
+    of: int
+    next_sticker: NextStickerOut | None
+    stickers: list[StickerOut]
+    board: list[LeaderboardRow]
+
+
 class DashboardOut(BaseModel):
     student: DashboardStudentOut
     access_blocked: AccessBlockedOut | None
@@ -42,3 +77,5 @@ class DashboardOut(BaseModel):
     attendance: AttendanceSummaryOut
     unread_notifications: int
     recent_results: list[Result]
+    # None while the student has no group.
+    points: PointsCardOut | None = None

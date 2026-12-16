@@ -8,6 +8,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator, model_validato
 
 from app.schemas.common import HttpUrlStr
 
+from app.core.stickers import valid_thresholds
 from app.core.themes import CUSTOM_THEME_KEY, HEX_COLOR, THEME_KEYS
 
 
@@ -24,6 +25,7 @@ class AcademySettingsOut(BaseModel):
     violation_limit: int
     join_open_minutes_before: int
     exam_submit_grace_seconds: int
+    sticker_thresholds: list[int]
     updated_at: datetime | None
     updated_by_name: str | None
 
@@ -36,6 +38,15 @@ class AcademySettingsUpdate(BaseModel):
     violation_limit: int | None = Field(default=None, ge=1, le=20)
     join_open_minutes_before: int | None = Field(default=None, ge=0, le=180)
     exam_submit_grace_seconds: int | None = Field(default=None, ge=0, le=600)
+    # SPEC §4: points for the five Miss Soad stickers, strictly increasing.
+    sticker_thresholds: list[int] | None = None
+
+    @field_validator("sticker_thresholds")
+    @classmethod
+    def _thresholds(cls, value: list[int] | None) -> list[int] | None:
+        if value is not None and not valid_thresholds(value):
+            raise ValueError("خمس أرقام موجبة، كل رقم أكبر من اللي قبله")
+        return value
 
 
 class AppearanceUpdate(BaseModel):

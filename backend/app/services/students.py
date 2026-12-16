@@ -17,6 +17,7 @@ from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership
 from app.models.identity import GradeLevel, StudentProfile, SubscriptionStatus, User, UserRole
 from app.models.live import AttendanceRecord
 from app.services.access import effective_subscription_status
+from app.services import group_points
 from app.services.audit import record_audit
 from app.schemas.common import Page
 from app.schemas.students import (
@@ -280,10 +281,13 @@ def create_student(db: Session, academy_id: int, payload: StudentCreate, actor: 
         if not db.scalar(select(Course.id).where(Course.id == course_id, Course.academy_id == academy_id)):
             raise NotFoundError(code="COURSE_NOT_FOUND", message="الكورس غير موجود")
         db.add(Enrollment(user_id=student.id, course_id=course_id, granted_by=actor.id))
-    for group_id in payload.group_ids:
-        if not db.scalar(select(StudentGroup.id).where(StudentGroup.id == group_id, StudentGroup.academy_id == academy_id)):
+    if len(set(payload.group_ids)) > 1:
+        raise ValidationAppError(code="ONE_GROUP_ONLY", message="الطالب بيكون في جروب واحد بس")
+    for group_id in set(payload.group_ids):
+        group = db.scalar(select(StudentGroup).where(StudentGroup.id == group_id, StudentGroup.academy_id == academy_id))
+        if not group:
             raise NotFoundError(code="GROUP_NOT_FOUND", message="المجموعة غير موجودة")
-        db.add(GroupMembership(group_id=group_id, user_id=student.id, added_by=actor.id))
+        group_points.place_in_group(db, student.id, group, actor)
 
     record_audit(db, academy_id=academy_id, actor=actor, action="student.create", entity_type="user", entity_id=str(student.id), summary={"student_code": code}, request=request)
     db.commit()
@@ -412,15 +416,14 @@ def bulk_action(db: Session, academy_id: int, payload: StudentBulkAction, actor:
     elif payload.action == "add_to_group":
         if not payload.group_id:
             raise ValidationAppError(code="GROUP_ID_REQUIRED", message="اختر مجموعة")
-        existing = set(db.scalars(select(GroupMembership.user_id).where(GroupMembership.group_id == payload.group_id, GroupMembership.user_id.in_(ids))).all())
-        for uid in ids:
-            if uid not in existing:
-                db.add(GroupMembership(group_id=payload.group_id, user_id=uid, added_by=actor.id))
-                affected += 1
+        # One group per student: students in another group move here with their points (SPEC §4).
+        target = db.get(StudentGroup, payload.group_id)
+        affected = sum(group_points.place_in_group(db, uid, target, actor) for uid in ids)
     elif payload.action == "remove_from_group":
         if not payload.group_id:
             raise ValidationAppError(code="GROUP_ID_REQUIRED", message="اختر مجموعة")
-        affected = db.query(GroupMembership).filter(GroupMembership.group_id == payload.group_id, GroupMembership.user_id.in_(ids)).delete(synchronize_session=False)
+        source = db.get(StudentGroup, payload.group_id)
+        affected = sum(group_points.remove_from_group(db, source, uid) for uid in ids) if source else 0
     elif payload.action == "enroll":
         if not payload.course_id:
             raise ValidationAppError(code="COURSE_ID_REQUIRED", message="اختر كورس")

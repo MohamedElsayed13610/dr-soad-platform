@@ -272,3 +272,17 @@ Still open, by design or for later:
 8. **Requests**: one aggregated endpoint per main screen; no query per row (add a query-count test); page every list that grows; polling only on live screens.
 9. **Rate limits**: new routes inherit the per-method policy. A new exam-event, upload or export route must match `_EXAM_RE`, `_UPLOAD_RE` or `_EXPORT_RE` in `core/rate_limit.py`, or it only gets the general write/read limit.
 10. **Dependencies**: run `pip-audit` and `npm audit` before each phase commit; fix high and critical findings.
+
+## 5. Later phases (how each one kept §4)
+
+### P1 part 1 — groups and points (backend)
+- New admin routes (`/admin/groups/board`, `/{id}/standings`, `/{id}/points/{student}`, `/{id}/promote`,
+  `/{id}/members/{student}/move`) need an admin or assistant. The OpenAPI sweep covers them, and
+  `test_groups_p1` checks that students get 403.
+- A student's leaderboard comes only from their own membership; no request parameter picks a group. A test
+  checks that another group's students and points never appear.
+- Every points edit is audited (`points.set`, from → to), and so are promote and move. Points stay manual:
+  the P0.5 test now puts the student in a group and checks their points stay at 0 after a lesson, a live
+  join and an exam.
+- Queries: the groups board takes 9 statements and the standings 12, whatever the number of groups or
+  members (query-count test). Student home went from 19 to 22 statements for the whole points card.

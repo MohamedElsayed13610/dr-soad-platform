@@ -22,8 +22,9 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | Setup | done — repo from LMS1 `perf/exam-autosave`, docs added | `Add Dr. Soad platform spec…` |
 | P0 Branding / theme / landing | done — pytest 241 passed, lint + 7 unit tests + build green | `2a88c99` |
 | P0.5 Cleanup | done — pytest 240 passed (3 batches), lint + 7 unit + build green | `9bfa39f` |
-| P-SEC | in progress (audit + plan + baseline numbers in `SECURITY.md`) | |
-| P1–P7 | queued | |
+| P-SEC | done — 5 parts; backend 279 passed (batches), unit 16/16, lint + build green; audits clean (`SECURITY.md`) | `f01d441` `ef44a23` `0c6c5e3` `310bfcc` `c669801` |
+| P1 Tracks / groups / points / students | in progress | |
+| P2–P7 | queued | |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -74,3 +75,14 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
   Backend 279 passed on the rebuilt image (5 batches), unit 16/16, lint clean, build OK. SECURITY.md is final for
   P-SEC: findings table with where each was fixed, open items, and §4 rules for every later phase.
 - **P-SEC COMPLETE.** Next: P1 (SPEC §14). Read the SPEC phase and its design files first; keep SECURITY.md §4.
+
+## P1 plan (SPEC §3, §4, §13; designs Admin-Groups, Student-Home, Admin-AddStudent, Admin-Student)
+Already done earlier: course track/stage enums (0012), automatic points removed (0010).
+- [x] 1/4 backend groups + points (backend 291 passed): migration 0013 (`student_groups.course_id` + `schedule_text`, `group_points`,
+  `group_points_snapshots`, `academy_settings.sticker_thresholds`, one group per student); groups board endpoint
+  (lanes: stage, progress, count, attendance %, average), standings (members by points, score, trend), manual
+  points edit (audited), promote to the advanced course of the same track, move a student with their points;
+  `/me/dashboard` points card + stickers + group leaderboard; sticker thresholds in settings; IDOR + query tests.
+- [ ] 2/4 admin groups page (lanes, side panel, pencil edit, promote / move) + the design's admin rail.
+- [ ] 3/4 student home: points card, stickers, leaderboard (design Student-Home), current stage.
+- [ ] 4/4 add-student form (Admin-AddStudent) + admin student profile (Admin-Student).

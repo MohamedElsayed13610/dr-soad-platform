@@ -9,6 +9,7 @@ from fastapi import Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.stickers import thresholds_or_default
 from app.core.errors import ConflictError, ForbiddenError, NotFoundError, ValidationAppError
 from app.core.security import hash_password
 from app.core.themes import CUSTOM_THEME_KEY, DEFAULT_DISPLAY_NAME, resolve_theme_colors
@@ -54,7 +55,8 @@ def get_settings(db: Session, academy_id: int) -> AcademySettingsOut:
         theme_key=row.theme_key, custom_primary=row.custom_primary, custom_accent=row.custom_accent,
         whatsapp_url=row.whatsapp_url, late_threshold_minutes=row.late_threshold_minutes,
         violation_limit=row.violation_limit, join_open_minutes_before=row.join_open_minutes_before,
-        exam_submit_grace_seconds=row.exam_submit_grace_seconds, updated_at=row.updated_at, updated_by_name=updated_by_name,
+        exam_submit_grace_seconds=row.exam_submit_grace_seconds, sticker_thresholds=thresholds_or_default(row.sticker_thresholds),
+        updated_at=row.updated_at, updated_by_name=updated_by_name,
     )
 
 
@@ -74,6 +76,8 @@ def update_settings(db: Session, academy_id: int, payload: AcademySettingsUpdate
         row.join_open_minutes_before = data["join_open_minutes_before"]
     if "exam_submit_grace_seconds" in data and data["exam_submit_grace_seconds"] is not None:
         row.exam_submit_grace_seconds = data["exam_submit_grace_seconds"]
+    if data.get("sticker_thresholds") is not None:
+        row.sticker_thresholds = list(data["sticker_thresholds"])
 
     row.updated_at = utcnow()
     row.updated_by = actor.id

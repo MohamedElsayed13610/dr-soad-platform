@@ -6,6 +6,7 @@ became the track (est|sat) / stage (basics|advanced) enums of SPEC §3. Migratio
 from datetime import timedelta
 
 from alembic import command as alembic_command
+from alembic.script import ScriptDirectory
 from sqlalchemy import text
 
 from app.core.search import normalize_search_text
@@ -95,7 +96,8 @@ def test_full_downgrade_to_base_and_back_to_head(db_session, engine):
     alembic_command.downgrade(cfg, "base")
     alembic_command.upgrade(cfg, "head")
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0012"
+        head = ScriptDirectory.from_config(cfg).get_current_head()
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == head
         assert conn.execute(text("SELECT display_name FROM academy_settings")).scalar() == "Dr. Soad Hassan"
 
 

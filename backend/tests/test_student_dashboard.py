@@ -72,7 +72,10 @@ def test_dashboard_returns_courses_without_points(admin_client, db_session):
     assert body["access_blocked"] is None
     assert len(body["courses"]) == 1
     assert body["courses"][0]["id"] == course.id
-    assert not {"points", "course_ranks"} & set(body)
+    # No automatic points (P0.5): finishing a lesson awards nothing. The manual group points card
+    # (SPEC §4, P1) is empty for a student with no group.
+    assert "course_ranks" not in body
+    assert body["points"] is None
 
 
 def test_dashboard_blocked_for_expired_external_subscription(admin_client, db_session):

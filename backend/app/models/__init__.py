@@ -14,6 +14,8 @@ from app.models.groups import (
     Enrollment,
     GroupCourseEnrollment,
     GroupMembership,
+    GroupPoints,
+    GroupPointsSnapshot,
     StudentGroup,
 )
 from app.models.identity import AdminProfile, AuthSession, StudentProfile, User
@@ -29,6 +31,8 @@ __all__ = [
     "AuthSession",
     "StudentGroup",
     "GroupMembership",
+    "GroupPoints",
+    "GroupPointsSnapshot",
     "Enrollment",
     "GroupCourseEnrollment",
     "Course",

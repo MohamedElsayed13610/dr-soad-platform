@@ -3,9 +3,11 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ForeignKey, Integer, String, Text
+from sqlalchemy import ForeignKey, Integer, String, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.stickers import DEFAULT_STICKER_THRESHOLDS
 from app.core.themes import DEFAULT_THEME_KEY
 from app.db.base import Base, TimestampMixin
 
@@ -42,6 +44,10 @@ class AcademySettings(Base):
     violation_limit: Mapped[int] = mapped_column(Integer, default=2)
     join_open_minutes_before: Mapped[int] = mapped_column(Integer, default=15)
     exam_submit_grace_seconds: Mapped[int] = mapped_column(Integer, default=30)
+    # SPEC §4: points needed for each Miss Soad sticker, editable in Settings.
+    sticker_thresholds: Mapped[list[int]] = mapped_column(
+        JSONB, default=lambda: list(DEFAULT_STICKER_THRESHOLDS), server_default=text("'[250, 500, 1000, 1500, 2000]'::jsonb"),
+    )
     updated_at: Mapped[datetime | None] = mapped_column(nullable=True)
     updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 

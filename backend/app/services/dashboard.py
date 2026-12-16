@@ -12,6 +12,7 @@ from app.core.time import utcnow
 from app.models.exams import AttemptStatus, Exam, ExamAttempt
 from app.models.identity import StudentProfile, User
 from app.models.notifications import AnnouncementRead
+from app.services import group_points
 from app.services import lessons as lessons_svc
 from app.services import live_sessions as live_svc
 from app.services import student_exams as exams_svc
@@ -88,4 +89,5 @@ def get_dashboard(db: Session, academy_id: int, user: User) -> DashboardOut:
         attendance=_attendance_summary(db, user.id),
         unread_notifications=unread,
         recent_results=_recent_results(db, user.id),
+        points=None if blocked else group_points.student_points_card(db, user, access.group_ids),
     )
