@@ -70,6 +70,11 @@ class AttemptPayload(BaseModel):
     violation_limit: int
     questions: list[AttemptQuestionOut]
     saved_answers: dict[int, int | None]
+    # Exam screen header (design Exam): "البيزكس · كويز" and the reference sheet button.
+    exam_title: str = ""
+    exam_kind: str = "basic"
+    course_stage: str | None = None
+    reference_sheet_url: str | None = None
     # Highest client_seq the server has stored for this attempt. A resumed client (page refresh)
     # must continue numbering above it, or every save it sends is ignored as stale.
     last_client_seq: int

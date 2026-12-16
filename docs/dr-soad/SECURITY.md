@@ -328,3 +328,10 @@ Still open, by design or for later:
 - Cleanup job: table and column names come from `pg_constraint` through `quote_ident`; the file id is a bound
   parameter. A shared file is never deleted while referenced (tested with an exam delete then a bank delete).
 
+### P3 part 3 — exam screen
+- Reference sheet: set only by the primary admin (`PUT /admin/settings`), must be an uploaded `question_image` of
+  the same academy (`FILE_WRONG_PURPOSE` / 404 tested). Students get it signed only inside a running attempt, for
+  the attempt's lifetime, in the same batch as the question images (no extra query, tested); finished attempts
+  return neither questions nor the sheet (tested).
+- Flags and strike-outs never leave the browser; choices still carry no correctness (tested again).
+

@@ -85,6 +85,12 @@
   --info-soft: #f6eefb;
   --neutral-fg: var(--n-600);
   --neutral-soft: var(--n-100);
+  /* Exam paper (designs Exam, Admin-Bank): warm page, white sheet, tan lines. */
+  --paper: #fbf6ef;
+  --paper-sheet: #ffffff;
+  --paper-line: #eadbcb;
+  --paper-ink: #2a0c30;
+  --paper-muted: #b9a3ae;
   --live: #e5534b;
 
   /* On the theme's deep colour (admin rail, Advanced lane). Derived from --theme-* so every
@@ -167,6 +173,11 @@
     --accent-violet-fg: #e4bdf0;
     --accent-violet-soft: rgb(199 125 219 / 0.18);
     --neutral-soft: #2e2533;
+    --paper: #1b1520;
+    --paper-sheet: #241c29;
+    --paper-line: #3a2e40;
+    --paper-ink: #f4edf5;
+    --paper-muted: #7d6c85;
     --shadow-1: 0 0 0 1px var(--border);
     --shadow-2: 0 0 0 1px var(--border), 0 6px 16px rgb(0 0 0 / 0.3);
     --shadow-3: 0 0 0 1px var(--border), 0 20px 48px rgb(0 0 0 / 0.45);
@@ -199,6 +210,11 @@
   --accent-violet-fg: #e4bdf0;
   --accent-violet-soft: rgb(199 125 219 / 0.18);
   --neutral-soft: #2e2533;
+  --paper: #1b1520;
+  --paper-sheet: #241c29;
+  --paper-line: #3a2e40;
+  --paper-ink: #f4edf5;
+  --paper-muted: #7d6c85;
   --shadow-1: 0 0 0 1px var(--border);
   --shadow-2: 0 0 0 1px var(--border), 0 6px 16px rgb(0 0 0 / 0.3);
   --shadow-3: 0 0 0 1px var(--border), 0 20px 48px rgb(0 0 0 / 0.45);
@@ -241,6 +257,11 @@
   --color-info-soft: var(--info-soft);
   --color-neutral-fg: var(--neutral-fg);
   --color-neutral-soft: var(--neutral-soft);
+  --color-paper: var(--paper);
+  --color-paper-sheet: var(--paper-sheet);
+  --color-paper-line: var(--paper-line);
+  --color-paper-ink: var(--paper-ink);
+  --color-paper-muted: var(--paper-muted);
   --color-live: var(--live);
   --color-deep: var(--theme-bg-deep);
   --color-on-dark: var(--on-dark);
@@ -458,6 +479,10 @@
 }
 .ds-rise { animation: ds-rise 0.6s var(--ease) both; }
 .ds-slide { animation: ds-slide 0.45s var(--ease) both; }
+/* Exam timer colon (design Exam ".tick"). */
+@keyframes ds-tick { 50% { opacity: 0.25; } }
+.ds-tick { animation: ds-tick 1s steps(1, end) infinite; }
+@media (prefers-reduced-motion: reduce) { .ds-tick { animation: none; } }
 .ds-lift {
   transition: transform var(--t-slow) var(--ease), box-shadow var(--t-slow), border-color var(--t-slow);
 }

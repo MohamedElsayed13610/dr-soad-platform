@@ -28,6 +28,7 @@ class AcademySettingsOut(BaseModel):
     sticker_thresholds: list[int]
     updated_at: datetime | None
     updated_by_name: str | None
+    reference_sheet_url: str | None = None
 
 
 class AcademySettingsUpdate(BaseModel):
@@ -40,6 +41,8 @@ class AcademySettingsUpdate(BaseModel):
     exam_submit_grace_seconds: int | None = Field(default=None, ge=0, le=600)
     # SPEC §4: points for the five Miss Soad stickers, strictly increasing.
     sticker_thresholds: list[int] | None = None
+    # SPEC §6.3: an uploaded question_image file; omit to keep, null to remove.
+    reference_sheet_file_id: str | None = Field(default=None, max_length=36)
 
     @field_validator("sticker_thresholds")
     @classmethod

@@ -25,7 +25,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P-SEC | done — 5 parts; backend 279 passed (batches), unit 16/16, lint + build green; audits clean (`SECURITY.md`) | `f01d441` `ef44a23` `0c6c5e3` `310bfcc` `c669801` |
 | P1 Tracks / groups / points / students | done — 4 parts; backend 303 passed (5 batches), unit 29/29, lint + build green; pip-audit + npm audit clean | `2652a11` `bcccd1e` `f78c4f6` + part 4 |
 | P2 Question bank | done | |
-| P3 Exams: builder, exam screen, results, أخطائي | in progress — 2/4 builder done | |
+| P3 Exams: builder, exam screen, results, أخطائي | in progress — 3/4 exam screen done | `96012df` `b10e0a1` + part 3 |
 | P4–P7 | queued | |
 
 ## P0 checklist
@@ -106,7 +106,9 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   image, `./backend` mounted, migrates + `seed_dev` on start). Sample groups/students: scratchpad `seed_preview.py`.
 - Frontend: `BACKEND_INTERNAL_URL=http://localhost:8002 npx next dev -p 3002` (don't set `NEXT_PUBLIC_API_URL` from
   Git Bash: it rewrites `/api/v1` into a Windows path). Screens: `node e2e/.artifacts/preview-*.mjs` (ignored folder).
-- Remove when done: `docker rm -f drsoad-preview-backend` and `dropdb drsoad_preview`.
+- File storage for the preview: MinIO container `drsoad-preview-minio` (:9010, the dev compose credentials), the
+  backend gets the `R2_*` dev settings from `docker-compose.dev.yml` with `R2_ENDPOINT_URL=http://drsoad-preview-minio:9000`.
+- Remove when done: `docker rm -f drsoad-preview-backend drsoad-preview-minio` and `dropdb drsoad_preview`.
 
 ## P2 plan (SPEC §5; design Admin-Bank)
 - [x] 1/2 backend: migration 0015 (`bank_questions`, `bank_choices`, `exam_questions.bank_question_id`, file
@@ -134,6 +136,10 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   publish). Checked in a browser: shortage disables the draw, draw → 15 questions, swap refused when the lesson has
   no spare question and done when it has, publish, back to step 1 → redraw; 1440 / 390 px, light and dark.
   Unit 36/36 (builder math matches the server).
-- [ ] 3/4 exam screen (paper, one question per screen, beads, flag, strike-out, reference sheet).
+- [x] 3/4 exam screen (design Exam): full-window paper, header (البيزكس · كويز + title, القوانين, timer, سلّم),
+  question pill + "حلّيت X · فاضل Y", "راجعه بعدين", strike-out per choice, beads with flag dots, keys A–D / arrows.
+  Reference sheet in settings (migration 0017) and on the attempt payload. Server timer, autosave and violation
+  lock unchanged. 5 backend tests (+ round trip), unit 39/39. Browser: answer / strike / flag / keyboard / sheet /
+  refresh / new tab keep state, submit → result and marks cleared; 1440 / 390 px, light and dark.
 - [ ] 4/4 results report (`/me/attempts/{id}/report`) + أخطائي (student_mistakes, practice quizzes, streak 2).
 

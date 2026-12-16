@@ -1,25 +1,31 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter, useParams } from "next/navigation";
-import {
-  AlertTriangle, CheckCircle2, Clock, Expand, Lock, ShieldAlert, Trophy,
-} from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Lock, ShieldAlert, Trophy } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { BeadBar, ExamTopBar, type SaveStatus } from "@/components/exam-runner/exam-chrome";
+import { QuestionView } from "@/components/exam-runner/question-view";
+import { ReferenceSheet } from "@/components/exam-runner/reference-sheet";
+import { clearExamMarks, useExamMarks } from "@/components/exam-runner/use-exam-marks";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAttempt, useAutosaveAnswers, useReportViolation, useSubmitAttempt } from "@/hooks/use-student-exams";
 import { ApiError } from "@/lib/api";
+import { examSubtitle, keyAction, submitSummary } from "@/lib/exam-runner";
 import type { AnswerIn, AttemptPayload, AttemptQuestionOut, ExamResult, ViolationType } from "@/lib/types";
 
 export default function ExamAttemptPage() {
   const params = useParams<{ attemptId: string }>();
   const attemptId = Number(params.attemptId);
   const { data, isLoading, error, refetch } = useAttempt(attemptId);
+  const status = data?.status;
+  useEffect(() => {
+    if (status && status !== "in_progress") clearExamMarks(attemptId);
+  }, [status, attemptId]);
 
   if (isLoading) return <Skeleton className="h-[70vh] w-full" />;
   if (error || !data) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل المحاولة"} onRetry={() => refetch()} />;
@@ -180,7 +186,7 @@ function ActiveRunner({ attemptId, initial }: { attemptId: number; initial: Atte
     const urls = new Set<string>();
     for (const q of initial.questions) if (q.image_url) urls.add(q.image_url);
     preloadedImagesRef.current = [...urls].map((url) => {
-      const img = new window.Image(); // `Image` here is next/image
+      const img = new window.Image();
       img.decoding = "async";
       img.src = url;
       return img;
@@ -365,6 +371,51 @@ function ActiveRunner({ attemptId, initial }: { attemptId: number; initial: Atte
     return () => window.removeEventListener("beforeunload", handler);
   }, [active]);
 
+  // -------------------------------------------------------- client-only marks + keyboard (SPEC §6.3) ----
+
+  const marks = useExamMarks(attemptId);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  useEffect(() => {
+    if (!active) clearExamMarks(attemptId);
+  }, [active, attemptId]);
+
+  // A–D pick, arrows move. The handler reads fresh state through a ref so the listener is bound
+  // once per active run.
+  const onKeyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  useEffect(() => {
+    onKeyRef.current = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
+      const action = keyAction(e.key);
+      if (!action) return;
+      e.preventDefault();
+      if ("move" in action) {
+        setCurrentIndex((i) => Math.min(questions.length - 1, Math.max(0, i + action.move)));
+        return;
+      }
+      const q = questions[currentIndex];
+      const choice = q?.choices.find((c) => c.label === action.pick);
+      if (q && choice) pick(q.id, choice.id);
+    };
+  });
+  useEffect(() => {
+    if (!active) return;
+    const handler = (e: KeyboardEvent) => onKeyRef.current(e);
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [active]);
+
+  /** Picking a struck-out choice un-strikes it; striking the chosen one clears the answer. */
+  function pick(questionId: number, choiceId: number) {
+    if (marks.isStruck(questionId, choiceId)) marks.unstrike(questionId, choiceId);
+    setAnswer(questionId, choiceId);
+  }
+  function strike(questionId: number, choiceId: number) {
+    if (!marks.isStruck(questionId, choiceId) && answersRef.current[questionId] === choiceId) setAnswer(questionId, choiceId);
+    marks.toggleStrike(questionId, choiceId);
+  }
+
   // ---------------------------------------------------------------------------------------- render ----
 
   if (locked) return <LockedScreen violationCount={violationCount} violationLimit={initial.violation_limit} />;
@@ -372,144 +423,72 @@ function ActiveRunner({ attemptId, initial }: { attemptId: number; initial: Atte
   if (result) return <ResultScreen result={result} />;
 
   const question = questions[currentIndex] as AttemptQuestionOut;
-  const answeredCount = questions.filter((q) => answers[q.id] !== null && answers[q.id] !== undefined).length;
-  const minutes = Math.max(0, Math.floor(remainingMs / 60000));
-  const seconds = Math.max(0, Math.floor((remainingMs % 60000) / 1000));
-  const urgent = remainingMs <= 5 * 60_000;
+  const isAnswered = (i: number) => {
+    const id = questions[i]?.id;
+    return id !== undefined && answers[id] !== null && answers[id] !== undefined;
+  };
+  const answeredCount = questions.filter((_, i) => isAnswered(i)).length;
+  const last = currentIndex === questions.length - 1;
+  const sheetUrl = initial.reference_sheet_url;
 
+  // Design Exam: the whole screen is the paper. It covers the student shell (top bar z-30, dock
+  // z-30); dialogs (z-50) still open above it.
   return (
-    <div className="mx-auto max-w-3xl pb-24">
-      {/* top-16: stick *below* the student shell's own sticky h-16 top bar (z-30). At top-0 the two
-          stacked and the shell bar covered this one whenever the page scrolled, hiding the timer
-          and the saved / not-saved indicator. */}
-      <div className="sticky top-16 z-10 -mx-4 mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface/95 px-4 py-3 backdrop-blur">
-        <div className="flex items-center gap-2 text-body-sm">
-          <span>سؤال {currentIndex + 1} من {questions.length}</span>
-          <span className="text-text-subtle">· تمت الإجابة على {answeredCount}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          {violationCount > 0 ? (
-            <Badge tone="warning"><AlertTriangle size={12} /> {violationCount}/{initial.violation_limit} مخالفة</Badge>
-          ) : null}
-          <SaveIndicator status={saveStatus} />
-          <Badge tone={urgent ? "danger" : "primary"}>
-            <Clock size={13} /> {String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
-          </Badge>
-          <Button
-            variant="ghost" size="icon" className="size-8" aria-label="ملء الشاشة"
-            onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}
-          >
-            <Expand size={15} />
-          </Button>
-        </div>
-      </div>
+    <div className="fixed inset-0 z-40 flex flex-col bg-paper text-paper-ink">
+      <ExamTopBar
+        subtitle={examSubtitle(initial.course_stage, initial.exam_kind)}
+        title={initial.exam_title}
+        remainingMs={remainingMs}
+        saveStatus={saveStatus}
+        violations={{ count: violationCount, limit: initial.violation_limit }}
+        onSheet={sheetUrl ? () => setSheetOpen(true) : null}
+        onSubmit={() => setConfirmSubmitOpen(true)}
+      />
 
-      <div className="rounded-lg border border-border bg-surface p-5">
-        <div className="flex items-center gap-2 text-caption text-text-subtle">
-          <span>{question.topic}</span> · <span>{question.points} نقطة</span>
-        </div>
-        {question.prompt_text ? <p className="mt-2 text-body-lg">{question.prompt_text}</p> : null}
-        {question.image_url ? (
-          <div className="relative mt-3 h-64 w-full overflow-hidden rounded-md bg-surface-2">
-            <Image src={question.image_url} alt="" fill className="object-contain" unoptimized />
-          </div>
-        ) : null}
+      <main className="flex-1 overflow-y-auto px-4 pt-5 sm:px-10 sm:pt-7">
+        <QuestionView
+          question={question}
+          index={currentIndex}
+          total={questions.length}
+          answered={answeredCount}
+          selected={answers[question.id] ?? null}
+          flagged={marks.isFlagged(question.id)}
+          onFlag={() => marks.toggleFlag(question.id)}
+          onPick={(choiceId) => pick(question.id, choiceId)}
+          isStruck={(choiceId) => marks.isStruck(question.id, choiceId)}
+          onStrike={(choiceId) => strike(question.id, choiceId)}
+        />
+      </main>
 
-        <div className="mt-5 grid gap-2.5">
-          {question.choices.map((choice) => {
-            const selected = answers[question.id] === choice.id;
-            return (
-              <button
-                key={choice.id}
-                type="button"
-                onClick={() => setAnswer(question.id, choice.id)}
-                className={`flex items-center gap-3 rounded-md border p-3.5 text-start text-body-sm transition-colors ${selected ? "border-primary bg-primary-soft" : "border-border hover:bg-surface-2"}`}
-              >
-                <span className={`flex size-8 shrink-0 items-center justify-center rounded-full border text-body-sm font-bold ${selected ? "border-primary bg-primary text-primary-fg" : "border-border-strong"}`}>
-                  {choice.label}
-                </span>
-                {choice.text ? <span>{choice.text}</span> : null}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="mt-6 flex items-center justify-between">
-          <Button variant="secondary" disabled={currentIndex === 0} onClick={() => setCurrentIndex((i) => i - 1)}>السابق</Button>
-          {currentIndex === questions.length - 1 ? (
-            <Button onClick={() => setConfirmSubmitOpen(true)}>تسليم الامتحان</Button>
-          ) : (
-            <Button onClick={() => setCurrentIndex((i) => i + 1)}>التالي</Button>
-          )}
-        </div>
-      </div>
-
-      <QuestionNavigator questions={questions} answers={answers} currentIndex={currentIndex} onSelect={setCurrentIndex} />
-
-      <div className="mt-6 flex justify-center">
-        <Button variant="secondary" onClick={() => setConfirmSubmitOpen(true)}>تسليم الامتحان</Button>
-      </div>
+      <BeadBar
+        count={questions.length}
+        isAnswered={isAnswered}
+        isFlagged={(i) => marks.isFlagged(questions[i]?.id ?? -1)}
+        current={currentIndex}
+        onSelect={setCurrentIndex}
+        onPrev={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+        onNext={() => (last ? setConfirmSubmitOpen(true) : setCurrentIndex((i) => i + 1))}
+        nextLabel={last ? "سلّم" : "التالي"}
+      />
 
       <ConfirmDialog
         open={confirmSubmitOpen}
         onOpenChange={setConfirmSubmitOpen}
-        title="تسليم الامتحان"
+        title="تسلّم الامتحان؟"
+        confirmLabel="سلّم"
+        cancelLabel="أكمّل حل"
         loading={submitting}
         onConfirm={async () => { setConfirmSubmitOpen(false); await handleSubmit(); }}
-        description={
-          answeredCount < questions.length
-            ? `لسه فيه ${questions.length - answeredCount} سؤال بدون إجابة. هل تريد التسليم الآن؟ لا يمكن التراجع بعد التسليم.`
-            : "لا يمكن التراجع بعد التسليم. هل أنت متأكد؟"
-        }
+        description={submitSummary(questions.length - answeredCount, questions.filter((q) => marks.isFlagged(q.id)).length)}
       />
 
-      {violationModal ? <ViolationModal info={violationModal} onClose={() => setViolationModal(null)} /> : null}
-    </div>
-  );
-}
-
-type SaveStatus = "idle" | "saving" | "saved" | "error";
-
-// Autosave state in the sticky header. A failed save stays visible (it never auto-hides) until a
-// later save succeeds; the 20s safety-net autosave keeps retrying in the background.
-function SaveIndicator({ status }: { status: SaveStatus }) {
-  return (
-    <span aria-live="polite" className="contents">
-      {status === "saving" ? <span className="text-caption text-text-subtle">جارٍ الحفظ...</span> : null}
-      {status === "saved" ? <span className="text-caption text-success-fg">تم الحفظ ✓</span> : null}
-      {status === "error" ? (
-        <Badge tone="danger">
-          <span title="تعذّر حفظ إجاباتك على الخادم. سنعيد المحاولة تلقائيًا — لا تغلق الصفحة." className="flex items-center gap-1">
-            <AlertTriangle size={12} /> لم يتم الحفظ
-          </span>
-        </Badge>
+      {sheetUrl ? (
+        <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
+          <ReferenceSheet url={sheetUrl} />
+        </Dialog>
       ) : null}
-    </span>
-  );
-}
 
-function QuestionNavigator({ questions, answers, currentIndex, onSelect }: {
-  questions: AttemptQuestionOut[]; answers: Record<number, number | null>; currentIndex: number; onSelect: (i: number) => void;
-}) {
-  return (
-    <div className="mt-6 flex flex-wrap gap-2">
-      {questions.map((q, i) => {
-        const answered = answers[q.id] !== null && answers[q.id] !== undefined;
-        const current = i === currentIndex;
-        return (
-          <button
-            key={q.id}
-            type="button"
-            onClick={() => onSelect(i)}
-            aria-current={current}
-            className={`flex size-9 items-center justify-center rounded-md text-body-sm font-medium transition-colors ${
-              current ? "bg-primary text-primary-fg" : answered ? "bg-success-soft text-success-fg" : "bg-surface-2 text-text-muted"
-            }`}
-          >
-            {answered && !current ? <CheckCircle2 size={15} /> : q.position}
-          </button>
-        );
-      })}
+      {violationModal ? <ViolationModal info={violationModal} onClose={() => setViolationModal(null)} /> : null}
     </div>
   );
 }

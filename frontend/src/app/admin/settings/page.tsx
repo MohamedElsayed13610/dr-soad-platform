@@ -16,6 +16,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ReferenceSheetCard } from "@/components/settings/reference-sheet-card";
 import {
   useAcademySettings, useAdminAccounts, useAuditLog, useCreateAdminAccount,
   useDeleteAdminAccount, useResetAdminPassword, useUpdateAcademySettings, useUpdateAdminAccount,
@@ -166,6 +167,8 @@ function RulesSection() {
           </div>
         </div>
       </Card>
+
+      <ReferenceSheetCard url={data?.reference_sheet_url ?? null} canEdit={canEdit} />
 
       {canEdit ? (
         <Button className="self-start" onClick={save} loading={update.isPending}>حفظ التغييرات</Button>

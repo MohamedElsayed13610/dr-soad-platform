@@ -150,7 +150,7 @@ export function QuestionDialog({ lessons, lessonId, question, onDone }: { lesson
         <div className="flex flex-col gap-1.5">
           <Label>صورة السؤال</Label>
           {image ? (
-            <div className="relative flex h-40 items-center justify-center rounded-[14px] border border-[#EFE3D6] bg-[#FBF6EF] p-2">
+            <div className="relative flex h-40 items-center justify-center rounded-[14px] border border-paper-line bg-paper p-2">
               {/* eslint-disable-next-line @next/next/no-img-element -- local preview or signed URL */}
               <img src={image.url} alt="صورة السؤال" className="max-h-full max-w-full object-contain" />
               <button type="button" onClick={() => setImage(null)} aria-label="شيلي الصورة" className="absolute left-2 top-2 flex size-8 items-center justify-center rounded-lg bg-danger-soft text-danger-fg">

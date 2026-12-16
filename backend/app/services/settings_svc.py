@@ -50,13 +50,14 @@ def get_settings(db: Session, academy_id: int) -> AcademySettingsOut:
     row = _settings_row(db, academy_id)
     logo_url = f"/api/v1/public/logo/{row.logo_file_id}" if row.logo_file_id else None
     updated_by_name = row.updated_by_user.full_name if row.updated_by_user else None
+    sheet = files_svc.signed_url(db, row.reference_sheet_file_id, expires_in=3600) if row.reference_sheet_file_id else None
     return AcademySettingsOut(
         display_name=row.display_name, logo_url=logo_url, primary_color=row.primary_color, accent_color=row.accent_color,
         theme_key=row.theme_key, custom_primary=row.custom_primary, custom_accent=row.custom_accent,
         whatsapp_url=row.whatsapp_url, late_threshold_minutes=row.late_threshold_minutes,
         violation_limit=row.violation_limit, join_open_minutes_before=row.join_open_minutes_before,
         exam_submit_grace_seconds=row.exam_submit_grace_seconds, sticker_thresholds=thresholds_or_default(row.sticker_thresholds),
-        updated_at=row.updated_at, updated_by_name=updated_by_name,
+        updated_at=row.updated_at, updated_by_name=updated_by_name, reference_sheet_url=sheet[0] if sheet else None,
     )
 
 
@@ -78,6 +79,14 @@ def update_settings(db: Session, academy_id: int, payload: AcademySettingsUpdate
         row.exam_submit_grace_seconds = data["exam_submit_grace_seconds"]
     if data.get("sticker_thresholds") is not None:
         row.sticker_thresholds = list(data["sticker_thresholds"])
+    if "reference_sheet_file_id" in data:
+        if data["reference_sheet_file_id"] is None:
+            row.reference_sheet_file_id = None
+        else:
+            file_row = files_svc.get_file_or_404(db, academy_id, data["reference_sheet_file_id"])
+            if file_row.purpose.value != "question_image":
+                raise ValidationAppError(code="FILE_WRONG_PURPOSE", message="ورقة القوانين لازم تبقى صورة")
+            row.reference_sheet_file_id = file_row.id
 
     row.updated_at = utcnow()
     row.updated_by = actor.id

@@ -31,6 +31,8 @@ class AcademySettings(Base):
     academy_id: Mapped[int] = mapped_column(ForeignKey("academies.id", ondelete="CASCADE"), primary_key=True)
     display_name: Mapped[str] = mapped_column(String(180), default="Dr. Soad Hassan")
     logo_file_id: Mapped[str | None] = mapped_column(ForeignKey("files.id", ondelete="SET NULL"), nullable=True)
+    # SPEC §6.3: formula sheet students open from the exam screen ("القوانين").
+    reference_sheet_file_id: Mapped[str | None] = mapped_column(ForeignKey("files.id", ondelete="SET NULL"), nullable=True)
     # Kept in step with the theme (services/settings_svc.update_appearance) so older readers of
     # these two columns keep working (docs/dr-soad/SPEC.md §2).
     primary_color: Mapped[str] = mapped_column(String(9), default="#3A1240")

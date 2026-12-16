@@ -702,6 +702,10 @@ export interface AttemptPayload {
   saved_answers: Record<number, number | null>;
   /** Highest client_seq the server has stored; a resumed runner continues numbering above it. */
   last_client_seq: number;
+  exam_title: string;
+  exam_kind: ExamKind;
+  course_stage: CourseStage | null;
+  reference_sheet_url: string | null;
 }
 
 export interface AnswerIn {
@@ -1088,6 +1092,7 @@ export interface AcademySettingsOut {
   exam_submit_grace_seconds: number;
   updated_at: string | null;
   updated_by_name: string | null;
+  reference_sheet_url: string | null;
 }
 
 export interface AcademySettingsUpdate {
@@ -1097,6 +1102,8 @@ export interface AcademySettingsUpdate {
   violation_limit?: number;
   join_open_minutes_before?: number;
   exam_submit_grace_seconds?: number;
+  /** SPEC §6.3 formula sheet: omit = keep, null = remove. */
+  reference_sheet_file_id?: string | null;
 }
 
 /** PUT /admin/settings/appearance (primary admin only). logo_file_id: omit = keep, null = remove. */

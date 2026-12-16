@@ -61,13 +61,13 @@ export function StepPreview({ exam, onBack, onNext }: { exam: AdminExamDetail; o
                 const correct = q.choices.find((c) => c.is_correct)?.label ?? "—";
                 return (
                   <article key={q.id} className={cn("rounded-[22px] border border-border bg-surface p-4", busy === q.id && "opacity-60")}>
-                    <div className="relative flex h-[110px] items-center justify-center overflow-hidden rounded-[14px] border border-[#EFE3D6] bg-[#FBF6EF] p-3">
+                    <div className="relative flex h-[110px] items-center justify-center overflow-hidden rounded-[14px] border border-paper-line bg-paper p-3">
                       <span className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-lg bg-primary font-num text-xs text-primary-fg">{q.position}</span>
                       {q.image_url ? (
                         // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
                         <img src={q.image_url} alt={q.prompt_text || `سؤال ${q.position}`} className="max-h-full max-w-full object-contain" loading="lazy" />
                       ) : (
-                        <span dir="ltr" className="line-clamp-4 text-center font-num text-sm leading-[1.5] text-[#3A1240]">
+                        <span dir="ltr" className="line-clamp-4 text-center font-num text-sm leading-[1.5] text-paper-ink">
                           {q.prompt_text}
                         </span>
                       )}

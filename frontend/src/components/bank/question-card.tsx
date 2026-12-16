@@ -26,12 +26,12 @@ export function QuestionCard({ q, onEdit, onDelete, delay = 0 }: { q: BankQuesti
   const real = q.source_kind === "real_exam";
   return (
     <article className="ds-rise group relative rounded-[22px] border border-border bg-surface p-4" style={{ animationDelay: `${delay}ms` }}>
-      <div className="flex h-[110px] items-center justify-center overflow-hidden rounded-[14px] border border-[#EFE3D6] bg-[#FBF6EF] p-3">
+      <div className="flex h-[110px] items-center justify-center overflow-hidden rounded-[14px] border border-paper-line bg-paper p-3">
         {q.image_url ? (
           // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from storage
           <img src={q.image_url} alt={q.prompt_text || "صورة السؤال"} className="max-h-full max-w-full object-contain" loading="lazy" />
         ) : (
-          <span dir="ltr" className="line-clamp-4 text-center font-num text-sm leading-[1.5] text-[#3A1240]">
+          <span dir="ltr" className="line-clamp-4 text-center font-num text-sm leading-[1.5] text-paper-ink">
             {q.prompt_text}
           </span>
         )}

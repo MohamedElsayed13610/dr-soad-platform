@@ -12,7 +12,7 @@ from sqlalchemy import func, select
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.errors import ConflictError, LockedError, NotFoundError
 from app.core.time import utcnow
@@ -209,7 +209,7 @@ def _attempt_payload(db: Session, attempt: ExamAttempt) -> AttemptPayload:
         return _closed_payload(db, attempt)
     exam = db.scalar(
         select(Exam).where(Exam.id == attempt.exam_id)
-        .options(selectinload(Exam.questions).selectinload(ExamQuestion.choices))
+        .options(selectinload(Exam.questions).selectinload(ExamQuestion.choices), joinedload(Exam.course))
     )
     questions = sorted(exam.questions, key=lambda q: q.position)
     answer_rows = db.scalars(select(ExamAnswer).where(ExamAnswer.attempt_id == attempt.id)).all()
@@ -220,8 +220,9 @@ def _attempt_payload(db: Session, attempt: ExamAttempt) -> AttemptPayload:
     grace_seconds = settings_row.exam_submit_grace_seconds if settings_row else 0
     # Every question image signed from one query for all their file rows, instead of one db.get()
     # per image.
+    sheet_id = settings_row.reference_sheet_file_id if settings_row else None
     image_urls = files_svc.signed_urls(
-        db, [q.image_file_id for q in questions], expires_in=_image_sign_seconds(attempt, grace_seconds),
+        db, [q.image_file_id for q in questions] + [sheet_id], expires_in=_image_sign_seconds(attempt, grace_seconds),
     )
 
     out_questions = []
@@ -238,6 +239,8 @@ def _attempt_payload(db: Session, attempt: ExamAttempt) -> AttemptPayload:
         attempt_id=attempt.id, status=attempt.status.value, expires_at=attempt.expires_at, server_now=utcnow(),
         violation_count=attempt.violation_count, violation_limit=violation_limit, questions=out_questions,
         saved_answers=answers, last_client_seq=last_client_seq,
+        exam_title=exam.title, exam_kind=exam.kind.value, course_stage=exam.course.stage.value if exam.course else None,
+        reference_sheet_url=image_urls.get(sheet_id) if sheet_id else None,
     )
 
 
