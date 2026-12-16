@@ -8,7 +8,7 @@
 #     -v drsoad_pg_data:/var/lib/postgresql/data postgres:16-alpine
 #   docker exec drsoad-postgres createdb -U drsoad drsoad_test
 #   docker build -t drsoad-backend backend
-#   (drsoad-backend-test = drsoad-backend + pytest, pytest-asyncio, ruff, pip-audit)
+#   docker build -t drsoad-backend-test -f backend/Dockerfile.test backend   (adds pytest, ruff, mypy, pip-audit)
 #
 # Usage: scripts/test-backend-docker.sh -q tests/test_x.py   (any pytest args)
 # Never run two of these at once: they share the drsoad_test database.

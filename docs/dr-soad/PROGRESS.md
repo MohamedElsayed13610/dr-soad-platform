@@ -50,7 +50,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 - [x] 2/5 authz fixes (public logo, granted attempts, lesson video URL provider + signing, file purpose/academy checks, bulk academy checks, assistants: admins list + audit log primary-only, URL scheme validation) + IDOR test suite over every route
 - [x] 3/5 uploads (stream cap, Pillow decode + re-encode, PDF check) + Excel (formula escaping everywhere, import size/row limits, corrupt file 422, commit row cap) + builder/upload/export audit
 - [x] 4/5 fewer requests (N+1: /me/dashboard, /admin/groups, attendance, admin dashboard; branding Cache-Control/ETag; pagination; indexes; TanStack defaults, polling only on live pages + paused when hidden; Next CSP/HSTS headers)
-- [ ] 5/5 pip-audit + npm audit, SECURITY.md final, after numbers, full checks → push
+- [x] 5/5 pip-audit + npm audit, SECURITY.md final, after numbers, full checks → push
 
 ## Blockers
 - none
@@ -69,7 +69,8 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
   only on the live page and roster, paused when hidden), page CSP/HSTS/headers, index and pagination check.
   SECURITY.md part 4 has requests per screen and the before/after SQL + latency table (median of 3 alternating
   clean runs). Backend 279 passed (5 small batches), unit 16/16, lint clean, build OK. Decisions SEC-15…SEC-21.
-- **5/5 next:** `pip-audit` (in the drsoad-backend-test image) and `npm audit`; fix high/critical; secret scan;
-  SECURITY.md final status; full checks; commit "P-SEC (5/5): …" and push. Then P1 (SPEC §14).
-  Temp baseline worktree for benchmarks: `C:/Users/Mohamed Elsayed/.claude/jobs/5d861227/tmp/before-wt`
-  (`git worktree remove --force <path>` once P-SEC is closed).
+- 5/5 DONE (commit `P-SEC (5/5)`): pip-audit clean (Pillow 13.0.0, pytest 9.2.0), npm audit 0 (Next 16.5.2, zod 4.6.7,
+  audit fix), secret scan clean, `backend/Dockerfile.test`, test-isolation fix (dispose the app engine per test).
+  Backend 279 passed on the rebuilt image (5 batches), unit 16/16, lint clean, build OK. SECURITY.md is final for
+  P-SEC: findings table with where each was fixed, open items, and §4 rules for every later phase.
+- **P-SEC COMPLETE.** Next: P1 (SPEC §14). Read the SPEC phase and its design files first; keep SECURITY.md §4.

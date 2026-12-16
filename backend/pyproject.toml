@@ -23,13 +23,13 @@ dependencies = [
     "reportlab>=4.2,<5",
     "arabic-reshaper>=3.0,<4",
     "python-bidi>=0.6,<1",
-    "pillow>=10.4,<12",
+    "pillow>=13.0.0,<14",  # 13.0.0 fixes the 2026 decoder advisories (pip-audit, P-SEC 5/5)
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.3,<9",
-    "pytest-asyncio>=0.24,<1",
+    "pytest>=9.0.3,<10",  # PYSEC-2026-1845
+    "pytest-asyncio>=1.2,<2",  # first line that supports pytest 9
     "ruff>=0.7,<1",
     "mypy>=1.13,<2",
 ]

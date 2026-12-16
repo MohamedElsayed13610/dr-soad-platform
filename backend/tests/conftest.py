@@ -25,6 +25,7 @@ import app.models  # noqa: E402, F401
 from app.core.config import settings  # noqa: E402
 from app.core.rate_limit import rate_limiter  # noqa: E402
 from app.core.security import hash_password  # noqa: E402
+import app.db.session as app_db_session  # noqa: E402
 from app.db.session import get_db, pin_utc  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models.identity import AdminProfile, User, UserRole  # noqa: E402
@@ -76,8 +77,10 @@ def db_session(engine):
     # Every test rebuilds the schema (tables and enum types get new OIDs). psycopg prepares
     # statements on pooled connections after a few executions, and a plan prepared against the
     # previous test's schema fails with "cached plan must not change result type". Fresh
-    # connections per test avoid that.
+    # connections per test avoid that. The app's own engine too: code that opens its own
+    # SessionLocal (the admin-audit middleware) keeps pooled connections across tests.
     engine.dispose()
+    app_db_session.engine.dispose()
 
     # Runs the *real* Alembic migration rather than Base.metadata.create_all(). This matters:
     # create_all() only knows about SQLAlchemy-mapped tables/columns/constraints — it silently

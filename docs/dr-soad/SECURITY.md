@@ -1,6 +1,6 @@
 # Security — Dr. Soad Hassan Platform
 
-Status: **draft (P-SEC in progress)**. This file lists what the platform does to stay safe, what was
+Status: **P-SEC complete (2026-12-16)**; §4 lists the rules every later phase keeps. This file lists what the platform does to stay safe, what was
 found in the audit before P-SEC, and what changed. Keep it updated in every later phase.
 
 ## 1. Audit before P-SEC (2026-12-13, code at P0)
@@ -220,3 +220,55 @@ Reading the numbers:
 
 Tests: `backend/tests/test_perf_p4.py` (4: branding ETag/304, groups query count flat, one auth query, student
 home doesn't refetch); `frontend/unit/query-defaults.test.ts` (2).
+
+### Part 5/5 — dependencies and final checks
+
+| Check | Found | Now |
+|---|---|---|
+| `pip-audit` (inside `drsoad-backend-test`, 85 packages) | Pillow 11.3.0: 76 advisories (out-of-bounds write, decompression bombs, …), fixed in 13.0.0 and blocked by our pin `<12`; pytest 8.4.2: PYSEC-2026-1845 (dev only). | `pillow>=13.0.0,<14`, `pytest>=9.0.3,<10` (+ `pytest-asyncio>=1.2,<2`, the first line that supports pytest 9). **No known vulnerabilities.** |
+| `npm audit` (446 packages) | 2 critical (Next.js 16.3.4: RCE in `next/og`, cache poisoning; cross-spawn command injection on Windows), 2 high (zod memory exhaustion; source-map-js), 8 moderate (typescript-eslint/minimatch, semver). | Next.js and `eslint-config-next` 16.5.2 (exact pins kept), zod 4.6.7, `npm audit fix` for the rest (no major bumps). **0 vulnerabilities.** The app uses neither `next/og` nor `"use cache"`. |
+| Secrets | Scan of every tracked file for cloud keys, private keys, tokens and assigned secrets. | Nothing found; only the three `*.env.example` files are tracked. |
+| Test image | Built by hand (only a comment said how). | `backend/Dockerfile.test` (backend image + dev extras + pip-audit). |
+| Test isolation | `cached plan must not change result type` once on the new image: the admin-audit middleware's own `SessionLocal` kept pooled connections across tests while the schema was rebuilt. | `tests/conftest.py` also disposes the app engine before each test. Test-only; production never rebuilds the schema under a running process. |
+
+Final checks: backend **279 passed** (5 batches, new image), frontend unit 16/16, lint clean, build OK on Next 16.5.2.
+
+#### Audit findings: where each one was fixed
+
+| Finding | Status |
+|---|---|
+| A1 logo signs any file | Fixed (part 2) |
+| A2 leaderboard of any course | Gone: automatic points and the leaderboard were removed in P0.5 |
+| A3 questions before start / after submit | Fixed (part 2) |
+| A4 Excel formulas | Fixed (part 3) |
+| A5 headers | Fixed: API (part 1), pages (part 4) |
+| A6 rate limiter | Fixed (part 1) |
+| A7 spoofable client IP | Fixed (part 1) |
+| B1 change-password | Fixed (part 1) |
+| B2 login timing / audit | Fixed (part 1) |
+| B3 session not checked | Fixed (part 1; one query since part 4) |
+| B4 raw recording URL | Fixed (part 2) |
+| B5 URL schemes | Fixed (part 2) |
+| B6 uploads | Fixed (part 3) |
+| B7 file / academy checks | Fixed (part 2) |
+| B8 Excel import | Fixed (part 3) |
+| B9 logout CSRF / Origin | Fixed (part 1) |
+| B10 assistants see admins / audit | Fixed (part 2) |
+| B11 admin audit | Fixed (parts 1–3) |
+
+Still open, by design or for later:
+- Rate limits live in process memory (one backend process today). Plug a Redis store into `RateLimitStore` before running more than one process (SEC-2).
+- Bunny Stream signing needs `BUNNY_STREAM_TOKEN_KEY` and the library's token authentication turned on. That needs a Bunny account, which is not set up (no paid services yet). Until then, embeds are unsigned and protected only by the moving watermark and login.
+- The CSP allows inline scripts (SEC-15). The PDF active-content check is a heuristic (SEC-12).
+
+## 4. Rules for every later phase
+1. **Authorization**: every new route gets an IDOR test (another student, an assistant, anonymous). `test_security_p2`'s OpenAPI sweep fails when a new route answers an anonymous user (unless it is added to `PUBLIC_ROUTES` on purpose) or a new `/admin` route answers a student.
+2. **Brute force**: any new login (the parent login in particular) uses the same per-identifier, per-IP and per-pair limits, the account lockout and audit entries as `/auth/login`.
+3. **Uploads**: only through `files.save_upload` / `storage_r2.sanitize_upload` with a purpose; files are private and served by short signed URLs.
+4. **Video**: never return a raw recording URL. Use `services/video.playback` plus the watermark.
+5. **Exams**: correct answers only after submit; one attempt for challenges; practice exams visible to their owner only.
+6. **Excel**: save every workbook through `excel_safe.save_workbook`; validate every imported row and cap sizes before parsing.
+7. **Audit**: an admin action with business meaning (points edits, attendance overrides, subscription changes) writes its own `record_audit` entry. The middleware is only a fallback.
+8. **Requests**: one aggregated endpoint per main screen; no query per row (add a query-count test); page every list that grows; polling only on live screens.
+9. **Rate limits**: new routes inherit the per-method policy. A new exam-event, upload or export route must match `_EXAM_RE`, `_UPLOAD_RE` or `_EXPORT_RE` in `core/rate_limit.py`, or it only gets the general write/read limit.
+10. **Dependencies**: run `pip-audit` and `npm audit` before each phase commit; fix high and critical findings.

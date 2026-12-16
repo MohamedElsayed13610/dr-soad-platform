@@ -1,0 +1,6 @@
+# Test and tooling image used by scripts/test-backend-docker.sh and scripts/bench-backend-docker.sh:
+# the backend image plus the dev extras (pytest, ruff, mypy) and pip-audit. Local dev only.
+#   docker build -t drsoad-backend backend
+#   docker build -t drsoad-backend-test -f backend/Dockerfile.test backend
+FROM drsoad-backend
+RUN pip install ".[dev]" "pip-audit>=2.10,<3"
