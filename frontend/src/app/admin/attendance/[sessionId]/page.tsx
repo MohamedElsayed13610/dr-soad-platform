@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAttendanceSheet, useFinalizeAttendance, useUpdateAttendance } from "@/hooks/use-live-sessions";
 import { api, ApiError, saveBlob } from "@/lib/api";
 import type { AttendanceRow, AttendanceStatus } from "@/lib/types";
+import { formatCairo, formatCairoTime } from "@/lib/cairo-time";
 
 const STATUSES: { value: Exclude<AttendanceStatus, "unmarked">; label: string }[] = [
   { value: "present", label: "حاضر" },
@@ -80,7 +81,7 @@ export default function AttendanceSheetPage() {
 
       <header className="mt-3 border-b border-border pb-4">
         <h1 className="text-h1">{session.title}</h1>
-        <p className="mt-1 text-body-sm text-text-muted">{session.course_title}{session.group_name ? ` · ${session.group_name}` : ""} · {new Date(session.starts_at).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" })}</p>
+        <p className="mt-1 text-body-sm text-text-muted">{session.course_title}{session.group_name ? ` · ${session.group_name}` : ""} · {formatCairo(session.starts_at)}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-body-sm">
           <Badge tone="success">حاضر {counts.present}</Badge>
           <Badge tone="warning">متأخر {counts.late}</Badge>
@@ -132,7 +133,7 @@ export default function AttendanceSheetPage() {
               <p className="text-caption text-text-muted ltr">{row.student_code}</p>
               {row.joined_at ? (
                 <p className="mt-0.5 text-caption text-success-fg">
-                  دخل {new Date(row.joined_at).toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })} ✓ {row.source === "self_join" ? "تلقائي" : "عُدّل بواسطة الإدارة"}
+                  دخل {formatCairoTime(row.joined_at)} ✓ {row.source === "self_join" ? "تلقائي" : "عُدّل بواسطة الإدارة"}
                 </p>
               ) : null}
             </div>

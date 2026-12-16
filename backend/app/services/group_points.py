@@ -14,13 +14,14 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from fastapi import Request
-from sqlalchemy import and_, delete, func, select
+from sqlalchemy import and_, delete, distinct, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFoundError
 from app.core.stickers import STICKER_NAMES, thresholds_or_default
 from app.core.time import to_cairo, utcnow
+from app.models.courses import Course, CourseStage
 from app.models.exams import AttemptStatus, Exam, ExamAttempt
 from app.models.groups import GroupMembership, GroupPoints, GroupPointsSnapshot, StudentGroup
 from app.models.identity import User
@@ -166,7 +167,6 @@ def student_points_card(db: Session, user: User, group_ids: frozenset[int]) -> P
     """The student's own group card (SPEC §4). The group comes from the student's own membership,
     never from the request, so a student only ever sees their own group's board."""
     from app.models.academy import AcademySettings
-    from app.models.courses import Course
 
     if not group_ids:
         return None
@@ -191,8 +191,29 @@ def student_points_card(db: Session, user: User, group_ids: frozenset[int]) -> P
             )
             break
     course = db.get(Course, group.course_id) if group.course_id else None
+    exams_done = exams_total = 0
+    if course is not None and course.stage == CourseStage.advanced:
+        # Same rule as the groups screen (group_stats): solved = a finished attempt on a published exam.
+        exams_total, exams_done = db.execute(
+            select(
+                func.count(distinct(Exam.id)),
+                func.count(distinct(ExamAttempt.exam_id)),
+            )
+            .select_from(Exam)
+            .outerjoin(
+                ExamAttempt,
+                and_(
+                    ExamAttempt.exam_id == Exam.id,
+                    ExamAttempt.user_id == user.id,
+                    ExamAttempt.status.in_((AttemptStatus.submitted, AttemptStatus.expired)),
+                ),
+            )
+            .where(Exam.course_id == course.id, Exam.is_published.is_(True))
+        ).one()
     return PointsCardOut(
         group_name=group.name, stage=course.stage.value if course else None, track=course.track.value if course else None,
+        course_id=course.id if course else None, course_title=course.title if course else None,
+        exams_done=exams_done, exams_total=exams_total,
         points=me.points, rank=me.rank, of=len(standings), next_sticker=next_sticker, stickers=stickers,
         board=[LeaderboardRow(rank=s.rank, full_name=s.full_name, points=s.points, trend=s.trend, is_me=s.student_id == user.id) for s in standings],
     )

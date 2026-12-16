@@ -98,6 +98,9 @@
   --success-on-dark-soft: rgb(126 224 176 / 0.15);
   --violet-on-dark: #e4bdf0;
   --violet-on-dark-soft: rgb(199 125 219 / 0.18);
+  /* The points card's pink wash (design Student-Home #FFE6EE / #F7C6D4), from the theme accent. */
+  --accent-wash: color-mix(in srgb, var(--theme-accent) 14%, var(--surface));
+  --accent-wash-line: color-mix(in srgb, var(--theme-accent) 32%, var(--surface));
 
   /* Lesson levels: Mastered ≥ 80, Needs work 50–79, Needs improvement < 50 (lib/thresholds.ts) */
   --level-mastered: #2fb572;       --level-mastered-soft: #e6f5ec;       --level-mastered-text: #17663c;
@@ -251,6 +254,8 @@
   --color-violet-on-dark-soft: var(--violet-on-dark-soft);
   --color-violet-fg: var(--accent-violet-fg);
   --color-violet-soft: var(--accent-violet-soft);
+  --color-accent-wash: var(--accent-wash);
+  --color-accent-wash-line: var(--accent-wash-line);
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);

@@ -35,8 +35,39 @@ export function fromCairoInputValue(value: string): string {
   return new Date(guessUtcMs - offsetMinutes * 60000).toISOString();
 }
 
+// Arabic words, Western digits (DESIGN.md §5): plain "ar-EG" would print Arabic-Indic digits.
+const AR = "ar-EG-u-nu-latn";
+
 /** For read-only display, e.g. the exam list's starts_at/ends_at columns. */
 export function formatCairo(iso?: string | null): string {
   if (!iso) return "";
-  return new Intl.DateTimeFormat("ar-EG", { timeZone: CAIRO_TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+  return new Intl.DateTimeFormat(AR, { timeZone: CAIRO_TZ, dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+}
+
+/** Hour of the day in Cairo (0–23). */
+export function cairoHour(date: Date = new Date()): number {
+  return Number(new Intl.DateTimeFormat("en-US", { timeZone: CAIRO_TZ, hour: "2-digit", hour12: false }).format(date)) % 24;
+}
+
+/** { day: "18", month: "ديسمبر" } for a date tile (design Student-Home). */
+export function cairoDayMonth(iso: string): { day: string; month: string } {
+  const date = new Date(iso);
+  return {
+    day: new Intl.DateTimeFormat(AR, { timeZone: CAIRO_TZ, day: "numeric" }).format(date),
+    month: new Intl.DateTimeFormat(AR, { timeZone: CAIRO_TZ, month: "long" }).format(date),
+  };
+}
+
+/** "السبت · 5:00 م" (design Student-Home). */
+export function cairoWeekdayTime(iso: string): string {
+  const date = new Date(iso);
+  const day = new Intl.DateTimeFormat(AR, { timeZone: CAIRO_TZ, weekday: "long" }).format(date);
+  const time = new Intl.DateTimeFormat(AR, { timeZone: CAIRO_TZ, hour: "numeric", minute: "2-digit" }).format(date);
+  return `${day} · ${time}`;
+}
+
+/** "5:07 م" — time only, Cairo. */
+export function formatCairoTime(iso?: string | null): string {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat(AR, { timeZone: CAIRO_TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }

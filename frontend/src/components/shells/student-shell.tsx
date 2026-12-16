@@ -2,143 +2,87 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Bell,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  PlayCircle,
-  Radio,
-  ScrollText,
-  User,
-  X,
-} from "lucide-react";
-import { useState, type ComponentType } from "react";
+import { Bell, House, LogOut, PlayCircle, Radio, ScrollText, UserRound } from "lucide-react";
+import { type ComponentType } from "react";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLogout, useMe } from "@/hooks/use-auth";
+import { useCachedDashboard } from "@/hooks/use-dashboard";
 
-type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number }> };
+type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>; also?: string[] };
 
-// Bottom nav = the most-used items on mobile; the rest live in the sheet (DESIGN.md §7).
-const bottomNav: NavItem[] = [
-  { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
-  { href: "/courses", label: "الكورسات", icon: PlayCircle },
-  { href: "/live", label: "الحصص", icon: Radio },
+// The design's floating dock (design/Student-Home.dc.html and the other student screens). "أخطائي"
+// (P3) and "تحليلاتي" (P4) join it when their pages exist (DECISIONS P1-20).
+const dock: NavItem[] = [
+  { href: "/dashboard", label: "الرئيسية", icon: House },
+  { href: "/courses", label: "الدروس", icon: PlayCircle },
+  { href: "/live", label: "اللايف", icon: Radio, also: ["/lessons"] },
   { href: "/exams", label: "الامتحانات", icon: ScrollText },
+  { href: "/profile", label: "حسابي", icon: UserRound },
 ];
 
-const allNav: NavItem[] = [
-  ...bottomNav,
-  { href: "/lessons", label: "الدروس", icon: PlayCircle },
-  { href: "/notifications", label: "الإشعارات", icon: Bell },
-  { href: "/profile", label: "الملف الشخصي", icon: User },
-];
+const circle =
+  "relative flex size-11 items-center justify-center rounded-full border border-border bg-surface text-text transition-colors hover:border-accent";
 
 export function StudentShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { data: me } = useMe();
   const logout = useLogout();
-  const [open, setOpen] = useState(false);
+  // Reads the dashboard from the cache only (never fetches here), so the bell's dot costs no request.
+  const { data: dashboard } = useCachedDashboard();
+  const unread = dashboard?.unread_notifications ?? 0;
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (item: NavItem) => under(item.href) || (item.also ?? []).some(under);
 
   return (
     <div className="min-h-dvh bg-bg">
-      <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-4">
-          <Brand compact />
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="التنقل الرئيسي">
-            {allNav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`rounded-md px-3 py-2 text-body-sm font-medium transition-colors ${
-                  isActive(item.href) ? "bg-primary-soft text-primary-soft-fg" : "text-text-muted hover:bg-surface-2"
-                }`}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            {me ? (
-              <span className="hidden text-body-sm text-text-muted sm:inline">{me.full_name}</span>
-            ) : null}
-            <button
-              onClick={() => logout.mutate()}
-              aria-label="تسجيل الخروج"
-              className="hidden size-10 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-2 hover:text-danger-fg lg:flex"
-            >
-              <LogOut size={19} />
-            </button>
-            <button
-              onClick={() => setOpen(true)}
-              aria-label="فتح القائمة"
-              className="flex size-10 items-center justify-center rounded-md text-text-muted hover:bg-surface-2 lg:hidden"
-            >
-              <Menu size={22} />
-            </button>
-          </div>
+      <header className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-4 py-4 sm:gap-4 sm:px-8 sm:py-[22px]">
+        <Link href="/dashboard" aria-label="الرئيسية">
+          <Brand />
+        </Link>
+        <div className="ms-auto flex items-center gap-2 sm:gap-3">
+          <Link href="/notifications" aria-label={unread ? `الإشعارات (${unread} جديد)` : "الإشعارات"} className={circle}>
+            <Bell size={19} aria-hidden />
+            {unread ? <span className="absolute end-[10px] top-[9px] size-[9px] rounded-full border-2 border-surface bg-accent" /> : null}
+          </Link>
+          <ThemeToggle className={circle} />
+          <button type="button" onClick={() => logout.mutate()} aria-label="تسجيل الخروج" title="تسجيل الخروج" className={circle}>
+            <LogOut size={18} aria-hidden />
+          </button>
+          <Link
+            href="/profile"
+            aria-label="حسابي"
+            className="flex size-11 items-center justify-center rounded-full bg-[var(--brand-200)] font-semibold text-primary"
+          >
+            {me?.full_name.charAt(0) ?? ""}
+          </Link>
         </div>
       </header>
 
-      {open ? (
-        <button aria-label="إغلاق القائمة" onClick={() => setOpen(false)} className="fixed inset-0 z-40 bg-black/40 lg:hidden" />
-      ) : null}
-      <aside
-        className={`fixed inset-y-0 end-0 z-50 flex w-72 flex-col gap-1 bg-surface-raised p-4 shadow-[var(--shadow-3)] transition-transform duration-[var(--t-slow)] lg:hidden ${
-          open ? "translate-x-0" : "translate-x-full rtl:-translate-x-full"
-        }`}
-      >
-        <div className="mb-3 flex items-center justify-between">
-          <Brand compact />
-          <button aria-label="إغلاق" onClick={() => setOpen(false)} className="size-9 rounded-md hover:bg-surface-2">
-            <X size={19} className="mx-auto" />
-          </button>
-        </div>
-        {allNav.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={() => setOpen(false)}
-            className={`flex items-center gap-3 rounded-md px-3 py-3 text-body-sm font-medium ${
-              isActive(item.href) ? "bg-primary-soft text-primary-soft-fg" : "text-text"
-            }`}
-          >
-            <item.icon size={18} />
-            {item.label}
-          </Link>
-        ))}
-        <button
-          onClick={() => logout.mutate()}
-          className="mt-2 flex items-center gap-3 rounded-md px-3 py-3 text-body-sm font-medium text-danger-fg"
-        >
-          <LogOut size={18} />
-          تسجيل الخروج
-        </button>
-      </aside>
-
-      <main className="mx-auto max-w-[1200px] px-4 pb-24 pt-6 lg:pb-10">{children}</main>
+      <main className="mx-auto max-w-[1280px] px-4 pb-[130px] sm:px-8">{children}</main>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 flex border-t border-border bg-surface lg:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-        aria-label="التنقل السفلي"
+        aria-label="القائمة"
+        className="fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-16px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-[28px] border border-on-dark-line bg-[color-mix(in_srgb,var(--theme-bg-deep)_88%,transparent)] p-2 shadow-[0_24px_50px_-20px_rgb(42_12_48/0.6)] backdrop-blur-[16px] sm:bottom-6 sm:gap-1.5 sm:p-2.5"
+        style={{ marginBottom: "env(safe-area-inset-bottom)" }}
       >
-        {bottomNav.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={`flex flex-1 flex-col items-center gap-1 py-2.5 text-caption ${
-              isActive(item.href) ? "text-primary" : "text-text-muted"
-            }`}
-          >
-            <item.icon size={21} />
-            {item.label}
-          </Link>
-        ))}
+        {dock.map((item) => {
+          const active = isActive(item);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={`flex shrink-0 flex-col items-center gap-1 rounded-[20px] px-2.5 py-2.5 text-[11px] transition-[transform,background] duration-[250ms] ease-[var(--ease)] hover:-translate-y-2.5 hover:scale-[1.12] sm:px-[13px] sm:text-xs ${
+                active ? "bg-accent text-on-accent" : "text-on-dark-muted hover:bg-on-dark-line"
+              }`}
+            >
+              <item.icon size={20} aria-hidden />
+              {item.label}
+            </Link>
+          );
+        })}
       </nav>
     </div>
   );

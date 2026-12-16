@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useLiveSessions } from "@/hooks/use-live-sessions";
 import { ApiError } from "@/lib/api";
 import type { AdminLiveSession } from "@/lib/types";
+import { formatCairo } from "@/lib/cairo-time";
 
 const ALL = "__all__";
 const STATUS_LABEL: Record<string, string> = { upcoming: "قادمة", live: "جارية الآن", ended: "انتهت" };
@@ -67,7 +68,7 @@ export default function AttendancePickerPage() {
                     </div>
                     <p className="mt-1 flex items-center gap-2 text-caption text-text-muted">
                       <span>{session.course_title}{session.group_name ? ` · ${session.group_name}` : ""}</span>
-                      <span className="flex items-center gap-1"><Calendar size={13} /> {new Date(session.starts_at).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" })}</span>
+                      <span className="flex items-center gap-1"><Calendar size={13} /> {formatCairo(session.starts_at)}</span>
                     </p>
                   </div>
                   <span className="text-caption text-text-muted">

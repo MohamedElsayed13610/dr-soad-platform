@@ -292,3 +292,9 @@ Still open, by design or for later:
   refetched. Polling is off (§4 rule 8: these aren't live screens).
 - `PATCH /admin/groups/{id}` now changes only the fields it is sent (was: missing fields were blanked).
 - Student codes: generation skips taken numbers instead of failing with a 500 (`test_students`).
+
+### P1 part 3 — student home
+- No new routes. `/me/dashboard` adds the student's own course id/title and their solved/total mocks to the points
+  card (one query, only for Advanced). The group still comes only from the student's own membership.
+- The shell's notification dot reads the cached dashboard and never fetches, so other pages make no extra request.
+

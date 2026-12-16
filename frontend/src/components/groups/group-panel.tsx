@@ -23,7 +23,7 @@ const MAX_POINTS = 1_000_000;
 function scoreTone(score: number | null): string {
   if (score === null) return "bg-neutral-soft text-neutral-fg";
   if (score >= 80) return "bg-success-soft text-success-fg";
-  if (score >= 60) return "bg-warning-soft text-warning-fg";
+  if (score >= 50) return "bg-warning-soft text-warning-fg";
   return "bg-danger-soft text-danger-fg";
 }
 

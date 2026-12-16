@@ -782,8 +782,42 @@ export interface DashboardStudentOut {
   grade_level: string | null;
 }
 
+export interface StickerOut {
+  name: string;
+  threshold: number;
+  unlocked: boolean;
+}
+
+export interface LeaderboardRow {
+  rank: number;
+  full_name: string;
+  points: number;
+  /** Places gained (+) or lost (-) this week; null for a student who joined this week. */
+  trend: number | null;
+  is_me: boolean;
+}
+
+/** SPEC §4: the student's points in their group, rank "4 من 24", stickers and the group board. */
+export interface PointsCardOut {
+  group_name: string;
+  stage: CourseStage | null;
+  track: CourseTrack | null;
+  course_id: number | null;
+  course_title: string | null;
+  exams_done: number;
+  exams_total: number;
+  points: number;
+  rank: number;
+  of: number;
+  next_sticker: { name: string; points_needed: number; progress_percent: number } | null;
+  stickers: StickerOut[];
+  board: LeaderboardRow[];
+}
+
 export interface DashboardOut {
   student: DashboardStudentOut;
+  /** null when the student has no group yet, or while their access is blocked. */
+  points: PointsCardOut | null;
   access_blocked: { reason: AccessBlockedReason } | null;
   courses: CourseCard[];
   next_session: LiveSessionCard | null;

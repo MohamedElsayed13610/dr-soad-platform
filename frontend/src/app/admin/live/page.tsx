@@ -18,6 +18,7 @@ import { useGroups } from "@/hooks/use-groups";
 import { useCreateLiveSession, useDeleteLiveSession, useLiveSessions, useUpdateLiveSession, type LiveSessionFilters } from "@/hooks/use-live-sessions";
 import { ApiError } from "@/lib/api";
 import type { AdminLiveSession } from "@/lib/types";
+import { formatCairo } from "@/lib/cairo-time";
 
 const ALL = "__all__";
 const STATUS_LABEL: Record<string, string> = { upcoming: "قادمة", live: "جارية الآن", ended: "انتهت" };
@@ -207,7 +208,7 @@ export default function AdminLivePage() {
                     </div>
                     <p className="mt-1 flex items-center gap-3 text-caption text-text-muted">
                       <span className="flex items-center gap-1"><Video size={13} /> {session.course_title}{session.group_name ? ` · ${session.group_name}` : ""}</span>
-                      <span className="flex items-center gap-1"><Calendar size={13} /> {new Date(session.starts_at).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" })}</span>
+                      <span className="flex items-center gap-1"><Calendar size={13} /> {formatCairo(session.starts_at)}</span>
                     </p>
                     <p className="mt-1 text-caption text-text-muted">
                       {session.audience_count} طالب · حاضر {session.attendance.present} · متأخر {session.attendance.late} · غائب {session.attendance.absent}

@@ -1,20 +1,18 @@
 "use client";
 
-import Link from "next/link";
-import { BookOpen, CalendarClock, CheckCircle2, Clock, FileQuestion, MessageCircle, Users } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
+import { MessageCircle } from "lucide-react";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatTile } from "@/components/ui/stat-tile";
-import { CourseCard } from "@/components/course-card";
+import { GroupBoard } from "@/components/student-home/group-board";
+import { ContinueCard, CoursesCard, NextExamCard, ResultsCard } from "@/components/student-home/home-cards";
+import { PointsCard } from "@/components/student-home/points-card";
+import { StageHero } from "@/components/student-home/stage-hero";
 import { useBranding } from "@/hooks/use-branding";
 import { useDashboard } from "@/hooks/use-dashboard";
 import { useMe } from "@/hooks/use-auth";
 import { ApiError } from "@/lib/api";
-import { formatCairo } from "@/lib/cairo-time";
-import type { AccessBlockedReason } from "@/lib/types";
 import { safeHref } from "@/lib/safe-url";
+import type { AccessBlockedReason } from "@/lib/types";
 
 const ACCESS_BLOCKED_MESSAGE: Record<AccessBlockedReason, string> = {
   subscription_expired: "انتهى اشتراكك — تواصل معنا لتجديده والوصول لكل الكورسات.",
@@ -22,88 +20,67 @@ const ACCESS_BLOCKED_MESSAGE: Record<AccessBlockedReason, string> = {
   subscription_suspended: "تم إيقاف اشتراكك مؤقتًا — تواصل مع الإدارة.",
 };
 
+/** Student home (design/Student-Home.dc.html): current stage, group points and stickers, group board,
+ *  next quiz / mock, latest results, where to continue. Goal + countdown (P7), average and
+ *  "محتاج مراجعة" (P3/P4) join this grid in their phases. */
 export default function DashboardPage() {
   const { data: me } = useMe();
   const { data: branding } = useBranding();
   const { data, isLoading, error, refetch } = useDashboard();
+  const firstName = me?.full_name.split(" ")[0] ?? "";
 
-  return (
-    <div>
-      <h1 className="text-h1">أهلاً {me?.full_name.split(" ")[0]} 👋</h1>
-      <p className="mt-1 text-body-sm text-text-muted">ملخص يومك الدراسي.</p>
+  if (error) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل الرئيسية"} onRetry={() => refetch()} />;
 
-      {error ? <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل لوحة التحكم"} onRetry={() => refetch()} /> : null}
+  if (isLoading || !data) {
+    return (
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <Skeleton className="h-56 w-full rounded-[34px] lg:col-span-12" />
+        <Skeleton className="h-64 w-full rounded-[30px] lg:col-span-7" />
+        <Skeleton className="h-64 w-full rounded-[30px] lg:col-span-5" />
+      </div>
+    );
+  }
 
-      {isLoading ? (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-24 w-full" />)}</div>
-      ) : data?.access_blocked ? (
-        <div className="mt-6 flex flex-col items-center gap-3 rounded-lg border border-warning-soft bg-warning-soft px-6 py-10 text-center">
+  if (data.access_blocked) {
+    return (
+      <div className="flex flex-col gap-5">
+        <h1 className="text-h1">أهلاً {firstName}</h1>
+        <div className="flex flex-col items-center gap-3 rounded-[30px] border border-warning-soft bg-warning-soft px-6 py-10 text-center">
           <p className="text-body-lg text-warning-fg">{ACCESS_BLOCKED_MESSAGE[data.access_blocked.reason]}</p>
           {branding?.whatsapp_url ? (
-            <a href={safeHref(branding.whatsapp_url)} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-md bg-primary px-4 py-2.5 text-body-sm font-medium text-primary-fg hover:bg-primary-hover">
+            <a
+              href={safeHref(branding.whatsapp_url)}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-body-sm font-medium text-primary-fg hover:bg-primary-hover"
+            >
               <MessageCircle size={16} /> تواصل عبر واتساب
             </a>
           ) : null}
         </div>
-      ) : data ? (
+      </div>
+    );
+  }
+
+  const points = data.points;
+  const stage = points?.stage ?? null;
+  // The current course is the group's course; without a group, the first course still gives a
+  // "continue" card.
+  const current = data.courses.find((c) => c.id === points?.course_id) ?? (points ? undefined : data.courses[0]);
+
+  return (
+    <div className="grid grid-flow-row-dense grid-cols-1 gap-5 lg:grid-cols-12">
+      <StageHero firstName={firstName} points={points} course={current} />
+      {points ? (
         <>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <StatTile icon={Users} label="نسبة الحضور" value={`${data.attendance.rate}%`} hint={`${data.attendance.present + data.attendance.late} من ${data.attendance.total}`} tone="accent" />
-            <StatTile icon={BookOpen} label="الكورسات" value={data.courses.length} />
-            <StatTile icon={CheckCircle2} label="إشعارات غير مقروءة" value={data.unread_notifications} tone="accent" />
-          </div>
-
-          <div className="mt-6 grid gap-4 lg:grid-cols-2">
-            {data.next_session ? (
-              <Link href="/live" className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5 shadow-[var(--shadow-1)] hover:border-border-strong">
-                <span className="flex items-center gap-1.5 text-overline text-primary-soft-fg"><CalendarClock size={14} /> أقرب حصة</span>
-                <h3 className="text-h3">{data.next_session.title}</h3>
-                <p className="text-caption text-text-muted">{data.next_session.course_title}</p>
-                <p className="text-body-sm">{formatCairo(data.next_session.starts_at)}</p>
-              </Link>
-            ) : null}
-            {data.next_exam ? (
-              <Link href={`/exams/${data.next_exam.id}`} className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5 shadow-[var(--shadow-1)] hover:border-border-strong">
-                <span className="flex items-center gap-1.5 text-overline text-primary-soft-fg"><FileQuestion size={14} /> أقرب امتحان</span>
-                <h3 className="text-h3">{data.next_exam.title}</h3>
-                <p className="text-caption text-text-muted">{data.next_exam.course_title}</p>
-                <p className="flex items-center gap-1.5 text-body-sm"><Clock size={14} /> {data.next_exam.duration} دقيقة</p>
-              </Link>
-            ) : null}
-          </div>
-
-          {data.recent_results.length > 0 ? (
-            <div className="mt-6 rounded-lg border border-border bg-surface p-5">
-              <h3 className="text-h3">آخر النتائج</h3>
-              <div className="mt-3 flex flex-col gap-2">
-                {data.recent_results.map((r) => (
-                  <div key={r.attempt_id} className="flex items-center justify-between rounded-md bg-surface-2 px-4 py-2.5 text-body-sm">
-                    <span>{r.exam_title}</span>
-                    <span className="flex items-center gap-2">
-                      <Badge tone={r.passed ? "success" : "danger"}>{r.percentage}%</Badge>
-                      <span className="text-text-subtle">{r.submitted_at ? formatCairo(r.submitted_at) : ""}</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          <div className="mt-6">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-h3">كورساتك</h3>
-              <Link href="/courses" className="text-body-sm text-primary hover:underline">عرض الكل</Link>
-            </div>
-            {data.courses.length === 0 ? (
-              <EmptyState icon={BookOpen} title="لسه مفيش كورسات متاحة" description="أي كورس يضيفه الأدمن لحسابك هيظهر هنا." />
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {data.courses.slice(0, 3).map((course) => <CourseCard key={course.id} course={course} />)}
-              </div>
-            )}
-          </div>
+          <PointsCard card={points} />
+          <GroupBoard card={points} />
         </>
       ) : null}
+      {data.next_exam ? <NextExamCard exam={data.next_exam} stage={stage} /> : null}
+      {data.recent_results.length ? <ResultsCard results={data.recent_results} stage={stage} /> : null}
+      <ContinueCard course={current} session={data.next_session} attendance={data.attendance} />
+      <CoursesCard courses={data.courses} />
     </div>
   );
 }

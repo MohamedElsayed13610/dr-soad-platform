@@ -60,6 +60,12 @@ class PointsCardOut(BaseModel):
     group_name: str
     stage: Literal["basics", "advanced"] | None
     track: Literal["est", "sat"] | None
+    # The group's current course (SPEC §3: the student's current stage). Basics progress is the
+    # matching entry in `courses`; Advanced progress is exams solved out of the published ones.
+    course_id: int | None = None
+    course_title: str | None = None
+    exams_done: int = 0
+    exams_total: int = 0
     points: int
     rank: int
     of: int

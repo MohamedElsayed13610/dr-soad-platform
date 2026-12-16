@@ -87,7 +87,9 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   page edits course/schedule and deletes. Fixed on the way: CSS layer bug hiding text/border colour classes app-wide
   (P1-16), dark-mode status colours, student-code collision 500 (P1-18), group PATCH wiping fields (P1-19).
   Checked in a browser (local preview below): light, dark, phone, pencil edit, move with points, promote, no-course error.
-- [ ] 3/4 student home: points card, stickers, leaderboard (design Student-Home), current stage.
+- [x] 3/4 student home per design Student-Home (hero + stage path, points card + Miss Soad stickers, group board with
+  medals / trend / (إنت), next quiz/mock, results, continue card) and the student dock shell; `/me/dashboard` points
+  card gained course_id/title + mocks solved. Checked in a browser: light, dark, 390 px (fixed a phone overflow).
 - [ ] 4/4 add-student form (Admin-AddStudent) + admin student profile (Admin-Student).
 
 ## Local preview (for checking screens; dev data only)

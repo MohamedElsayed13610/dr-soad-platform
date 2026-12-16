@@ -314,3 +314,30 @@ def test_patch_keeps_fields_the_client_left_out(admin_client, db_session):
     assert renamed.status_code == 200, renamed.text
     body = renamed.json()
     assert (body["name"], body["description"], body["schedule_text"], body["course_id"]) == ("Patched", "وصف", "الأحد · 7:00 م", course.id)
+
+
+def test_points_card_names_the_current_course_and_counts_solved_mocks(admin_client, db_session):
+    basics = _course(db_session, "EST Basics")
+    advanced = _course(db_session, "EST Advanced", stage=CourseStage.advanced)
+    g = _group(admin_client, "EST أدفانسد", advanced.id)
+    me = _make_student(db_session, "DS-100901")
+    _add(admin_client, g["id"], me)
+    academy_id = get_default_academy_id(db_session)
+    now = utcnow()
+    mocks = [Exam(academy_id=academy_id, course_id=advanced.id, title=f"Mock {i}", is_published=True) for i in range(3)]
+    hidden = Exam(academy_id=academy_id, course_id=advanced.id, title="Draft", is_published=False)
+    other = Exam(academy_id=academy_id, course_id=basics.id, title="Basics quiz", is_published=True)
+    db_session.add_all([*mocks, hidden, other])
+    db_session.flush()
+    db_session.add_all([
+        ExamAttempt(exam_id=mocks[0].id, user_id=me.id, status=AttemptStatus.submitted, expires_at=now, percentage=70),
+        ExamAttempt(exam_id=mocks[0].id, user_id=me.id, status=AttemptStatus.expired, expires_at=now, percentage=50),
+        ExamAttempt(exam_id=mocks[1].id, user_id=me.id, status=AttemptStatus.in_progress, expires_at=now),
+        ExamAttempt(exam_id=other.id, user_id=me.id, status=AttemptStatus.submitted, expires_at=now, percentage=90),
+    ])
+    db_session.commit()
+
+    card = _login("DS-100901").get("/api/v1/me/dashboard").json()["points"]
+    assert (card["stage"], card["course_id"], card["course_title"]) == ("advanced", advanced.id, "EST Advanced")
+    # Mock 0 solved twice counts once; the in-progress mock, the draft and the Basics quiz don't.
+    assert (card["exams_done"], card["exams_total"]) == (1, 3)

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Calendar, ExternalLink, PlayCircle, Radio } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import { useJoinLiveSession, useMyLiveSessions } from "@/hooks/use-my-live-sessi
 import { ApiError } from "@/lib/api";
 import type { LiveSessionCard, LiveSessionStatusFilter } from "@/lib/types";
 import { safeHref } from "@/lib/safe-url";
+import { formatCairo } from "@/lib/cairo-time";
 
 const TABS: { value: LiveSessionStatusFilter; label: string }[] = [
   { value: "upcoming", label: "القادمة" },
@@ -44,8 +46,13 @@ export default function StudentLivePage() {
 
   return (
     <div>
-      <h1 className="text-h1">الحصص الأونلاين</h1>
-      <p className="mt-1 text-body-sm text-text-muted">حضورك بيتسجل تلقائيًا لما تدخل الحصة من هنا.</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-h1">الحصص الأونلاين</h1>
+          <p className="mt-1 text-body-sm text-text-muted">حضورك بيتسجل تلقائيًا لما تدخل الحصة من هنا.</p>
+        </div>
+        <Link href="/lessons" className="text-body-sm font-medium text-accent-fg hover:underline">الدروس المسجلة ←</Link>
+      </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as LiveSessionStatusFilter)} dir="rtl" className="mt-6">
         <TabsList>
@@ -70,7 +77,7 @@ export default function StudentLivePage() {
                       </div>
                       <p className="mt-1 text-caption text-text-muted">{session.course_title}</p>
                       <p className="mt-1 flex items-center gap-1.5 text-caption text-text-muted">
-                        <Calendar size={13} /> {new Date(session.starts_at).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" })}
+                        <Calendar size={13} /> {formatCairo(session.starts_at)}
                       </p>
                       {session.my_attendance.status !== "unmarked" ? (
                         <Badge tone={session.my_attendance.status === "present" ? "success" : session.my_attendance.status === "late" ? "warning" : "neutral"} className="mt-2">
