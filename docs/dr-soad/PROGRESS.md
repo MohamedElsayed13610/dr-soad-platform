@@ -24,7 +24,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P0.5 Cleanup | done — pytest 240 passed (3 batches), lint + 7 unit + build green | `9bfa39f` |
 | P-SEC | done — 5 parts; backend 279 passed (batches), unit 16/16, lint + build green; audits clean (`SECURITY.md`) | `f01d441` `ef44a23` `0c6c5e3` `310bfcc` `c669801` |
 | P1 Tracks / groups / points / students | done — 4 parts; backend 303 passed (5 batches), unit 29/29, lint + build green; pip-audit + npm audit clean | `2652a11` `bcccd1e` `f78c4f6` + part 4 |
-| P2 Question bank | in progress — 1/2 backend done | |
+| P2 Question bank | done | |
 | P3–P7 | queued | |
 
 ## P0 checklist
@@ -112,7 +112,13 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   delete-queue triggers), lessons with counts per track, list + filters, create / patch / delete (archive when
   used), images + answer key in one request, Excel template / preview / commit; 13 tests (rules, filters, archive,
   bulk errors, Excel rows, permissions, query count, migration round trip).
-- [ ] 2/2 bank screen: track switch + lessons rail with counts, filter chips, question cards (image or text,
+- [x] 2/2 bank screen: track switch + lessons rail with counts, filter chips, question cards (image or text,
   difficulty / type / source chips, answer, usage), new / edit dialog (paste an image with Ctrl+V), bulk panel
-  (drop or paste images, live key preview), Excel import dialog; admin rail item "بنك الأسئلة".
+  (drop or paste images, live key preview), Excel import dialog; admin rail item "بنك الأسئلة". Opening the bank
+  = 2 requests (lessons + questions). Checked in a browser at 1440 / 390 px, light and dark: add, edit the answer
+  only, delete, filters, track switch, key preview states, template download. Image upload can't finish in the local
+  preview (no S3 endpoint there: `/admin/files` answers 500 "Invalid endpoint"); the image flows are covered by the
+  backend tests with the in-memory S3.
+- **P2 COMPLETE.** Gates: backend 316 passed (29 files, 5 batches), lint / tsc clean, unit 32/32, build green,
+  pip-audit and npm audit clean. Next: P3 (exam builder from the bank + exam screen).
 

@@ -166,7 +166,7 @@ export function AddStudentForm() {
           </div>
           <h1 className="mt-0.5 text-[28px] font-bold">إضافة طالب</h1>
         </div>
-        <Link href="/admin/students/import" className="ds-press flex h-11 items-center rounded-[14px] border border-border bg-surface px-4 text-sm text-primary">
+        <Link href="/admin/students/import" className="ds-press flex h-11 items-center rounded-[14px] border border-border bg-surface px-4 text-sm text-text">
           استيراد من Excel
         </Link>
       </div>
@@ -320,7 +320,7 @@ export function AddStudentForm() {
           </div>
 
           {done ? (
-            <button type="button" onClick={startAnother} className="h-[46px] rounded-2xl border border-border bg-surface text-sm text-primary">
+            <button type="button" onClick={startAnother} className="h-[46px] rounded-2xl border border-border bg-surface text-sm text-text">
               ضيف طالب تاني
             </button>
           ) : (
@@ -328,7 +328,7 @@ export function AddStudentForm() {
               type="button"
               disabled={create.isPending}
               onClick={() => save(true)}
-              className="h-[46px] rounded-2xl border border-border bg-surface text-sm text-primary disabled:opacity-60"
+              className="h-[46px] rounded-2xl border border-border bg-surface text-sm text-text disabled:opacity-60"
             >
               احفظ وضيف طالب تاني
             </button>

@@ -306,3 +306,17 @@ Still open, by design or for later:
 - The generated password is shown once (create / reset) and never stored in the page after it is closed.
 - Audits before the commit: pip-audit "No known vulnerabilities found", npm audit 0.
 
+### P2 — question bank
+- Every `/admin/bank` route uses `require_admin` (admin + assistant per SPEC §12) and the academy scope; tested:
+  student 403 on each route, assistant allowed.
+- Lessons are checked to belong to the academy and to a Basics course before a question is saved or moved.
+- Image ids must be this academy's `question_image` files (`require_file`); other purposes, unknown ids and
+  duplicates are refused, and the bulk request is all-or-nothing (no half-added questions).
+- Excel import reuses the students import's checks (2 MB, zip container check, column and cell caps, 1000 rows); the
+  commit re-validates every row rather than trusting the preview.
+- Deleting an unused question queues its images for deletion through the same database triggers as other files;
+  used ones are archived. Trigger names were shortened to stay under Postgres's 63-character limit (the long name
+  had been cut silently, so the round-trip test checks the exact names).
+- Text from the bank is rendered by React (escaped); images are short-lived signed URLs.
+- Audits: pip-audit "No known vulnerabilities found", npm audit 0.
+

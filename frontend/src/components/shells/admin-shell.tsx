@@ -2,22 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BookOpen,
-  ClipboardCheck,
-  FileText,
-  House,
-  LogOut,
-  Megaphone,
-  Menu,
-  Palette,
-  Radio,
-  ScrollText,
-  Settings,
-  UserRound,
-  UsersRound,
-  X,
-} from "lucide-react";
+import { BookOpen, ClipboardCheck, FileText, House, Library, LogOut, Megaphone, Menu, Palette, Radio, ScrollText, Settings, UserRound, UsersRound, X } from "lucide-react";
 import { useState, type ComponentType } from "react";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -35,6 +20,7 @@ const mainNav: NavItem[] = [
   { href: "/admin/courses", label: "الكورسات", icon: BookOpen },
   { href: "/admin/live", label: "اللايف", icon: Radio },
   { href: "/admin/attendance", label: "الحضور", icon: ClipboardCheck },
+  { href: "/admin/bank", label: "بنك الأسئلة", icon: Library },
   { href: "/admin/exams", label: "الامتحانات", icon: ScrollText },
   { href: "/admin/reports", label: "التقارير", icon: FileText },
   { href: "/admin/announcements", label: "الإعلانات", icon: Megaphone },

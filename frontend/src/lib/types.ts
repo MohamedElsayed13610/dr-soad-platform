@@ -1173,3 +1173,56 @@ export interface StudentPeriodReport {
   completed_lessons: PeriodLessonOut[];
   admin_notes: string;
 }
+
+// --------------------------------------------------------------- question bank (P2, SPEC §5) ----
+export type BankDifficulty = "easy" | "medium" | "hard";
+export type BankSource = "basic" | "real_exam";
+export type ChoiceLetter = "A" | "B" | "C" | "D";
+
+export interface BankLessons {
+  track: CourseTrack;
+  courses: { id: number; title: string; lessons: { id: number; title: string; count: number }[] }[];
+  no_lesson_count: number;
+}
+
+export interface BankQuestion {
+  id: number;
+  lesson_id: number | null;
+  lesson_title: string | null;
+  track: CourseTrack;
+  question_type: "mcq" | "numeric";
+  prompt_text: string;
+  image_file_id: string | null;
+  image_url: string | null;
+  difficulty: BankDifficulty;
+  explanation_text: string;
+  explanation_image_file_id: string | null;
+  explanation_image_url: string | null;
+  source_kind: BankSource;
+  source_label: string;
+  source_number: number | null;
+  choices: { label: ChoiceLetter; text: string; is_correct: boolean }[];
+  correct_label: ChoiceLetter | null;
+  used_in_exams: number;
+  created_at: string;
+}
+
+export interface BankQuestionInput {
+  lesson_id: number;
+  prompt_text: string;
+  image_file_id: string | null;
+  difficulty: BankDifficulty;
+  explanation_text: string;
+  source_kind: BankSource;
+  source_label: string;
+  source_number: number | null;
+  choices: { label: ChoiceLetter; text: string }[];
+  correct_label: ChoiceLetter;
+}
+
+export interface BankImportRow {
+  row: number;
+  data: Record<string, string>;
+  lesson_id: number | null;
+  errors: string[];
+}
