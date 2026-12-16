@@ -25,7 +25,8 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P-SEC | done — 5 parts; backend 279 passed (batches), unit 16/16, lint + build green; audits clean (`SECURITY.md`) | `f01d441` `ef44a23` `0c6c5e3` `310bfcc` `c669801` |
 | P1 Tracks / groups / points / students | done — 4 parts; backend 303 passed (5 batches), unit 29/29, lint + build green; pip-audit + npm audit clean | `2652a11` `bcccd1e` `f78c4f6` + part 4 |
 | P2 Question bank | done | |
-| P3–P7 | queued | |
+| P3 Exams: builder, exam screen, results, أخطائي | in progress — 1/4 builder backend done | |
+| P4–P7 | queued | |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -121,4 +122,14 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   backend tests with the in-memory S3.
 - **P2 COMPLETE.** Gates: backend 316 passed (29 files, 5 batches), lint / tsc clean, unit 32/32, build green,
   pip-audit and npm audit clean. Next: P3 (exam builder from the bank + exam screen).
+
+## P3 plan (SPEC §6.1, §6.3, §6.4, §7; designs Admin-Builder, Exam, Result, Student-Mistakes)
+- [x] 1/4 builder backend: migration 0016 (`exams.kind`, `exams.blueprint`, `exam_questions.lesson_id`,
+  `explanation_text`, `explanation_image_file_id` + trigger), `POST /admin/exams/basic` (largest remainder, random
+  draw, group freshness, difficulty split, copy with lesson + explanation), `PUT /{id}/blueprint` (redraw),
+  `POST /{id}/questions/{qid}/replace`; bank lessons now carry counts per difficulty; exam detail signs all images
+  in one query; cleanup job keeps shared files. 12 tests.
+- [ ] 2/4 builder screen (3 steps: lessons & percentages, preview with swap, schedule & publish).
+- [ ] 3/4 exam screen (paper, one question per screen, beads, flag, strike-out, reference sheet).
+- [ ] 4/4 results report (`/me/attempts/{id}/report`) + أخطائي (student_mistakes, practice quizzes, streak 2).
 

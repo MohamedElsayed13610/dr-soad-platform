@@ -25,6 +25,7 @@ from app.models.exams import (
     Exam,
     ExamAttempt,
     ExamChoice,
+    ExamKind,
     ExamQuestion,
     QuestionType,
 )
@@ -108,7 +109,8 @@ def _assert_publish_ready(exam: Exam) -> None:
 # ------------------------------------------------------------------------------------ list ----
 
 def list_exams(db: Session, academy_id: int, q: str | None, course_id: int | None, state: str | None, page: int, page_size: int) -> Page[AdminExamRow]:
-    stmt = select(Exam).where(Exam.academy_id == academy_id)
+    # A student's own practice quizzes (أخطائي, SPEC §7) never show in the admin lists.
+    stmt = select(Exam).where(Exam.academy_id == academy_id, Exam.kind != ExamKind.practice)
     if q:
         stmt = stmt.where(Exam.title.ilike(f"%{q.strip()}%"))
     if course_id:
@@ -155,7 +157,7 @@ def list_exams(db: Session, academy_id: int, q: str | None, course_id: int | Non
 
     items = [
         AdminExamRow(
-            id=e.id, title=e.title, course_title=course_titles.get(e.course_id, ""),
+            id=e.id, title=e.title, kind=e.kind.value, course_title=course_titles.get(e.course_id, ""),
             group_name=group_names.get(e.group_id) if e.group_id else None,
             state=_state_of(e, now), question_count=question_counts.get(e.id, 0), total_points=total_points_map.get(e.id, 0),
             attempts_count=attempts_count_map.get(e.id, 0), average_score=avg_score_map.get(e.id), locked_count=locked_count_map.get(e.id, 0),
@@ -192,16 +194,16 @@ def exam_detail(db: Session, exam: Exam) -> AdminExamDetail:
 
     from app.services import files as files_svc
 
+    # One query for every image's file row (was one per question).
+    urls = files_svc.signed_urls(db, [f for q in questions for f in (q.image_file_id, q.explanation_image_file_id)], expires_in=3600)
     question_out = []
     for q in questions:
-        image_url = None
-        if q.image_file_id:
-            result = files_svc.signed_url(db, q.image_file_id, expires_in=3600)
-            image_url = result[0] if result else None
         question_out.append(ExamQuestionOut(
             id=q.id, question_type=q.question_type.value, position=q.position, prompt_text=q.prompt_text,
-            image_url=image_url, topic=q.topic, difficulty=q.difficulty.value, points=q.points,
+            image_url=urls.get(q.image_file_id) if q.image_file_id else None, topic=q.topic, difficulty=q.difficulty.value, points=q.points,
             choices=[ExamChoiceOut(id=c.id, label=c.label.value, text=c.text, is_correct=c.is_correct) for c in sorted(q.choices, key=lambda c: c.label.value)],
+            lesson_id=q.lesson_id, bank_question_id=q.bank_question_id, explanation_text=q.explanation_text,
+            explanation_image_url=urls.get(q.explanation_image_file_id) if q.explanation_image_file_id else None,
         ))
 
     return AdminExamDetail(
@@ -211,6 +213,7 @@ def exam_detail(db: Session, exam: Exam) -> AdminExamDetail:
         max_attempts=exam.max_attempts, starts_at=exam.starts_at, ends_at=exam.ends_at, is_published=exam.is_published,
         published_at=exam.published_at, state=_state_of(exam), has_attempts=_has_attempts(db, exam.id),
         question_count=len(questions), total_points=sum(q.points for q in questions), questions=question_out,
+        kind=exam.kind.value, blueprint=exam.blueprint,
     )
 
 

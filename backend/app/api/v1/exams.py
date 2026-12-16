@@ -16,6 +16,8 @@ from app.schemas.exams import (
     AnswerKeyApplyIn,
     AnswerKeyPreviewIn,
     AnswerKeyPreviewOut,
+    BasicExamIn,
+    BlueprintIn,
     ExamDeletePreview,
     ExamIn,
     ExamPatch,
@@ -26,6 +28,7 @@ from app.schemas.exams import (
     TextQuestionIn,
 )
 from app.services import admin_attempts as attempts_svc
+from app.services import exam_builder as builder
 from app.services import exams as svc
 from app.services.storage_r2 import ALLOWED_BY_PURPOSE
 
@@ -46,6 +49,24 @@ def list_exams(
 @router.post("", response_model=AdminExamDetail, status_code=201)
 def create_exam(payload: ExamIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     return svc.create_exam(db, academy_id, payload, admin, request)
+
+
+@router.post("/basic", response_model=AdminExamDetail, status_code=201)
+def build_basic_exam(payload: BasicExamIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    """Basics builder step 1 (SPEC §6.1): saves a draft and draws its questions from the bank."""
+    return builder.create_basic_exam(db, academy_id, payload, admin, request)
+
+
+@router.put("/{exam_id}/blueprint", response_model=AdminExamDetail)
+def redraw_basic_exam(exam_id: int, payload: BlueprintIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    exam = svc.get_exam_or_404(db, academy_id, exam_id)
+    return builder.redraw(db, academy_id, exam, payload, admin, request)
+
+
+@router.post("/{exam_id}/questions/{question_id}/replace", response_model=AdminExamDetail)
+def replace_drawn_question(exam_id: int, question_id: int, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    exam = svc.get_exam_or_404(db, academy_id, exam_id)
+    return builder.replace_question(db, academy_id, exam, svc.get_question_or_404(db, question_id), admin, request)
 
 
 @router.get("/{exam_id}", response_model=AdminExamDetail)

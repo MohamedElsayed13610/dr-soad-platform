@@ -320,3 +320,11 @@ Still open, by design or for later:
 - Text from the bank is rendered by React (escaped); images are short-lived signed URLs.
 - Audits: pip-audit "No known vulnerabilities found", npm audit 0.
 
+### P3 part 1 — Basics builder
+- `POST /admin/exams/basic`, `PUT /admin/exams/{id}/blueprint`, `POST /admin/exams/{id}/questions/{qid}/replace`
+  use `require_admin` (tested: student 403, assistant allowed); course, group and every lesson are checked against
+  the academy; the blueprint is validated (sum 100, unique lessons, 1–100 questions, ≤ 40 lessons).
+- Changing questions is refused once any attempt exists (`EXAM_LOCKED`), like the other question edits.
+- Cleanup job: table and column names come from `pg_constraint` through `quote_ident`; the file id is a bound
+  parameter. A shared file is never deleted while referenced (tested with an exam delete then a bank delete).
+

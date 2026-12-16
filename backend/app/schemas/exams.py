@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, model_validator
 
 QuestionTypeL = Literal["image_mcq", "text_mcq"]
 DifficultyL = Literal["easy", "medium", "hard"]
+ExamKindL = Literal["basic", "mock", "practice", "challenge"]
 ChoiceLabelL = Literal["A", "B", "C", "D"]
 ExamStateL = Literal["draft", "upcoming", "available", "ended"]
 
@@ -46,6 +47,7 @@ class ExamPatch(BaseModel):
 class AdminExamRow(BaseModel):
     id: int
     title: str
+    kind: ExamKindL = "basic"
     course_title: str
     group_name: str | None
     state: ExamStateL
@@ -75,6 +77,11 @@ class ExamQuestionOut(BaseModel):
     difficulty: DifficultyL
     points: int
     choices: list[ExamChoiceOut]
+    # Copied from the bank by the Basics builder (SPEC §6.1); empty for hand-made questions.
+    lesson_id: int | None = None
+    bank_question_id: int | None = None
+    explanation_text: str = ""
+    explanation_image_url: str | None = None
 
 
 class AdminExamDetail(BaseModel):
@@ -97,6 +104,8 @@ class AdminExamDetail(BaseModel):
     question_count: int
     total_points: int
     questions: list[ExamQuestionOut]
+    kind: ExamKindL = "basic"
+    blueprint: dict | None = None
 
 
 class ExamDeletePreview(BaseModel):
@@ -192,3 +201,46 @@ class ExamResultRow(BaseModel):
     best: int | None
     latest: ExamResultLatestOut | None
     attempts_used: int
+
+
+# --------------------------------------------------------------- Basics builder (SPEC §6.1) ----
+
+class BlueprintLessonIn(BaseModel):
+    lesson_id: int
+    percent: int = Field(ge=0, le=100)
+
+
+class DifficultySplitIn(BaseModel):
+    easy: int = Field(ge=0, le=100)
+    medium: int = Field(ge=0, le=100)
+    hard: int = Field(ge=0, le=100)
+
+    @model_validator(mode="after")
+    def _sums_to_100(self) -> "DifficultySplitIn":
+        if self.easy + self.medium + self.hard != 100:
+            raise ValueError("توزيع الصعوبة لازم مجموعه يبقى 100%")
+        return self
+
+
+class BlueprintIn(BaseModel):
+    total: int = Field(ge=1, le=100)
+    lessons: list[BlueprintLessonIn] = Field(min_length=1, max_length=40)
+    difficulty: DifficultySplitIn | None = None
+
+    @model_validator(mode="after")
+    def _check(self) -> "BlueprintIn":
+        ids = [row.lesson_id for row in self.lessons]
+        if len(ids) != len(set(ids)):
+            raise ValueError("كل درس مرة واحدة بس")
+        if sum(row.percent for row in self.lessons) != 100:
+            raise ValueError("مجموع النسب لازم يبقى 100%")
+        return self
+
+
+class BasicExamIn(BaseModel):
+    title: str = Field(min_length=2, max_length=180)
+    course_id: int
+    group_id: int | None = None
+    duration_minutes: int = Field(default=30, ge=1, le=600)
+    blueprint: BlueprintIn
+

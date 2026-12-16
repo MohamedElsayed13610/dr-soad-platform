@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy import Enum as SQLEnum
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -17,6 +18,15 @@ if TYPE_CHECKING:
 class QuestionType(str, Enum):
     image_mcq = "image_mcq"
     text_mcq = "text_mcq"
+
+
+class ExamKind(str, Enum):
+    """SPEC §6: basic quiz (built from the bank), mock (P4), a student's own practice from أخطائي, weekly challenge (P7)."""
+
+    basic = "basic"
+    mock = "mock"
+    practice = "practice"
+    challenge = "challenge"
 
 
 class Difficulty(str, Enum):
@@ -70,6 +80,9 @@ class Exam(Base, TimestampMixin):
     group_id: Mapped[int | None] = mapped_column(ForeignKey("student_groups.id", ondelete="RESTRICT"), nullable=True, index=True)
     title: Mapped[str] = mapped_column(String(180))
     description: Mapped[str] = mapped_column(Text, default="")
+    kind: Mapped[ExamKind] = mapped_column(SQLEnum(ExamKind, name="exam_kind"), default=ExamKind.basic, server_default="basic", index=True)
+    # Basics builder (SPEC §6.1): {"total", "lessons": [{"lesson_id", "percent"}], "difficulty": {...} | null}.
+    blueprint: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     duration_minutes: Mapped[int] = mapped_column(Integer, default=30)
     passing_score: Mapped[int] = mapped_column(Integer, default=50)
     max_attempts: Mapped[int] = mapped_column(Integer, default=1)
@@ -102,12 +115,17 @@ class ExamQuestion(Base):
     topic: Mapped[str] = mapped_column(String(120), default="General")
     difficulty: Mapped[Difficulty] = mapped_column(SQLEnum(Difficulty, name="difficulty"), default=Difficulty.medium)
     points: Mapped[int] = mapped_column(Integer, default=1)
+    # Copied from the bank question (SPEC §6.1) so results group by lesson and show the explanation.
+    lesson_id: Mapped[int | None] = mapped_column(ForeignKey("lessons.id", ondelete="SET NULL"), nullable=True, index=True)
+    explanation_text: Mapped[str] = mapped_column(Text, default="", server_default="")
+    explanation_image_file_id: Mapped[str | None] = mapped_column(ForeignKey("files.id", ondelete="RESTRICT"), nullable=True)
 
     exam: Mapped[Exam] = relationship(back_populates="questions")
     choices: Mapped[list["ExamChoice"]] = relationship(
         back_populates="question", cascade="all, delete-orphan", order_by="ExamChoice.label"
     )
     image_file: Mapped["File | None"] = relationship(foreign_keys=[image_file_id])
+    explanation_image_file: Mapped["File | None"] = relationship(foreign_keys=[explanation_image_file_id])
 
 
 class ExamChoice(Base):

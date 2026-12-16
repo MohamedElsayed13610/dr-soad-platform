@@ -64,17 +64,23 @@ def lessons_with_counts(db: Session, academy_id: int, track: str) -> BankLessons
         .where(Course.academy_id == academy_id, Course.track == CourseTrack(track), Course.stage == CourseStage.basics)
         .order_by(Course.title, Course.id, Section.position, Section.id, Lesson.position, Lesson.id)
     ).all()
-    counts = dict(
-        db.execute(
-            select(BankQuestion.lesson_id, func.count())
-            .where(BankQuestion.academy_id == academy_id, BankQuestion.track == CourseTrack(track), BankQuestion.is_archived.is_(False))
-            .group_by(BankQuestion.lesson_id)
-        ).all()
-    )
+    # Per lesson and difficulty: the bank screen shows the total, the exam builder the split (SPEC §6.1).
+    counts: dict[int | None, int] = {}
+    split: dict[int | None, dict[str, int]] = {}
+    for lesson_id, difficulty, n in db.execute(
+        select(BankQuestion.lesson_id, BankQuestion.difficulty, func.count())
+        .where(BankQuestion.academy_id == academy_id, BankQuestion.track == CourseTrack(track), BankQuestion.is_archived.is_(False))
+        .group_by(BankQuestion.lesson_id, BankQuestion.difficulty)
+    ).all():
+        counts[lesson_id] = counts.get(lesson_id, 0) + n
+        split.setdefault(lesson_id, {"easy": 0, "medium": 0, "hard": 0})[difficulty.value] = n
     courses: dict[int, BankCourseOut] = {}
     for course_id, course_title, lesson_id, lesson_title in rows:
         course = courses.setdefault(course_id, BankCourseOut(id=course_id, title=course_title, lessons=[]))
-        course.lessons.append(BankLessonOut(id=lesson_id, title=lesson_title, count=counts.get(lesson_id, 0)))
+        course.lessons.append(BankLessonOut(
+            id=lesson_id, title=lesson_title, count=counts.get(lesson_id, 0),
+            by_difficulty=split.get(lesson_id, {"easy": 0, "medium": 0, "hard": 0}),
+        ))
     return BankLessonsOut(track=track, courses=list(courses.values()), no_lesson_count=counts.get(None, 0))  # type: ignore[arg-type]
 
 

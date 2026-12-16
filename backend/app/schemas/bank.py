@@ -20,6 +20,7 @@ class BankLessonOut(BaseModel):
     id: int
     title: str
     count: int
+    by_difficulty: dict[str, int] = Field(default_factory=dict)  # {"easy", "medium", "hard"}
 
 
 class BankCourseOut(BaseModel):

@@ -62,9 +62,10 @@ def test_lessons_list_basics_courses_of_the_track_with_counts(admin_client, db_s
 
     est = admin_client.get(f"{API}/lessons?track=est").json()
     assert [c["title"] for c in est["courses"]] == ["EST I Basics"]
-    assert est["courses"][0]["lessons"] == [{"id": eq.id, "title": "Solving Equations", "count": 2}, {"id": ineq.id, "title": "Inequalities", "count": 0}]
+    assert [(x["id"], x["title"], x["count"]) for x in est["courses"][0]["lessons"]] == [(eq.id, "Solving Equations", 2), (ineq.id, "Inequalities", 0)]
+    assert est["courses"][0]["lessons"][0]["by_difficulty"] == {"easy": 2, "medium": 0, "hard": 0}
     sat = admin_client.get(f"{API}/lessons?track=sat").json()
-    assert sat["courses"][0]["lessons"] == [{"id": ratios.id, "title": "Ratios", "count": 1}]
+    assert [(x["id"], x["title"], x["count"]) for x in sat["courses"][0]["lessons"]] == [(ratios.id, "Ratios", 1)]
 
 
 def test_create_text_question_and_its_rules(admin_client, db_session):
