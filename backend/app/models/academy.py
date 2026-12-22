@@ -56,6 +56,14 @@ class AcademySettings(Base):
     sticker_thresholds: Mapped[list[int]] = mapped_column(
         JSONB, default=lambda: list(DEFAULT_STICKER_THRESHOLDS), server_default=text("'[250, 500, 1000, 1500, 2000]'::jsonb"),
     )
+    # SPEC §16 D10 / Phase R3: automatic points («النقط» on الإعدادات). 0 switches a source off.
+    # The owner has not confirmed these numbers (QUESTIONS.md 1).
+    points_live_on_time: Mapped[int] = mapped_column(Integer, default=20, server_default="20")
+    points_live_late: Mapped[int] = mapped_column(Integer, default=10, server_default="10")
+    points_live_absent: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    points_lesson_watch: Mapped[int] = mapped_column(Integer, default=20, server_default="20")
+    points_quiz_max: Mapped[int] = mapped_column(Integer, default=50, server_default="50")
+    points_mock_max: Mapped[int] = mapped_column(Integer, default=100, server_default="100")
     updated_at: Mapped[datetime | None] = mapped_column(nullable=True)
     updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 

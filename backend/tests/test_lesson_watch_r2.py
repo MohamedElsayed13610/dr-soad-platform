@@ -301,7 +301,7 @@ def test_no_group_no_lessons_and_no_pings(admin_client, db_session):
     _make_student(db_session, "DS-R20008")
     db_session.commit()
     me = _login("DS-R20008")
-    assert me.get("/api/v1/me/lessons").json() == {"lessons": [], "review": [], "seen": 0, "total": 0}
+    assert me.get("/api/v1/me/lessons").json() == {"lessons": [], "review": [], "seen": 0, "total": 0, "lesson_points": 0}
     assert _ping(me, lesson, 5).status_code == 404
 
 

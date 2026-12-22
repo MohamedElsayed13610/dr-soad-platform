@@ -95,14 +95,28 @@ Design: `Admin-Groups.dc.html`, `Student-Home.dc.html`.
   average. Side panel: members ranked by points.
 - **Promote group**: button "رقّي الجروب للأدفانسد" moves the group (and its students) to the
   advanced course of the same track.
-- **Points are per group and manual only.**
-  - New table `group_points(group_id, user_id, points int, updated_by, updated_at)`,
-    unique `(group_id, user_id)`.
-  - Admin edits a student's points with the pencil next to their name (inline input + save).
-  - Moving a student to another group moves their points row with them.
-  - Turn off all automatic point awarding (lesson/attendance/exam awards in
-    `services/points.award`, `live_sessions._award_attendance_points`, `student_exams.award_exam_points`).
-    Keep `point_ledger` data, stop writing to it, hide the old points rules from settings.
+- **Points are per group: earned automatically, and the teacher can still change them** (§16 D10,
+  built in R3; P1 had manual points only).
+  - `group_points(group_id, user_id, points int, updated_by, updated_at)`, unique `(group_id, user_id)`,
+    stays the running total that standings, snapshots and stickers read.
+  - `point_events(id, academy_id, user_id, group_id, kind, ref_type, ref_id, points, created_at,
+    created_by)`, unique `(user_id, kind, ref_type, ref_id)`: every change to a total is an event, written
+    in the same transaction by one service (`services/points.py`). The old `point_ledger` (dropped in
+    0010) is not brought back.
+  - Sources: `live_attend` (joining a live session: on time / late; absent when the scheduler closes
+    attendance), `lesson_first_watch` (the first full watch of a tracked lesson, by the player's
+    heartbeat), `exam_first_attempt` (the first finished attempt of a quiz or mock:
+    `round(score % × max)`, halves up; practice and challenge exams pay nothing), `manual_adjust` (the
+    pencil / ±10, stored as the change and who made it).
+  - Values on الإعدادات → «النقط» (primary admin only): on time 20, late 10, absent 0 (0 or a
+    deduction), first full lesson watch 20, quiz max 50, mock max 100. 0 switches a source off.
+  - The attendance event always matches the mark: the teacher changing present → absent (or excused,
+    or unmarked) takes the points back; absent → late gives the late value. A reopened exam's later
+    attempts award nothing, even when the first scored 0.
+  - Moving a student to another group moves their points row and its events with them; later changes
+    land in the group they are in now. A student with no group earns nothing.
+  - «نقطي جت منين»: the latest 20 events, newest first, on the student's points card and on the
+    student file (admin).
 - Student dashboard:
   - Points card: total in this group, rank "4 من 24", progress to next sticker.
   - **Miss Soad stickers**: unlocked by points thresholds 250 برافو, 500 شاطر,

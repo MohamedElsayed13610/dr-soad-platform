@@ -29,6 +29,13 @@ class AcademySettingsOut(BaseModel):
     est_mock_minutes: int = 70
     scaled_base: int = 300
     scaled_per_correct: int = 10
+    # SPEC §16 D10: automatic points («النقط»); 0 switches a source off.
+    points_live_on_time: int = 20
+    points_live_late: int = 10
+    points_live_absent: int = 0
+    points_lesson_watch: int = 20
+    points_quiz_max: int = 50
+    points_mock_max: int = 100
     updated_at: datetime | None
     updated_by_name: str | None
     reference_sheet_url: str | None = None
@@ -50,6 +57,13 @@ class AcademySettingsUpdate(BaseModel):
     sticker_thresholds: list[int] | None = None
     # SPEC §6.3: an uploaded question_image file; omit to keep, null to remove.
     reference_sheet_file_id: str | None = Field(default=None, max_length=36)
+    # SPEC §16 D10 «النقط». Absence can only take points away (or nothing).
+    points_live_on_time: int | None = Field(default=None, ge=0, le=1000)
+    points_live_late: int | None = Field(default=None, ge=0, le=1000)
+    points_live_absent: int | None = Field(default=None, ge=-1000, le=0)
+    points_lesson_watch: int | None = Field(default=None, ge=0, le=1000)
+    points_quiz_max: int | None = Field(default=None, ge=0, le=1000)
+    points_mock_max: int | None = Field(default=None, ge=0, le=1000)
 
     @field_validator("sticker_thresholds")
     @classmethod

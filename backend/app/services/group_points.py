@@ -1,4 +1,6 @@
-"""Per-group points, set by hand (docs/dr-soad/SPEC.md §4). Nothing here awards points automatically.
+"""Per-group points (docs/dr-soad/SPEC.md §4, §16 D10). Points are earned automatically
+(services/points.py: live sessions, first lesson watch, first exam attempt) and the teacher can still
+change them by hand here; both go through services.points, which keeps an event for every change.
 
 - A student is in one group at a time (unique membership per student). Putting a student in a group
   moves them out of their old group, and their points row moves with them.
@@ -14,7 +16,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from fastapi import Request
-from sqlalchemy import and_, delete, distinct, func, select
+from sqlalchemy import and_, delete, distinct, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -23,7 +25,7 @@ from app.core.stickers import STICKER_NAMES, thresholds_or_default
 from app.core.time import to_cairo, utcnow
 from app.models.courses import Course, CourseStage, CourseTrack
 from app.models.exams import AttemptStatus, Exam, ExamAttempt
-from app.models.groups import GroupMembership, GroupPoints, GroupPointsSnapshot, StudentGroup
+from app.models.groups import GroupMembership, GroupPoints, GroupPointsSnapshot, PointEvent, StudentGroup
 from app.models.identity import User
 from app.schemas.dashboard import LeaderboardRow, NextStickerOut, PointsCardOut, StickerOut
 from app.services.audit import record_audit
@@ -102,7 +104,7 @@ def group_standings(db: Session, group: StudentGroup, *, with_scores: bool = Tru
     ]
 
 
-def _ensure_week_snapshot(db: Session, group_id: int) -> None:
+def ensure_week_snapshot(db: Session, group_id: int) -> None:
     """Save the group's standings as this week's starting point, once per week (before a change)."""
     start = week_start()
     if db.scalar(select(GroupPointsSnapshot.id).where(GroupPointsSnapshot.group_id == group_id, GroupPointsSnapshot.week_start == start).limit(1)):
@@ -129,6 +131,8 @@ def place_in_group(db: Session, student_id: int, group: StudentGroup, actor: Use
             # A row left behind in the target group from an earlier stay is replaced by the moving one.
             db.execute(delete(GroupPoints).where(GroupPoints.group_id == group.id, GroupPoints.user_id == student_id))
             moving.group_id = group.id
+            # The events behind the total go with it (services/points.py).
+            db.execute(update(PointEvent).where(PointEvent.user_id == student_id, PointEvent.group_id == current.group_id).values(group_id=group.id))
         db.delete(current)
         db.flush()
     db.add(GroupMembership(group_id=group.id, user_id=student_id, added_by=actor.id if actor else None))
@@ -148,15 +152,12 @@ def remove_from_group(db: Session, group: StudentGroup, student_id: int) -> bool
 def set_points(db: Session, academy_id: int, group: StudentGroup, student_id: int, points: int, actor: User, request: Request | None) -> None:
     if not db.scalar(select(GroupMembership.id).where(GroupMembership.group_id == group.id, GroupMembership.user_id == student_id)):
         raise NotFoundError(code="MEMBERSHIP_NOT_FOUND", message="الطالب مش في الجروب ده")
-    _ensure_week_snapshot(db, group.id)
-    row = db.scalar(select(GroupPoints).where(GroupPoints.group_id == group.id, GroupPoints.user_id == student_id))
+    from app.services import points as points_svc
+
+    row = db.scalar(select(GroupPoints).where(GroupPoints.group_id == group.id, GroupPoints.user_id == student_id).with_for_update())
     old = row.points if row else 0
-    if row is None:
-        row = GroupPoints(group_id=group.id, user_id=student_id, points=0)
-        db.add(row)
-    row.points = points
-    row.updated_by = actor.id
-    row.updated_at = utcnow()
+    # The pencil / ±10 sets a total; what is stored is the change (a manual_adjust event).
+    points_svc.manual_change(db, academy_id=academy_id, group_id=group.id, user_id=student_id, delta=points - old, actor_id=actor.id)
     record_audit(
         db, academy_id=academy_id, actor=actor, action="points.set", entity_type="user", entity_id=str(student_id),
         summary={"group_id": group.id, "from": old, "to": points}, request=request,

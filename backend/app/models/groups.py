@@ -3,7 +3,10 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
+from enum import Enum
+
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -72,7 +75,8 @@ class GroupCourseEnrollment(Base):
 
 
 class GroupPoints(Base):
-    """A student's points in one group, set by hand by the teacher (SPEC §4: no automatic awards)."""
+    """A student's points in one group: the running total of their point events (services/points.py).
+    Every change goes through services.points.apply, which writes the event in the same transaction."""
 
     __tablename__ = "group_points"
     __table_args__ = (UniqueConstraint("group_id", "user_id", name="uq_group_points_group_user"),)
@@ -98,3 +102,36 @@ class GroupPointsSnapshot(Base):
     week_start: Mapped[date] = mapped_column(Date)
     points: Mapped[int] = mapped_column(Integer)
     rank: Mapped[int] = mapped_column(Integer)
+
+
+class PointKind(str, Enum):
+    """Where points came from (SPEC §16 D10, Phase R3)."""
+
+    live_attend = "live_attend"  # a live session's attendance: on time / late / absent
+    lesson_first_watch = "lesson_first_watch"  # the first full watch of a recorded lesson
+    exam_first_attempt = "exam_first_attempt"  # the first finished attempt of a quiz / mock
+    manual_adjust = "manual_adjust"  # the teacher's pencil / ±10
+
+
+class PointEvent(Base):
+    """One award (or the teacher's change) behind a student's group points. Unique per
+    (student, kind, thing) so nothing is awarded twice; manual changes have no `ref_id` and never
+    collide (NULLs are distinct in a unique index)."""
+
+    __tablename__ = "point_events"
+    __table_args__ = (
+        UniqueConstraint("user_id", "kind", "ref_type", "ref_id", name="uq_point_event_once"),
+        Index("ix_point_events_user_created", "user_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    academy_id: Mapped[int] = mapped_column(ForeignKey("academies.id", ondelete="RESTRICT"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # The group whose total it went into (the student's group then; points move with the student).
+    group_id: Mapped[int | None] = mapped_column(ForeignKey("student_groups.id", ondelete="SET NULL"), nullable=True, index=True)
+    kind: Mapped[PointKind] = mapped_column(SQLEnum(PointKind, name="point_kind", native_enum=False, length=24))
+    ref_type: Mapped[str] = mapped_column(String(24))  # live_session / lesson / exam / manual
+    ref_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    points: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default="now()")
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)

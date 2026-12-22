@@ -136,7 +136,7 @@ def watch_out(watch: LessonWatch | None, lesson: Lesson, tracking: LessonTrackin
     )
 
 
-def ping(db: Session, user_id: int, lesson: Lesson, tracking: LessonTracking, *, position_s: float, duration_s: float | None) -> WatchOut:
+def ping(db: Session, user_id: int, lesson: Lesson, tracking: LessonTracking, *, position_s: float, duration_s: float | None, academy_id: int | None = None) -> WatchOut:
     if not tracking.tracked:
         existing = db.scalar(select(LessonWatch).where(LessonWatch.user_id == user_id, LessonWatch.lesson_id == lesson.id))
         return watch_out(existing, lesson, tracking)
@@ -144,5 +144,15 @@ def ping(db: Session, user_id: int, lesson: Lesson, tracking: LessonTracking, *,
     if tracking.server_duration_s:
         watch.duration_s, duration_s = float(tracking.server_duration_s), None
     completed_now = apply_ping(watch, position_s=position_s, reported_duration_s=duration_s, admin_minutes=lesson.duration_minutes, now=utcnow())
+    awarded, total, sticker = 0, None, None
+    if completed_now and academy_id is not None:
+        # R3 lesson_first_watch, in the same transaction as the completion.
+        from app.services import points as points_svc
+
+        before = points_svc.group_total(db, user_id)
+        awarded = points_svc.lesson_watched(db, academy_id, user_id, lesson)
+        total = points_svc.group_total(db, user_id)
+        sticker = points_svc.sticker_crossed(db, academy_id, before, total)
     db.commit()
-    return watch_out(watch, lesson, tracking, completed_now=completed_now)
+    out = watch_out(watch, lesson, tracking, completed_now=completed_now)
+    return out.model_copy(update={"points_awarded": awarded, "points_total": total, "sticker": sticker})

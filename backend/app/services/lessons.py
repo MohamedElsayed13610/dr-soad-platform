@@ -15,6 +15,7 @@ from app.core.errors import NotFoundError
 from app.models.courses import Course, Lesson, LessonMaterial, LessonWatch, Section
 from app.models.files import File
 from app.models.identity import StudentProfile, User, UserRole
+from app.services import points as points_svc
 from app.services import files as files_svc
 from app.services import video as video_svc
 from app.services import lesson_watch as watch_svc
@@ -134,7 +135,7 @@ def course_detail(db: Session, user: User, course_id: int) -> CourseDetailOut:
     )
 
 
-def _card(lesson: Lesson, unit: str, number: int, watch: LessonWatch | None, counts: bool) -> LessonCardOut:
+def _card(lesson: Lesson, unit: str, number: int, watch: LessonWatch | None, counts: bool, paid: int = 0) -> LessonCardOut:
     done = bool(watch and watch.first_completed_at)
     duration = watch_svc.effective_duration(watch, lesson.duration_minutes) if watch else 0.0
     reached = watch.max_position_s if watch else 0.0
@@ -143,7 +144,7 @@ def _card(lesson: Lesson, unit: str, number: int, watch: LessonWatch | None, cou
     return LessonCardOut(
         id=lesson.id, number=number, title=lesson.title, unit=unit, duration_minutes=lesson.duration_minutes,
         state=state, position_s=round(watch.last_position_s, 1) if watch and state == "mid" else 0.0,
-        percent=percent, counts=counts, has_video=bool(lesson.recording_url),
+        percent=percent, counts=counts, has_video=bool(lesson.recording_url), paid=paid,
     )
 
 
@@ -165,6 +166,7 @@ def my_lessons(db: Session, user: User) -> MyLessonsOut:
     watches = {
         w.lesson_id: w for w in db.scalars(select(LessonWatch).where(LessonWatch.user_id == user.id, LessonWatch.lesson_id.in_(lesson_ids))).all()
     } if lesson_ids else {}
+    paid = points_svc.paid_for_lessons(db, user.id, lesson_ids)
 
     own: list[LessonCardOut] = []
     review: list[LessonCardOut] = []
@@ -174,8 +176,11 @@ def my_lessons(db: Session, user: User) -> MyLessonsOut:
         for sec in sorted(course.sections, key=lambda x: (x.position, x.id)):
             for lesson in sorted(sec.lessons, key=lambda x: (x.position, x.id)):
                 counts = watch_svc.tracking_for(lesson, is_review=is_review).counts
-                target.append(_card(lesson, sec.title, len(target) + 1, watches.get(lesson.id), counts))
-    return MyLessonsOut(lessons=own, review=review, seen=sum(1 for c in own if c.state == "done"), total=len(own))
+                target.append(_card(lesson, sec.title, len(target) + 1, watches.get(lesson.id), counts, paid.get(lesson.id, 0)))
+    return MyLessonsOut(
+        lessons=own, review=review, seen=sum(1 for c in own if c.state == "done"), total=len(own),
+        lesson_points=points_svc.values(db, user.academy_id).lesson,
+    )
 
 
 def _student_lesson(db: Session, user: User, lesson_id: int) -> tuple[Lesson, Course, bool]:
@@ -236,7 +241,8 @@ def lesson_detail(db: Session, user: User, lesson_id: int) -> LessonDetailOut:
         id=lesson.id, title=lesson.title, description=lesson.description, course_id=course.id, course_title=course.title,
         recording=_recording(lesson), materials=materials_out,
         prev_id=prev_id, next_id=next_id, number=idx + 1, is_review=is_review, duration_minutes=lesson.duration_minutes,
-        watch=watch_svc.watch_out(watch, lesson, tracking),
+        watch=watch_svc.watch_out(watch, lesson, tracking), lesson_points=points_svc.values(db, course.academy_id).lesson,
+        paid=points_svc.paid_for_lessons(db, user.id, [lesson.id]).get(lesson.id, 0),
     )
 
 
@@ -246,9 +252,9 @@ def playable_lesson(db: Session, user: User, lesson_id: int) -> Lesson:
 
 
 def watch_ping(db: Session, user: User, lesson_id: int, payload: WatchPingIn) -> WatchOut:
-    lesson, _course, is_review = _student_lesson(db, user, lesson_id)
+    lesson, course, is_review = _student_lesson(db, user, lesson_id)
     tracking = watch_svc.tracking_for(lesson, is_review=is_review)
-    return watch_svc.ping(db, user.id, lesson, tracking, position_s=payload.position_s, duration_s=payload.duration_s)
+    return watch_svc.ping(db, user.id, lesson, tracking, position_s=payload.position_s, duration_s=payload.duration_s, academy_id=course.academy_id)
 
 
 def material_download_url(db: Session, user: User, material_id: int) -> str:

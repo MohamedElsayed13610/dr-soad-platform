@@ -202,6 +202,11 @@ class WatchOut(BaseModel):
     last_position_s: float  # resume point / «واقف عند»
     watched_s: float
     required_s: float  # 90 % of the duration
+    # R3: what this heartbeat's completion earned (the "+N" burst), the new group total, and the
+    # sticker it unlocked («فتحت ستيكر …»), if any.
+    points_awarded: int = 0
+    points_total: int | None = None
+    sticker: str | None = None
 
 
 class WatchPingIn(BaseModel):
@@ -222,6 +227,9 @@ class LessonCardOut(BaseModel):
     percent: int
     counts: bool  # watching it can complete it; false for review lessons and untracked videos
     has_video: bool
+    # R3: what its first full watch actually paid her (0 for one finished before R3, or while off):
+    # the cover's «خدت الـ N ✓» stamp shows this, never the current setting.
+    paid: int = 0
 
 
 class MyLessonsOut(BaseModel):
@@ -229,6 +237,8 @@ class MyLessonsOut(BaseModel):
     review: list[LessonCardOut]  # D5: Basics lessons of an Advanced student, «مراجعة»
     seen: int
     total: int
+    # R3: what a lesson's first full watch earns (the notebooks' "+N" tags); 0 = off.
+    lesson_points: int = 0
 
 
 class StudentMaterialOut(BaseModel):
@@ -276,3 +286,5 @@ class LessonDetailOut(BaseModel):
     is_review: bool
     duration_minutes: int
     watch: WatchOut
+    lesson_points: int = 0  # R3 (the prize pill); 0 = off
+    paid: int = 0  # R3: what her first full watch of it paid (0: not yet, before R3, or while off)

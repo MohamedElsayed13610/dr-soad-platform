@@ -24,6 +24,7 @@ from app.api.v1 import (
     me_live,
     me_notifications,
     parent,
+    points,
     public,
     students,
     zoom_admin,
@@ -56,6 +57,7 @@ router.include_router(me_exams.router)
 router.include_router(me_mistakes.router)
 router.include_router(me_analytics.router)
 router.include_router(me_dashboard.router)
+router.include_router(points.router)
 router.include_router(me_notifications.router)
 router.include_router(admin_announcements.router)
 router.include_router(admin_reports.router)

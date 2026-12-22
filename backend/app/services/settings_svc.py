@@ -41,6 +41,12 @@ def _settings_row(db: Session, academy_id: int) -> AcademySettings:
     return row
 
 
+# SPEC §16 D10 «النقط» (services/points.py reads them).
+POINT_SETTINGS = (
+    "points_live_on_time", "points_live_late", "points_live_absent", "points_lesson_watch", "points_quiz_max", "points_mock_max",
+)
+
+
 def get_academy_display_name(db: Session, academy_id: int) -> str:
     row = db.get(AcademySettings, academy_id)
     return row.display_name if row else DEFAULT_DISPLAY_NAME
@@ -59,6 +65,7 @@ def get_settings(db: Session, academy_id: int) -> AcademySettingsOut:
         exam_submit_grace_seconds=row.exam_submit_grace_seconds, sticker_thresholds=thresholds_or_default(row.sticker_thresholds),
         est_mock_minutes=row.est_mock_minutes, scaled_base=row.scaled_base, scaled_per_correct=row.scaled_per_correct,
         updated_at=row.updated_at, updated_by_name=updated_by_name, reference_sheet_url=sheet[0] if sheet else None,
+        **{name: getattr(row, name) for name in POINT_SETTINGS},
     )
 
 
@@ -80,7 +87,7 @@ def update_settings(db: Session, academy_id: int, payload: AcademySettingsUpdate
         row.exam_submit_grace_seconds = data["exam_submit_grace_seconds"]
     if data.get("sticker_thresholds") is not None:
         row.sticker_thresholds = list(data["sticker_thresholds"])
-    for name in ("est_mock_minutes", "scaled_base", "scaled_per_correct"):
+    for name in ("est_mock_minutes", "scaled_base", "scaled_per_correct", *POINT_SETTINGS):
         if data.get(name) is not None:
             setattr(row, name, data[name])
     if "reference_sheet_file_id" in data:

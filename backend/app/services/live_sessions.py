@@ -22,6 +22,7 @@ from app.models.groups import GroupMembership, StudentGroup
 from app.models.identity import User
 from app.models.live import AttendanceRecord, AttendanceSource, AttendanceStatus, LiveSession
 from app.core.config import settings
+from app.services import points as points_svc
 from app.services.audit import record_audit
 from app.services.excel_style import write_report_sheet
 from app.services.excel_safe import save_workbook
@@ -301,6 +302,8 @@ def _apply_attendance(db: Session, session: LiveSession, student_id: int, status
         if row:
             db.delete(row)
             db.flush()
+        # R3: the session's points follow the mark (present → absent takes them back).
+        points_svc.attendance_changed(db, session.academy_id, session, student_id, None, actor.id)
         return
 
     enum_status = AttendanceStatus(status)
@@ -313,6 +316,7 @@ def _apply_attendance(db: Session, session: LiveSession, student_id: int, status
     if note is not None:
         row.note = note
     db.flush()
+    points_svc.attendance_changed(db, session.academy_id, session, student_id, enum_status, actor.id)
 
 
 def update_one(db: Session, academy_id: int, session: LiveSession, student_id: int, status: str, note: str | None, actor: User, request: Request | None) -> AttendanceSheetOut:
@@ -358,6 +362,9 @@ def close_attendance(db: Session, session: LiveSession) -> int:
         db.add(AttendanceRecord(live_session_id=session.id, user_id=user_id, status=AttendanceStatus.absent, source=AttendanceSource.finalize))
     session.attendance_finalized_at = utcnow()
     db.flush()
+    if missing and points_svc.values(db, session.academy_id).absent:  # absence costs points only when set
+        for user_id in missing:
+            points_svc.attendance_changed(db, session.academy_id, session, user_id, AttendanceStatus.absent)
     return len(missing)
 
 
@@ -527,6 +534,7 @@ def join_session(db: Session, academy_id: int, user: User, session_id: int, requ
     row.source = AttendanceSource.self_join
     row.joined_at = now
     db.flush()
+    points_svc.attendance_changed(db, academy_id, session, user.id, computed_status)  # R3 live_attend
     record_audit(db, academy_id=academy_id, actor=user, action="live_session.join", entity_type="live_session", entity_id=str(session.id), request=request)
     db.commit()
     return JoinResponse(join_url=session.join_url, attendance_status=computed_status.value)

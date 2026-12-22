@@ -11,6 +11,7 @@ Only things that really need you. Everything else is decided and logged in `DECI
 ## Open questions
 ### Phase R (default used until you answer)
 1. **Point values:** on time 20, late 10, absent 0, first lesson watch 20, quiz max 50, mock max 100. OK?
+   Dr. Soad can change them herself on الإعدادات → «النقط» (0 switches one off; absence can also be a deduction).
 2. **Zoom (R2.1):** the teacher must create the Server-to-Server OAuth app and give the three values
    (`ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET`; steps in docs/DEPLOYMENT.md §14). Until then
    lessons keep their plain Zoom links (open in a new tab, never counted). **How long does her Zoom account keep
@@ -22,6 +23,7 @@ Only things that really need you. Everything else is decided and logged in `DECI
    any tracked video; a Zoom link not matched to a recording never counts (R2.16). Built that way (DECISIONS R2-4).
 3. **Exam after its deadline:** locked until the admin reopens it. OK?
 4. **Sticker thresholds** (250 / 500 / 1000 / 1500 / 2000) were set for manual points; are they too easy with automatic ones?
+   Kept as they are for now. A rough week (2 sessions on time, 3 lessons, 1 quiz at 80 %) is 40 + 60 + 40 = 140 points.
 5. **Lesson materials** on the lesson page (R2.10): shown as one small row. Hide them completely?
 
 ### [ASK] Nothing below is deleted or merged until you say yes

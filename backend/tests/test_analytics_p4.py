@@ -44,8 +44,9 @@ def test_basics_stage(admin_client, db_session):
     }
     assert len(body["weeks"]) == 8 and body["weeks"][-1]["answered"] == 5 and sum(w["answered"] for w in body["weeks"]) == 5
     assert body["attendance"] == {"rate": None, "total": 0, "absent": 0, "late": 0}
-    # Access only through a group now (SPEC §16 D2): her group's points card, at zero.
-    assert body["points"]["points"] == 0
+    # Access only through a group now (SPEC §16 D2): her group's points card. R3: the 50 % first
+    # quiz attempt paid round(50 % × 50) = 25.
+    assert body["points"]["points"] == 25
 
     # The other stage is empty until she has an advanced course.
     adv = student.get(ME, params={"stage": "advanced"}).json()
@@ -85,7 +86,8 @@ def test_advanced_stage_scaled_scores_and_points(admin_client, db_session, fake_
     assert [(m["title"], m["scaled"]) for m in a["mocks"]] == [("EST يناير 2025", 600), ("EST مارس 2025", None)]
     assert [p["value"] for p in body["trend"]] == [600]
     assert [(lesson["title"], lesson["percentage"]) for lesson in body["lessons"]] == [("Solving Equations", 100), ("Inequalities", 33)]
-    assert body["points"] == {"group_name": "EST أدفانسد", "points": 120, "rank": 1, "of": 1}
+    # 120 by hand + R3's first mock attempt at 60 % of 100 = 60.
+    assert body["points"] == {"group_name": "EST أدفانسد", "points": 180, "rank": 1, "of": 1}
     assert body["weeks"][-1]["answered"] == 30
 
     # The admin's student profile shows the same scaled score (was a percentage until P4).

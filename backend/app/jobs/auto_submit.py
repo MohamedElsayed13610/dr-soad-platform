@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.time import utcnow
 from app.models.academy import AcademySettings
 from app.models.exams import AttemptEventType, AttemptStatus, ExamAttempt, ExamAttemptEvent, SubmitSource
+from app.services import points as points_svc
 from app.services.student_exams import grade_attempt
 
 BATCH_SIZE = 100
@@ -55,6 +56,8 @@ def _run(db: Session) -> str:
         attempt.status = AttemptStatus.expired
         attempt.submitted_at = now
         attempt.submit_source = SubmitSource.auto
+        db.flush()
+        points_svc.exam_finished(db, attempt, exam)  # R3: a timed-out first attempt counts too
         db.add(ExamAttemptEvent(attempt_id=attempt.id, event_type=AttemptEventType.expired))
         db.commit()
         processed += 1

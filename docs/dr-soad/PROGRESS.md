@@ -31,7 +31,8 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P6 Parent portal, notes, reports | done — 4 parts; backend 376 passed (5 batches), unit 79/79, lint + build green | `7ab0383` `1a17c63` `d57077e` + part 4 |
 | P7 | on hold — waiting for the user's review | |
 | R1 Structure (stages, no courses on screen) | done — 2 parts; backend 391 passed (5 batches), unit 83/83, lint + build green | R1 (1/2), R1 (2/2) |
-| R2 Lessons and the in-page player | done — 2 parts; backend 434 passed (5 batches), ruff clean (9 old findings), unit 98/98, lint + build green, preview checked | `749e384`, R2 (2/2) |
+| R2 Lessons and the in-page player | done — 2 parts; backend 434 passed (5 batches), ruff clean (9 old findings), unit 98/98, lint + build green, preview checked | `749e384`, `eceafa6` |
+| R3 Automatic points | done — 2 parts; backend 452 passed (5 batches + R3 file, touched files re-run), ruff clean (9 old findings), unit 103/103, lint + build green, preview checked. Commit + push held by this session's permission check until the user approves (2026-12-22) | R3 (1/2), R3 (2/2) |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -252,7 +253,18 @@ written, so R4 only moves them behind the new parent login.
   settings card; our player with a test clip served in place of the stream: controls, speed, space, full screen
   (frame with watermark and controls), heartbeats, burst. Console: only the expected 404 (unknown lesson) and 409
   (Zoom not connected). Not checked against a real Zoom account (QUESTIONS 2).
-- [ ] R3 automatic points
+- [x] R3 automatic points (commit + push waiting for the user's approval in this session)
+  - [x] Part 1 backend (DECISIONS R3-1…R3-9): migration 0024 (`point_events`, six «النقط» settings), `services/points.py`
+    (one transaction per change, unique index), hooks in join / the teacher's marks / the scheduler's absent marks,
+    the heartbeat's first full watch, submit + auto-submit (first finished attempt only), the pencil as
+    `manual_adjust`; events move with the student; `/me/points/history`, `/admin/students/{id}/points/history`;
+    settings validation; SPEC §4 and README rule updated. Tests `test_points_r3.py` (17).
+  - [x] Part 2 screens (DECISIONS R3-10…R3-13): «النقط» tab on الإعدادات (`points-settings.tsx`), «نقطي جت منين؟» on
+    the points card and the student file (`points-history.tsx`, loaded when opened), "+N" tags / seen line / prize pill
+    from `lesson_points`, stamps from what each lesson paid (`paid` on the cards and the lesson page), the burst with
+    "+N", the sticker crossed and the new total. Unit tests `points.test.ts`, `lessons.test.ts`. Preview: points card
+    desktop + phone dark, settings tab (values, a wrong value, the example), student file list, the burst with and
+    without a sticker (heartbeat answers mocked); no console errors.
 - [ ] R4 parent portal: login with child code + phone
 - [ ] R5 design system v2
 - [ ] R6 page-by-page pass (desktop and phone)

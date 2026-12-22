@@ -32,6 +32,7 @@ from app.models.exams import (
 )
 from app.models.groups import StudentGroup
 from app.models.identity import User, UserRole
+from app.services import points as points_svc
 from app.services import files as files_svc
 from app.services import mistakes_track
 from app.services.access import StudentAccess, course_titles_for, load_student_access
@@ -536,6 +537,8 @@ def submit(db: Session, academy_id: int, user: User, attempt_id: int, client_seq
     attempt.status = AttemptStatus.submitted
     attempt.submitted_at = utcnow()
     attempt.submit_source = SubmitSource.student
+    db.flush()
+    points_svc.exam_finished(db, attempt, exam)  # R3: the first finished attempt only
     db.add(ExamAttemptEvent(attempt_id=attempt.id, event_type=AttemptEventType.submitted, actor_id=user.id))
     record_audit(db, academy_id=academy_id, actor=user, action="exam.attempt.submit", entity_type="exam_attempt", entity_id=str(attempt.id), summary={"percentage": attempt.percentage, "passed": attempt.passed}, request=request)
     db.commit()

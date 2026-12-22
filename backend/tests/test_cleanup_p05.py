@@ -169,7 +169,9 @@ def test_exams_have_no_mode_or_passages(admin_client, db_session):
 
 # ----------------------------------------------------------------------------- no more points ----
 
-def test_lesson_attendance_and_exam_flows_award_no_points(admin_client, db_session):
+def test_the_old_point_flows_stay_gone_and_r3_awards_through_events(admin_client, db_session):
+    """P0.5 removed Talent's points (point_ledger, course ranks, points on results). R3 (SPEC §16
+    D10) brought automatic points back through point_events only; this keeps the old ones out."""
     course = _make_course(db_session)
     section = Section(course_id=course.id, title="Sec", position=1)
     db_session.add(section)
@@ -188,7 +190,7 @@ def test_lesson_attendance_and_exam_flows_award_no_points(admin_client, db_sessi
 
     student = _make_student(db_session, code="DS-950002")
     _enroll(db_session, student, course)
-    # In a group, so the P1 points card exists: its points must stay at the manual value (0).
+    # In a group, so the P1 points card exists.
     group = admin_client.post("/api/v1/admin/groups", json={"name": "No auto points", "track": course.track.value, "stage": course.stage.value}).json()
     assert admin_client.post(f"/api/v1/admin/groups/{group['id']}/members", json={"student_ids": [student.id]}).status_code == 200
     student_client = _student_client(student.student_code)
@@ -212,8 +214,11 @@ def test_lesson_attendance_and_exam_flows_award_no_points(admin_client, db_sessi
 
     dashboard = student_client.get("/api/v1/me/dashboard").json()
     assert "course_ranks" not in dashboard
-    assert dashboard["points"]["points"] == 0
-    assert db_session.execute(text("SELECT count(*) FROM group_points")).scalar() == 0
+    # R3: 20 for joining on time + 50 for a 100 % first quiz. The lesson finished outside the
+    # heartbeat (written straight to lesson_watch) pays nothing.
+    assert dashboard["points"]["points"] == 70
+    assert db_session.execute(text("SELECT count(*) FROM point_events")).scalar() == 2
+    assert db_session.execute(text("SELECT to_regclass('point_ledger')")).scalar() is None
     assert dashboard["attendance"]["present"] == 1
     assert all("points_awarded" not in r for r in dashboard["recent_results"])
 
