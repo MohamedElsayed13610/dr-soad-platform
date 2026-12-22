@@ -359,3 +359,13 @@ Still open, by design or for later:
 - Correct answers reach the page only for questions she already finished in a graded attempt; the quiz itself is
   served by the normal runner, whose choices carry no correctness.
 - Query count does not grow with the number of mistakes (tested 2 vs 12); images signed for 1 hour in one batch.
+
+### P4 part 1 — mock exams
+- `POST /admin/exams/mock`, `PUT /admin/exams/{id}/lessons`, `POST /admin/exams/{id}/save-to-bank` use
+  `require_admin` (student → 403, assistant allowed, tested); course, group and every lesson are checked against
+  the academy and the track's Basics lessons; ranges are validated (1–100 rows, inside the exam).
+- New settings (`est_mock_minutes`, `scaled_base`, `scaled_per_correct`) are bounded and only the primary admin can
+  change them (assistant → 403, tested).
+- PDFs are rendered to images in the admin's browser (pdf.js); the server still accepts only sniffed PNG / JPEG /
+  WebP images, re-encoded, so no PDF reaches the server. `pdfjs-dist` added: npm audit 0.
+- Bank copies share the mock's image files; the cleanup job keeps a file while anything references it.

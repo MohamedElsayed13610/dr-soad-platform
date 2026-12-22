@@ -116,7 +116,13 @@ function BrandingSection() {
 
 // --------------------------------------------------------------------------------------- rules ----
 
-type RulesEdits = Partial<Pick<AcademySettingsOut, "late_threshold_minutes" | "violation_limit" | "join_open_minutes_before" | "exam_submit_grace_seconds">>;
+type RulesEdits = Partial<
+  Pick<
+    AcademySettingsOut,
+    | "late_threshold_minutes" | "violation_limit" | "join_open_minutes_before" | "exam_submit_grace_seconds"
+    | "est_mock_minutes" | "scaled_base" | "scaled_per_correct"
+  >
+>;
 
 function RulesSection() {
   const { data, isLoading, error, refetch } = useAcademySettings();
@@ -136,6 +142,7 @@ function RulesSection() {
         late_threshold_minutes: form.late_threshold_minutes,
         violation_limit: form.violation_limit, join_open_minutes_before: form.join_open_minutes_before,
         exam_submit_grace_seconds: form.exam_submit_grace_seconds,
+        est_mock_minutes: form.est_mock_minutes, scaled_base: form.scaled_base, scaled_per_correct: form.scaled_per_correct,
       });
       setEdits({});
       toast.success("تم حفظ الإعدادات");
@@ -166,6 +173,28 @@ function RulesSection() {
             <Input id="grace" type="number" className="mt-1.5" value={form.exam_submit_grace_seconds} onChange={(e) => setEdits((s) => ({ ...s, exam_submit_grace_seconds: Number(e.target.value) }))} />
           </div>
         </div>
+      </Card>
+
+      <Card className="max-w-2xl">
+        <CardHeader><CardTitle>الموك والسكور</CardTitle></CardHeader>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div>
+            <Label htmlFor="est_mock_minutes">مدة موك EST (دقائق)</Label>
+            <Input id="est_mock_minutes" type="number" min={10} max={300} className="mt-1.5" value={form.est_mock_minutes} onChange={(e) => setEdits((s) => ({ ...s, est_mock_minutes: Number(e.target.value) }))} />
+          </div>
+          <div>
+            <Label htmlFor="scaled_per_correct">نقط كل إجابة صح</Label>
+            <Input id="scaled_per_correct" type="number" min={1} max={100} className="mt-1.5" value={form.scaled_per_correct} onChange={(e) => setEdits((s) => ({ ...s, scaled_per_correct: Number(e.target.value) }))} />
+          </div>
+          <div>
+            <Label htmlFor="scaled_base">السكور الأساسي</Label>
+            <Input id="scaled_base" type="number" min={0} max={790} className="mt-1.5" value={form.scaled_base} onChange={(e) => setEdits((s) => ({ ...s, scaled_base: Number(e.target.value) }))} />
+          </div>
+        </div>
+        <p className="mt-3 text-caption text-text-muted">
+          السكور = عدد الصح × <span className="font-num">{form.scaled_per_correct}</span> + <span className="font-num">{form.scaled_base}</span>، وأقصاه <span className="font-num">800</span>.
+          {" "}يعني 50 صح = <span className="font-num">{Math.min(800, 50 * form.scaled_per_correct + form.scaled_base)}</span>.
+        </p>
       </Card>
 
       <ReferenceSheetCard url={data?.reference_sheet_url ?? null} canEdit={canEdit} />

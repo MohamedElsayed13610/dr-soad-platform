@@ -244,3 +244,39 @@ class BasicExamIn(BaseModel):
     duration_minutes: int = Field(default=30, ge=1, le=600)
     blueprint: BlueprintIn
 
+
+
+# ---------------------------------------------------------------------------- mocks (P4) ----
+
+class MockExamIn(BaseModel):
+    """SPEC §6.2. `est1_math` only; `sat_math` (two modules) is P8."""
+
+    template: Literal["est1_math", "sat_math"] = "est1_math"
+    source_label: str = Field(min_length=2, max_length=120)  # "EST يناير 2025"
+    title: str | None = Field(default=None, min_length=2, max_length=180)  # defaults to the source label
+    course_id: int
+    group_id: int | None = None
+    duration_minutes: int | None = Field(default=None, ge=10, le=300)  # defaults to settings.est_mock_minutes
+
+
+class LessonRangeIn(BaseModel):
+    from_position: int = Field(ge=1, le=500)
+    to_position: int = Field(ge=1, le=500)
+    lesson_id: int | None  # None clears the tag
+
+    @model_validator(mode="after")
+    def _order(self) -> "LessonRangeIn":
+        if self.to_position < self.from_position:
+            raise ValueError("رقم آخر سؤال لازم يبقى أكبر من أو يساوي أول سؤال")
+        return self
+
+
+class LessonTagsIn(BaseModel):
+    ranges: list[LessonRangeIn] = Field(min_length=1, max_length=100)
+
+
+class SaveToBankOut(BaseModel):
+    saved: int
+    already_in_bank: int
+    without_lesson: list[int]  # question numbers skipped because they have no lesson
+    exam: "AdminExamDetail"

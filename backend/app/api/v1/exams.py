@@ -23,15 +23,19 @@ from app.schemas.exams import (
     ExamIn,
     ExamPatch,
     ExamResultRow,
+    LessonTagsIn,
+    MockExamIn,
     OrderIn,
     QuestionImageMeta,
     QuestionPatch,
+    SaveToBankOut,
     TextQuestionIn,
 )
 from app.services import admin_attempts as attempts_svc
 from app.services import attempt_report as report_svc
 from app.services import exam_builder as builder
 from app.services import exams as svc
+from app.services import mock_builder as mocks
 from app.services.storage_r2 import ALLOWED_BY_PURPOSE
 
 router = APIRouter(prefix="/admin/exams", tags=["admin:exams"])
@@ -57,6 +61,26 @@ def create_exam(payload: ExamIn, request: Request, admin: User = Depends(require
 def build_basic_exam(payload: BasicExamIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     """Basics builder step 1 (SPEC §6.1): saves a draft and draws its questions from the bank."""
     return builder.create_basic_exam(db, academy_id, payload, admin, request)
+
+
+@router.post("/mock", response_model=AdminExamDetail, status_code=201)
+def create_mock_exam(payload: MockExamIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    """SPEC §6.2: an empty mock from a template; images and key go through the usual exam endpoints."""
+    return mocks.create_mock(db, academy_id, payload, admin, request)
+
+
+@router.put("/{exam_id}/lessons", response_model=AdminExamDetail)
+def tag_mock_lessons(exam_id: int, payload: LessonTagsIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    """"Q1–Q5 → lesson X" (SPEC §6.2)."""
+    exam = svc.get_exam_or_404(db, academy_id, exam_id)
+    return mocks.tag_lessons(db, academy_id, exam, payload, admin, request)
+
+
+@router.post("/{exam_id}/save-to-bank", response_model=SaveToBankOut)
+def save_mock_to_bank(exam_id: int, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    """"احفظ في البنك": tagged questions become real_exam bank questions."""
+    exam = svc.get_exam_or_404(db, academy_id, exam_id)
+    return mocks.save_to_bank(db, academy_id, exam, admin, request)
 
 
 @router.put("/{exam_id}/blueprint", response_model=AdminExamDetail)

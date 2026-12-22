@@ -95,9 +95,34 @@ def _readiness_issues(exam: Exam) -> list[int]:
     return issues
 
 
+def template_size(exam: Exam) -> int | None:
+    """How many questions a mock's template asks for (SPEC §6.2: est1_math = 50); None otherwise."""
+    if exam.kind != ExamKind.mock or not exam.blueprint:
+        return None
+    return exam.blueprint.get("questions")
+
+
+def _assert_room(db: Session, exam: Exam, adding: int) -> None:
+    size = template_size(exam)
+    if size is None:
+        return
+    have = db.scalar(select(func.count()).select_from(ExamQuestion).where(ExamQuestion.exam_id == exam.id)) or 0
+    if have + adding > size:
+        raise ValidationAppError(
+            code="MOCK_FULL", message=f"الموك ده {size} سؤال: فيه {have} ومش هينفع نزود {adding}",
+            details={"have": have, "size": size},
+        )
+
+
 def _assert_publish_ready(exam: Exam) -> None:
     if not exam.questions:
         raise ConflictError(code="EXAM_NOT_READY", message="لا يمكن نشر امتحان بدون أسئلة", details={"question_numbers": []})
+    size = template_size(exam)
+    if size is not None and len(exam.questions) != size:
+        raise ConflictError(
+            code="MOCK_COUNT_MISMATCH", message=f"الموك لازم يبقى فيه {size} سؤال (فيه دلوقتي {len(exam.questions)})",
+            details={"question_numbers": []},
+        )
     issues = _readiness_issues(exam)
     if issues:
         raise ConflictError(
@@ -309,6 +334,7 @@ def unpublish_exam(db: Session, academy_id: int, exam: Exam, actor: User, reques
 
 def add_text_question(db: Session, academy_id: int, exam: Exam, payload: TextQuestionIn, actor: User, request: Request | None) -> AdminExamDetail:
     _assert_not_locked(db, exam, "إضافة أسئلة")
+    _assert_room(db, exam, 1)
     next_position = (db.scalar(select(func.max(ExamQuestion.position)).where(ExamQuestion.exam_id == exam.id)) or 0) + 1
     question = ExamQuestion(
         exam_id=exam.id, question_type=QuestionType.text_mcq, position=next_position, prompt_text=payload.prompt_text.strip(),
@@ -329,6 +355,7 @@ def add_image_questions(db: Session, academy_id: int, exam: Exam, files: list[tu
         raise ValidationAppError(code="NO_FILES", message="لم يتم اختيار أي ملفات")
     if len(files) > 10:
         raise ValidationAppError(code="TOO_MANY_FILES", message="حد أقصى 10 صور لكل طلب")
+    _assert_room(db, exam, len(files))
 
     ordered = sorted(files, key=lambda item: _natural_sort_key(item[0]))
     next_position = db.scalar(select(func.max(ExamQuestion.position)).where(ExamQuestion.exam_id == exam.id)) or 0

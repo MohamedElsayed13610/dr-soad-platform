@@ -13,17 +13,10 @@ from app.models.exams import AttemptStatus, Exam, ExamAnswer, ExamAttempt, ExamK
 from app.models.identity import User
 from app.schemas.attempt_report import AttemptReport, ReportChoice, ReportLesson, ReportQuestion
 from app.services import files as files_svc
+from app.services.scaled import load_scale
 
 GRADED = (AttemptStatus.submitted, AttemptStatus.expired)
-# SPEC §6.2 scaled score. P4 moves these into settings.
-SCALED_BASE = 300
-SCALED_PER_CORRECT = 10
-SCALED_MAX = 800
 REPORT_IMAGE_SECONDS = 3600
-
-
-def scaled_score(correct: int) -> int:
-    return min(SCALED_MAX, SCALED_BASE + correct * SCALED_PER_CORRECT)
 
 
 def _pct(part: int, whole: int) -> int:
@@ -89,14 +82,15 @@ def build_report(db: Session, attempt: ExamAttempt) -> AttemptReport:
         lesson.percentage = _pct(lesson.correct, lesson.total)
 
     mock = exam.kind == ExamKind.mock
+    scale = load_scale(db, exam.academy_id)
     return AttemptReport(
         attempt_id=attempt.id, exam_id=exam.id, exam_title=exam.title, exam_kind=exam.kind.value,
         course_stage=exam.course.stage.value if exam.course else None, student_name=student_name,
         submitted_at=attempt.submitted_at, score_points=attempt.score_points or 0, total_points=attempt.total_points or 0,
         percentage=attempt.percentage or 0, passed=bool(attempt.passed),
         correct=counts["correct"], wrong=counts["wrong"], skipped=counts["skipped"], total=len(questions),
-        scaled_score=scaled_score(counts["correct"]) if mock else None,
-        scaled_base=SCALED_BASE, scaled_per_correct=SCALED_PER_CORRECT, scaled_max=SCALED_MAX,
+        scaled_score=scale.score(counts["correct"]) if mock else None,
+        scaled_base=scale.base, scaled_per_correct=scale.per_correct, scaled_max=scale.max,
         exam_average=round(average) if average is not None else None,
         # Practice quizzes resolve mistakes instead of adding them (SPEC §7).
         mistakes_added=0 if exam.kind == ExamKind.practice else mistakes,

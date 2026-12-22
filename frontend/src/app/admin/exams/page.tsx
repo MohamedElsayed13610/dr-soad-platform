@@ -59,6 +59,7 @@ export default function AdminExamsPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => setCreateOpen(true)}><Plus size={17} /> امتحان يدوي</Button>
+          <Button asChild variant="secondary"><Link href="/admin/exams/new-mock"><Plus size={17} /> موك جديد</Link></Button>
           <Button asChild><Link href="/admin/exams/new"><Plus size={17} /> امتحان بيزكس جديد</Link></Button>
         </div>
       </header>
@@ -102,6 +103,7 @@ export default function AdminExamsPage() {
                     <div className="flex items-center gap-2">
                       <h3 className="text-h3">{exam.title}</h3>
                       <Badge tone={STATE_TONE[exam.state]}>{STATE_LABEL[exam.state]}</Badge>
+                      {exam.kind === "mock" ? <Badge tone="info">موك</Badge> : null}
                       {exam.group_name ? <Badge tone="neutral">{exam.group_name}</Badge> : null}
                     </div>
                     <p className="mt-1 text-caption text-text-muted">

@@ -1148,6 +1148,10 @@ export interface AcademySettingsOut {
   violation_limit: number;
   join_open_minutes_before: number;
   exam_submit_grace_seconds: number;
+  // SPEC §6.2: EST mock duration and scaled score (correct × per_correct + base, max 800).
+  est_mock_minutes: number;
+  scaled_base: number;
+  scaled_per_correct: number;
   updated_at: string | null;
   updated_by_name: string | null;
   reference_sheet_url: string | null;
@@ -1160,6 +1164,9 @@ export interface AcademySettingsUpdate {
   violation_limit?: number;
   join_open_minutes_before?: number;
   exam_submit_grace_seconds?: number;
+  est_mock_minutes?: number;
+  scaled_base?: number;
+  scaled_per_correct?: number;
   /** SPEC §6.3 formula sheet: omit = keep, null = remove. */
   reference_sheet_file_id?: string | null;
 }
@@ -1344,4 +1351,35 @@ export interface MistakesOut {
   items: MistakeItem[];
   items_capped: boolean;
   resolve_streak: number;
+}
+
+// ------------------------------------------------------------------- mock exams (P4, SPEC §6.2) ----
+export type MockTemplate = "est1_math" | "sat_math";
+
+export interface MockBlueprint {
+  template: MockTemplate;
+  questions: number;
+  source_label: string;
+}
+
+export interface MockExamInput {
+  template: MockTemplate;
+  source_label: string;
+  title?: string | null;
+  course_id: number;
+  group_id: number | null;
+  duration_minutes?: number | null;
+}
+
+export interface LessonRange {
+  from_position: number;
+  to_position: number;
+  lesson_id: number | null;
+}
+
+export interface SaveToBankOut {
+  saved: number;
+  already_in_bank: number;
+  without_lesson: number[];
+  exam: AdminExamDetail;
 }

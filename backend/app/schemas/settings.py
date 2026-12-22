@@ -26,6 +26,9 @@ class AcademySettingsOut(BaseModel):
     join_open_minutes_before: int
     exam_submit_grace_seconds: int
     sticker_thresholds: list[int]
+    est_mock_minutes: int = 70
+    scaled_base: int = 300
+    scaled_per_correct: int = 10
     updated_at: datetime | None
     updated_by_name: str | None
     reference_sheet_url: str | None = None
@@ -39,6 +42,10 @@ class AcademySettingsUpdate(BaseModel):
     violation_limit: int | None = Field(default=None, ge=1, le=20)
     join_open_minutes_before: int | None = Field(default=None, ge=0, le=180)
     exam_submit_grace_seconds: int | None = Field(default=None, ge=0, le=600)
+    # SPEC §6.2: mock duration and scaled score (correct × per_correct + base, max 800).
+    est_mock_minutes: int | None = Field(default=None, ge=10, le=300)
+    scaled_base: int | None = Field(default=None, ge=0, le=790)
+    scaled_per_correct: int | None = Field(default=None, ge=1, le=100)
     # SPEC §4: points for the five Miss Soad stickers, strictly increasing.
     sticker_thresholds: list[int] | None = None
     # SPEC §6.3: an uploaded question_image file; omit to keep, null to remove.

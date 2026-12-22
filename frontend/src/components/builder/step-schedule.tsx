@@ -17,7 +17,7 @@ function Label({ children }: { children: ReactNode }) {
 }
 
 /** Step 3: when it opens and closes (Cairo time), attempts and pass mark; save as draft or publish. */
-export function StepSchedule({ exam, onBack }: { exam: AdminExamDetail; onBack: () => void }) {
+export function StepSchedule({ exam, onBack, backLabel = "رجوع للمعاينة" }: { exam: AdminExamDetail; onBack: () => void; backLabel?: string }) {
   const router = useRouter();
   const update = useUpdateExam(exam.id);
   const publish = usePublishExam(exam.id);
@@ -80,7 +80,7 @@ export function StepSchedule({ exam, onBack }: { exam: AdminExamDetail; onBack: 
             <span className="font-sans text-base font-normal text-on-dark-muted"> سؤال · {exam.duration_minutes} دقيقة</span>
           </div>
           <div className="mt-3 text-sm text-on-dark-muted">
-            <bdi>{exam.group_name ?? exam.course_title}</bdi>
+            <bdi dir="rtl">{exam.group_name ?? exam.course_title}</bdi>
           </div>
           {error ? (
             <p role="alert" className="mt-3 rounded-xl bg-[rgb(255_123_123/0.18)] px-3 py-2 text-sm text-[#FFB1B1]">
@@ -96,7 +96,7 @@ export function StepSchedule({ exam, onBack }: { exam: AdminExamDetail; onBack: 
             </button>
           ) : null}
           <button type="button" onClick={onBack} className="mt-2 h-11 w-full text-sm text-on-dark-muted underline">
-            رجوع للمعاينة
+            {backLabel}
           </button>
         </div>
       </aside>

@@ -57,6 +57,7 @@ def get_settings(db: Session, academy_id: int) -> AcademySettingsOut:
         whatsapp_url=row.whatsapp_url, late_threshold_minutes=row.late_threshold_minutes,
         violation_limit=row.violation_limit, join_open_minutes_before=row.join_open_minutes_before,
         exam_submit_grace_seconds=row.exam_submit_grace_seconds, sticker_thresholds=thresholds_or_default(row.sticker_thresholds),
+        est_mock_minutes=row.est_mock_minutes, scaled_base=row.scaled_base, scaled_per_correct=row.scaled_per_correct,
         updated_at=row.updated_at, updated_by_name=updated_by_name, reference_sheet_url=sheet[0] if sheet else None,
     )
 
@@ -79,6 +80,9 @@ def update_settings(db: Session, academy_id: int, payload: AcademySettingsUpdate
         row.exam_submit_grace_seconds = data["exam_submit_grace_seconds"]
     if data.get("sticker_thresholds") is not None:
         row.sticker_thresholds = list(data["sticker_thresholds"])
+    for name in ("est_mock_minutes", "scaled_base", "scaled_per_correct"):
+        if data.get(name) is not None:
+            setattr(row, name, data[name])
     if "reference_sheet_file_id" in data:
         if data["reference_sheet_file_id"] is None:
             row.reference_sheet_file_id = None

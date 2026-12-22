@@ -12,8 +12,11 @@ import type {
   ExamDeletePreview,
   ExamIn,
   ExamPatch,
+  LessonRange,
+  MockExamInput,
   Page,
   QuestionPatch,
+  SaveToBankOut,
   TextQuestionIn,
 } from "@/lib/types";
 
@@ -181,3 +184,34 @@ export function useReplaceQuestion(examId: number) {
   return useExamTreeMutation(examId, (questionId: number) => api.post<AdminExamDetail>(`/admin/exams/${examId}/questions/${questionId}/replace`));
 }
 
+
+// --- P4: mock exams (SPEC §6.2) ---
+
+/** Step 1: an empty mock from a template; the questions come in step 2. */
+export function useCreateMock() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: MockExamInput) => api.post<AdminExamDetail>("/admin/exams/mock", payload),
+    onSuccess: (data) => {
+      queryClient.setQueryData(["admin", "exams", data.id], data);
+      invalidateList(queryClient);
+    },
+  });
+}
+
+/** "Q1–Q5 → lesson X". */
+export function useTagLessons(examId: number) {
+  return useExamTreeMutation(examId, (ranges: LessonRange[]) => api.put<AdminExamDetail>(`/admin/exams/${examId}/lessons`, { ranges }));
+}
+
+/** "احفظ في البنك". */
+export function useSaveMockToBank(examId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<SaveToBankOut>(`/admin/exams/${examId}/save-to-bank`),
+    onSuccess: (out) => {
+      queryClient.setQueryData(["admin", "exams", examId], out.exam);
+      queryClient.invalidateQueries({ queryKey: ["admin", "bank"] });
+    },
+  });
+}

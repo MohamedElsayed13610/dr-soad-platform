@@ -86,6 +86,9 @@ export default function ExamBuilderPage() {
           {exam.kind === "basic" && exam.blueprint && !exam.has_attempts ? (
             <Button asChild variant="secondary"><Link href={`/admin/exams/${exam.id}/build?step=2`}>بدّل الأسئلة من البنك</Link></Button>
           ) : null}
+          {exam.kind === "mock" ? (
+            <Button asChild variant="secondary"><Link href={`/admin/exams/${exam.id}/mock`}>صور الموك ومفتاحه ودروسه</Link></Button>
+          ) : null}
           <Button variant={exam.is_published ? "secondary" : "primary"} onClick={togglePublish} loading={publishExam.isPending || unpublishExam.isPending} disabled={!exam.is_published && !readyToPublish}>
             {exam.is_published ? "إلغاء النشر" : "نشر الامتحان"}
           </Button>

@@ -25,8 +25,9 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P-SEC | done — 5 parts; backend 279 passed (batches), unit 16/16, lint + build green; audits clean (`SECURITY.md`) | `f01d441` `ef44a23` `0c6c5e3` `310bfcc` `c669801` |
 | P1 Tracks / groups / points / students | done — 4 parts; backend 303 passed (5 batches), unit 29/29, lint + build green; pip-audit + npm audit clean | `2652a11` `bcccd1e` `f78c4f6` + part 4 |
 | P2 Question bank | done | |
-| P3 Exams: builder, exam screen, results, أخطائي | done — 5 parts; backend 345 passed (5 batches), unit 50/50, lint + build green; npm audit 0, pip-audit only the open Pillow advisory (no fix yet, not reachable) | `96012df` `b10e0a1` `4cc7e8c` `37f6924` + part 5 |
-| P4–P7 | queued | |
+| P3 Exams: builder, exam screen, results, أخطائي | done — 5 parts; backend 345 passed (5 batches), unit 50/50, lint + build green; npm audit 0, pip-audit only the open Pillow advisory (no fix yet, not reachable) | `96012df` `b10e0a1` `4cc7e8c` `37f6924` `e5a0ec3` |
+| P4 Mocks, scaled score, تحليلاتي | in progress — 1/2 mock exams done | part 1 |
+| P5–P7 | queued | |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -155,4 +156,14 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   score, report and dashboard (`services/exam_scope.py`), and leaving the tab is not counted in them. Page
   `/mistakes` + dock item; the review report links back. 8 backend tests (+ round trip), unit 50/50. Browser:
   dock → page → pick lesson / count → quiz → report → back with streak 1; 1440 / 390 px, light and dark; no errors.
+
+## P4 plan (SPEC §6.2, §13 تحليلاتي; design Analytics)
+- [x] 1/2 mock exams: migration 0019 (`est_mock_minutes`, `scaled_base`, `scaled_per_correct` in settings);
+  `POST /admin/exams/mock` (template est1_math = 50, EST Advanced course), `PUT /admin/exams/{id}/lessons` (ranges),
+  `POST /admin/exams/{id}/save-to-bank`; 50-question rule on upload and publish; report reads the scale from
+  settings. Screens: `/admin/exams/new-mock`, `/admin/exams/{id}/mock` (images or PDF pages, key, lessons, bank,
+  then the builder's schedule step), "الموك والسكور" in settings. 6 backend tests (+ round trip), unit 55/55.
+  Browser: 48 images + 2-page PDF → 50, key, ranges, bank (45 saved, 5 untagged), publish; 1440 / 390, light and dark.
+- [ ] 2/2 «تحليلاتي» (design Analytics): per stage KPIs, trend, sections / mocks, lesson map, top / low 3, weekly
+  activity; dock item.
 

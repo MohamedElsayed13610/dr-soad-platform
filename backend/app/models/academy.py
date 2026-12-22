@@ -46,6 +46,11 @@ class AcademySettings(Base):
     violation_limit: Mapped[int] = mapped_column(Integer, default=2)
     join_open_minutes_before: Mapped[int] = mapped_column(Integer, default=15)
     exam_submit_grace_seconds: Mapped[int] = mapped_column(Integer, default=30)
+    # SPEC §6.2: EST mock duration (to confirm with the teacher, §15) and the scaled score
+    # correct × scaled_per_correct + scaled_base, capped at 800.
+    est_mock_minutes: Mapped[int] = mapped_column(Integer, default=70, server_default="70")
+    scaled_base: Mapped[int] = mapped_column(Integer, default=300, server_default="300")
+    scaled_per_correct: Mapped[int] = mapped_column(Integer, default=10, server_default="10")
     # SPEC §4: points needed for each Miss Soad sticker, editable in Settings.
     sticker_thresholds: Mapped[list[int]] = mapped_column(
         JSONB, default=lambda: list(DEFAULT_STICKER_THRESHOLDS), server_default=text("'[250, 500, 1000, 1500, 2000]'::jsonb"),
