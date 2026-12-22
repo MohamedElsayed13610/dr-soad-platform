@@ -2,6 +2,7 @@
 
 import { ChevronDown, ChevronUp, FileText, Link as LinkIcon, Pencil, Plus, Trash2 } from "lucide-react";
 import { FormEvent, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -23,7 +24,9 @@ import {
   useUpdateSection,
   useUploadFile,
 } from "@/hooks/use-courses";
+import { initialVideoChoice, LessonVideoField } from "@/components/lessons/lesson-video-field";
 import { ApiError } from "@/lib/api";
+import { videoBadge, videoPayload, type VideoChoice } from "@/lib/lesson-video";
 import type { AdminLesson, AdminSection } from "@/lib/types";
 
 function swap(ids: number[], id: number, direction: -1 | 1): number[] | null {
@@ -138,7 +141,7 @@ function SectionCard({
     setEditing(false);
   }
 
-  async function handleAddLesson(e: FormEvent<HTMLFormElement>) {
+  async function handleAddLesson(e: FormEvent<HTMLFormElement>, video: VideoChoice) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     try {
@@ -146,7 +149,7 @@ function SectionCard({
         sectionId: section.id,
         title: String(form.get("title") || "").trim(),
         duration_minutes: Number(form.get("duration_minutes") || 20),
-        recording_url: String(form.get("recording_url") || "").trim() || null,
+        ...videoPayload(video),
       });
       setNewLessonOpen(false);
     } catch {
@@ -215,9 +218,10 @@ function SectionCard({
   );
 }
 
-function LessonFields({ lesson, onSubmit, loading, submitLabel }: { lesson?: AdminLesson; onSubmit: (e: FormEvent<HTMLFormElement>) => void; loading: boolean; submitLabel: string }) {
+function LessonFields({ lesson, onSubmit, loading, submitLabel }: { lesson?: AdminLesson; onSubmit: (e: FormEvent<HTMLFormElement>, video: VideoChoice) => void; loading: boolean; submitLabel: string }) {
+  const [video, setVideo] = useState<VideoChoice>(() => initialVideoChoice(lesson));
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form onSubmit={(e) => onSubmit(e, video)} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="lesson-title">اسم الدرس</Label>
         <Input id="lesson-title" name="title" required minLength={2} defaultValue={lesson?.title} dir="ltr" autoFocus />
@@ -225,11 +229,9 @@ function LessonFields({ lesson, onSubmit, loading, submitLabel }: { lesson?: Adm
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="duration">المدة (دقيقة)</Label>
         <Input id="duration" name="duration_minutes" type="number" min={1} max={600} defaultValue={lesson?.duration_minutes ?? 20} />
+        {video.mode === "zoom" ? <p className="text-caption text-text-subtle">مدة تسجيل Zoom بتتحط هنا لوحدها لما تحفظي.</p> : null}
       </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="recording_url">لينك الفيديو</Label>
-        <Input id="recording_url" name="recording_url" dir="ltr" placeholder="https://youtube.com/..." defaultValue={lesson?.recording_url ?? ""} />
-      </div>
+      <LessonVideoField lesson={lesson} value={video} onChange={setVideo} />
       <Button loading={loading}>{submitLabel}</Button>
     </form>
   );
@@ -246,8 +248,9 @@ function LessonRow({ courseId, lesson, isFirst, isLast, onMove }: { courseId: nu
   const addMaterial = useAddMaterial(courseId);
   const deleteMaterial = useDeleteMaterial(courseId);
   const uploadFile = useUploadFile();
+  const badge = videoBadge(lesson.video);
 
-  async function handleEdit(e: FormEvent<HTMLFormElement>) {
+  async function handleEdit(e: FormEvent<HTMLFormElement>, video: VideoChoice) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     try {
@@ -255,7 +258,7 @@ function LessonRow({ courseId, lesson, isFirst, isLast, onMove }: { courseId: nu
         id: lesson.id,
         title: String(form.get("title") || "").trim(),
         duration_minutes: Number(form.get("duration_minutes") || 20),
-        recording_url: String(form.get("recording_url") || "").trim() || null,
+        ...videoPayload(video),
       });
       setEditOpen(false);
     } catch {
@@ -288,7 +291,8 @@ function LessonRow({ courseId, lesson, isFirst, isLast, onMove }: { courseId: nu
         <button type="button" className="flex min-h-11 flex-1 items-center gap-2 text-start text-body-sm" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}>
           <ChevronDown size={15} className={`transition-transform ${expanded ? "" : "-rotate-90"}`} />
           <bdi dir="ltr">{lesson.title}</bdi>
-          <span className="text-caption text-text-subtle">{lesson.recording_url ? "فيه فيديو" : "من غير فيديو"} · {lesson.materials.length} ملف</span>
+          <Badge tone={badge.tone} className="px-2 py-0.5 text-caption">{badge.label}</Badge>
+          <span className="text-caption text-text-subtle">{lesson.materials.length} ملف</span>
         </button>
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" onClick={() => setEditOpen(true)} aria-label="عدّلي الدرس"><Pencil size={14} /></Button>

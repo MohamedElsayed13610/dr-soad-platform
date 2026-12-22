@@ -324,6 +324,41 @@ export interface AdminLesson {
   position: number;
   is_preview: boolean;
   materials: AdminMaterial[];
+  video: AdminVideo | null;
+}
+
+export type VideoSource = "zoom" | "zoom_link" | "youtube" | "drive" | "bunny" | "cfstream" | "other";
+
+/** A lesson's video as the admin sees it (badges and the untracked warning). */
+export interface AdminVideo {
+  source: VideoSource | null;
+  /** false: «الفيديو ده مش هيتحسبله مشاهدة ولا نقط». */
+  tracked: boolean;
+  zoom_topic: string | null;
+  duration_s: number | null;
+  size_bytes: number | null;
+  /** «التسجيل اتمسح من Zoom». */
+  missing: boolean;
+}
+
+export interface ZoomRecording {
+  meeting_uuid: string;
+  file_id: string;
+  topic: string;
+  start_time: string | null;
+  duration_s: number;
+  size_bytes: number;
+  recording_type: string;
+}
+
+export interface ZoomPick {
+  meeting_uuid: string;
+  file_id: string;
+}
+
+export interface ZoomStatus {
+  configured: boolean;
+  connected: boolean | null;
 }
 
 export interface AdminSection {
@@ -391,38 +426,29 @@ export interface CourseCard {
   completed_count: number;
 }
 
-export interface StudentLessonSummary {
+/** One notebook on «الدروس» (design v2 Lessons). */
+export interface LessonCard {
   id: number;
+  /** 1, 2, 3… in the stage's order (the review list is numbered on its own). */
+  number: number;
   title: string;
+  unit: string;
   duration_minutes: number;
-  completed: boolean;
-  is_preview: boolean;
-  has_recording: boolean;
-  materials_count: number;
+  state: "new" | "mid" | "done";
+  /** Where she stopped («واقف عند m:ss»). */
+  position_s: number;
+  percent: number;
+  /** Watching it can complete it: false for review lessons and videos that can't be measured. */
+  counts: boolean;
+  has_video: boolean;
 }
 
-export interface StudentSection {
-  id: number;
-  title: string;
-  lessons: StudentLessonSummary[];
-}
-
-export interface CourseDetail {
-  course: CourseCard;
-  sections: StudentSection[];
-}
-
-export interface RecordedLessonRow {
-  id: number;
-  title: string;
-  duration_minutes: number;
-  completed: boolean;
-}
-
-export interface RecordedLessonsGroup {
-  course_id: number;
-  course_title: string;
-  lessons: RecordedLessonRow[];
+export interface MyLessons {
+  lessons: LessonCard[];
+  /** D5: Basics lessons of an Advanced student («مراجعة»): play only, never counted. */
+  review: LessonCard[];
+  seen: number;
+  total: number;
 }
 
 export interface StudentMaterial {
@@ -433,13 +459,36 @@ export interface StudentMaterial {
   is_downloadable: boolean;
 }
 
-// The player never gets the stored recording link (SECURITY.md B4): an embed URL (signed for
-// Bunny Stream) or, for links that can't be embedded, an access-checked redirect on the API.
+// The player never gets the stored recording link (SECURITY.md B4). "stream": a Zoom cloud recording
+// played by our own player (its source comes from /playback); an embed URL for YouTube / Drive /
+// Bunny / Cloudflare; or, for a Zoom link not matched to a recording, an access-checked redirect.
 export interface Recording {
-  kind: "bunny" | "cfstream" | "youtube" | "drive" | "zoom" | "other";
+  kind: "stream" | "bunny" | "cfstream" | "youtube" | "drive" | "zoom" | "other";
   embed_url: string | null;
   open_url: string | null;
   expires_at: string | null;
+  /** Zoom deleted the recording: «التسجيل ده مش متاح دلوقتي. كلّم د. سعاد.» */
+  missing: boolean;
+}
+
+/** Her watch of one lesson, as the server counted it (services/lesson_watch.py). */
+export interface LessonWatch {
+  /** The player's heartbeat counts toward completion. */
+  tracked: boolean;
+  completed: boolean;
+  /** This heartbeat completed it (the "won" burst). */
+  completed_now: boolean;
+  /** The furthest point credited: on a first watch she can't seek past it. */
+  max_position_s: number;
+  last_position_s: number;
+  watched_s: number;
+  required_s: number;
+}
+
+export interface Playback {
+  src: string;
+  expires_at: string;
+  duration_s: number | null;
 }
 
 export interface LessonDetail {
@@ -452,9 +501,10 @@ export interface LessonDetail {
   materials: StudentMaterial[];
   prev_id: number | null;
   next_id: number | null;
-  completed: boolean;
-  /** «كويز الدرس»: the newest quiz she can open now with questions on this lesson. */
-  quiz_exam_id: number | null;
+  number: number;
+  is_review: boolean;
+  duration_minutes: number;
+  watch: LessonWatch;
 }
 
 // ------------------------------------------------------------------------ live sessions ----

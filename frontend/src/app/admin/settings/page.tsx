@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ReferenceSheetCard } from "@/components/settings/reference-sheet-card";
+import { ZoomCard } from "@/components/settings/zoom-card";
 import {
   useAcademySettings, useAdminAccounts, useAuditLog, useCreateAdminAccount,
   useDeleteAdminAccount, useResetAdminPassword, useUpdateAcademySettings, useUpdateAdminAccount,
@@ -103,6 +104,7 @@ function BrandingSection() {
           )}
         </div>
       </Card>
+      <ZoomCard />
       <Card className="max-w-xl">
         <CardHeader><CardTitle>المظهر</CardTitle></CardHeader>
         <p className="text-body-sm text-text-muted">الثيم والألوان واللوجو بقوا في صفحة المظهر.</p>

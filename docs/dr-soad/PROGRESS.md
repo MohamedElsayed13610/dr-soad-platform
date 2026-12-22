@@ -31,7 +31,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P6 Parent portal, notes, reports | done — 4 parts; backend 376 passed (5 batches), unit 79/79, lint + build green | `7ab0383` `1a17c63` `d57077e` + part 4 |
 | P7 | on hold — waiting for the user's review | |
 | R1 Structure (stages, no courses on screen) | done — 2 parts; backend 391 passed (5 batches), unit 83/83, lint + build green | R1 (1/2), R1 (2/2) |
-| R2 Lessons and the in-page player | in progress — part 1 (backend) done: backend 434 passed (5 batches), ruff clean (9 old findings) | R2 (1/2) |
+| R2 Lessons and the in-page player | done — 2 parts; backend 434 passed (5 batches), ruff clean (9 old findings), unit 98/98, lint + build green, preview checked | `749e384`, R2 (2/2) |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -230,7 +230,7 @@ written, so R4 only moves them behind the new parent login.
   Part 2 frontend: admin الدروس (4 stage tabs), group form with track/stage, no promote / course assignment,
   "انقليهم لجروب جديد", address, stage pickers, redirects, "كورس" out of every screen; unit tests for the group
   helpers and redirects. Preview checked (`e2e/.artifacts/preview-r1.mjs`): flows work, no console errors.
-- [ ] R2 lessons and the in-page player (brief updated 2026-12-22: Zoom recordings streamed by the backend into our
+- [x] R2 lessons and the in-page player (brief updated 2026-12-22: Zoom recordings streamed by the backend into our
   own player; the first build — YouTube first, Zoom links completing on first open — was redone).
   Part 1 backend (DECISIONS R2-1…R2-10): `services/zoom.py` (S2S OAuth token cache, recordings by month, MP4 pick,
   share/play-link matching, retry once), lesson ↔ recording link (meeting UUID + file id, never a URL),
@@ -240,7 +240,18 @@ written, so R4 only moves them behind the new parent login.
   only, 30-s gap cap, 90 %), notebooks `GET /me/lessons` (own stage + «مراجعة»), no quiz button, migration 0023
   (copies finished `lesson_progress` as `migrated`), `app.cli.match_zoom_links`. Tests: `test_zoom_r2.py`,
   `test_lesson_watch_r2.py`. Zoom itself is not connected (QUESTIONS 2): everything runs against a fake Zoom.
-  Part 2 frontend: next.
+  Part 2 frontend (DECISIONS R2-11…R2-15): «الدروس» notebooks (new / in progress with ribbon and «واقف عند m:ss» /
+  watched; «مراجعة» section), the video-only lesson page, our own player for Zoom recordings (own controls, speeds
+  0.75–2×, keyboard, resume, buffering / error / «التسجيل ده مش متاح دلوقتي. كلّم د. سعاد.», watermark on top in full
+  screen, no download / context menu / PiP, no seeking past what was watched on a first watch), heartbeat every 10 s
+  + play / pause / end + keepalive on leaving, YouTube tracked through the IFrame API, the burst at the end of the
+  first full watch (points from R3), admin «فيديو الدرس» field with the Zoom picker / link matching / untracked
+  warning, row badges, Zoom card on الإعدادات. Unit tests `lessons.test.ts`, `lesson-video.test.ts`.
+  Preview (`e2e/.artifacts/preview-r2.mjs`, `preview-r2-player.mjs`; migration 0023 ran on the preview data):
+  notebooks desktop / phone dark, YouTube lesson with the API loaded, admin field, picker («Zoom مش متوصل لسه»),
+  settings card; our player with a test clip served in place of the stream: controls, speed, space, full screen
+  (frame with watermark and controls), heartbeats, burst. Console: only the expected 404 (unknown lesson) and 409
+  (Zoom not connected). Not checked against a real Zoom account (QUESTIONS 2).
 - [ ] R3 automatic points
 - [ ] R4 parent portal: login with child code + phone
 - [ ] R5 design system v2

@@ -23,7 +23,7 @@ export function MovingWatermark({ text }: { text: string }) {
     <div
       aria-hidden
       dir="ltr"
-      className="pointer-events-none absolute z-10 select-none whitespace-nowrap rounded px-1.5 font-num text-[13px] font-semibold text-[rgba(252,239,243,.42)] transition-[top,left] duration-[1500ms] ease-in-out"
+      className="pointer-events-none absolute z-30 select-none whitespace-nowrap rounded px-1.5 font-num text-[13px] font-semibold text-[rgba(252,239,243,.42)] transition-[top,left] duration-[1500ms] ease-in-out"
       style={{ top: `${position.top}%`, left: `${position.left}%`, textShadow: "0 1px 2px rgb(0 0 0 / 0.5)" }}
     >
       {text}

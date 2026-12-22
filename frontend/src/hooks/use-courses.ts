@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { AdminCourseDetail, FileOut } from "@/lib/types";
+import type { AdminCourseDetail, FileOut, ZoomPick } from "@/lib/types";
 
 export function useCourse(id: number | null) {
   return useQuery<AdminCourseDetail>({
@@ -42,11 +42,11 @@ export function useReorderSections(courseId: number) {
 }
 
 export function useAddLesson(courseId: number) {
-  return useCourseTreeMutation(courseId, ({ sectionId, ...payload }: { sectionId: number; title: string; description?: string; duration_minutes?: number; recording_url?: string | null; is_preview?: boolean }) =>
+  return useCourseTreeMutation(courseId, ({ sectionId, ...payload }: { sectionId: number; title: string; description?: string; duration_minutes?: number; recording_url?: string | null; zoom?: ZoomPick | null; is_preview?: boolean }) =>
     api.post<AdminCourseDetail>(`/admin/sections/${sectionId}/lessons`, payload));
 }
 export function useUpdateLesson(courseId: number) {
-  return useCourseTreeMutation(courseId, ({ id, ...payload }: { id: number; title?: string; description?: string; duration_minutes?: number; recording_url?: string | null; is_preview?: boolean }) =>
+  return useCourseTreeMutation(courseId, ({ id, ...payload }: { id: number; title?: string; description?: string; duration_minutes?: number; recording_url?: string | null; zoom?: ZoomPick | null; is_preview?: boolean }) =>
     api.patch<AdminCourseDetail>(`/admin/lessons/${id}`, payload));
 }
 export function useDeleteLesson(courseId: number) {

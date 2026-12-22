@@ -220,7 +220,7 @@ class LessonCardOut(BaseModel):
     state: Literal["new", "mid", "done"]
     position_s: float
     percent: int
-    counts: bool  # watching (or opening) it can complete it; false for review and untracked videos
+    counts: bool  # watching it can complete it; false for review lessons and untracked videos
     has_video: bool
 
 

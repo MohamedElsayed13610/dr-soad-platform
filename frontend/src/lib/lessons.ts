@@ -1,63 +1,121 @@
-// Pure helpers for the lessons page (design Student-Lessons, SPEC §13); unit-tested in unit/lessons.test.ts.
-import type { StudentSection } from "@/lib/types";
+import type { LessonCard } from "@/lib/types";
 
-export type LessonState = "done" | "current" | "todo";
-
-export interface OutlineItem {
-  id: number;
-  title: string;
-  minutes: number;
-  n: number;
-  state: LessonState;
+/** Video time as the design writes it: 4:07, 1:02:09. */
+export function clock(seconds: number): string {
+  const total = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 }
 
-export interface Outline {
-  sections: { id: number; title: string; done: number; total: number; items: OutlineItem[] }[];
-  total: number;
-  completed: number;
-  percent: number;
-  remainingMinutes: number;
-  current: { section: string; n: number } | null;
+/** The line under «الدروس». `gain` is a lesson's points (R3); null while points are off. */
+export function seenLine(seen: number, total: number, gain: number | null): string {
+  if (total === 0) return "";
+  if (seen >= total) return "خلصت كل الدروس";
+  return `شفت ${seen} من ${total}` + (gain ? `، وكل درس جديد بـ ${gain} نقطة` : "");
 }
 
-/** Sections with lessons numbered across the course, done / watching / not started, and totals. */
-export function courseOutline(sections: StudentSection[], currentId: number | null): Outline {
-  let n = 0;
-  let current: Outline["current"] = null;
-  const out = sections.map((sec) => {
-    const items = sec.lessons.map((l) => {
-      n += 1;
-      if (l.id === currentId) current = { section: sec.title, n };
-      const state: LessonState = l.id === currentId ? "current" : l.completed ? "done" : "todo";
-      return { id: l.id, title: l.title, minutes: l.duration_minutes, n, state };
-    });
-    return { id: sec.id, title: sec.title, done: sec.lessons.filter((l) => l.completed).length, total: sec.lessons.length, items };
-  });
-  const all = sections.flatMap((s) => s.lessons);
-  const completed = all.filter((l) => l.completed).length;
+export interface CardView {
+  heading: string;
+  topic: string | null;
+  state: string;
+  /** The tag on the cover: "+20 نقطة" / stamp "خدت الـ 20 ✓"; null when the lesson gives no points. */
+  tag: string | null;
+  stamp: boolean;
+  button: string;
+  buttonAria: string;
+  progressAria: string;
+  ribbon: boolean;
+}
+
+/**
+ * A lesson's name as the design writes it: "Lesson 3" big, its topic under it ("Lesson 3 ·
+ * Quadratics" on the lesson page). A title that is already "Lesson 3…" is used as is.
+ */
+export function lessonName(number: number, title: string): { heading: string; topic: string | null; full: string } {
+  const clean = title.trim();
+  if (/^lesson\s*\d+\b/i.test(clean)) return { heading: clean, topic: null, full: clean };
+  return { heading: `Lesson ${number}`, topic: clean || null, full: clean ? `Lesson ${number} · ${clean}` : `Lesson ${number}` };
+}
+
+/** One notebook's words (design v2 Lessons: new / mid / done). */
+export function cardView(card: LessonCard, gain: number | null): CardView {
+  const done = card.state === "done";
+  const mid = card.state === "mid";
+  const button = done ? "شوفه تاني" : mid ? "كمّل الدرس" : "شوف الدرس";
+  const showsPoints = card.counts && gain !== null && gain > 0;
+  const name = lessonName(card.number, card.title);
   return {
-    sections: out,
-    total: all.length,
-    completed,
-    percent: all.length ? Math.round((completed / all.length) * 100) : 0,
-    remainingMinutes: all.filter((l) => !l.completed).reduce((sum, l) => sum + (l.duration_minutes || 0), 0),
-    current,
+    heading: name.heading,
+    topic: name.topic,
+    state: done ? "اتشاف" : mid ? `واقف عند ${clock(card.position_s)}` : "جديد",
+    tag: showsPoints ? (done ? `خدت الـ ${gain} ✓` : `+${gain} نقطة`) : null,
+    stamp: done,
+    button,
+    buttonAria: `${button}: ${[name.heading, name.topic].filter(Boolean).join("، ")}`,
+    progressAria: `شفت ${card.percent}%`,
+    ribbon: mid,
   };
 }
 
-/** "فاضل حوالي ساعتين" (design header), rounded to half hours above an hour. */
-export function remainingLabel(minutes: number): string {
-  if (minutes <= 0) return "خلّصت كل الدروس";
-  if (minutes < 60) return `فاضل حوالي ${minutes} دقيقة`;
-  const halves = Math.round(minutes / 30);
-  const hours = Math.floor(halves / 2);
-  const half = halves % 2 === 1;
-  const h = hours === 1 ? "ساعة" : hours === 2 ? "ساعتين" : hours <= 10 ? `${hours} ساعات` : `${hours} ساعة`;
-  return `فاضل حوالي ${h}${half ? " ونص" : ""}`;
+/** The pill next to the lesson title on the lesson page. */
+export function prizeLabel(opts: { tracked: boolean; completed: boolean; isReview: boolean; gain: number | null }): string | null {
+  if (opts.isReview) return "مراجعة";
+  if (!opts.tracked) return null;
+  if (opts.gain) return opts.completed ? "نقط الدرس ده معاك" : `شوفه للآخر وخد ${opts.gain} نقطة`;
+  return opts.completed ? "اتشاف ✓" : null;
 }
 
-/** "45 دقيقة · بتتفرج عليه" (design lesson meta). */
-export function lessonMeta(item: Pick<OutlineItem, "minutes" | "state">): string {
-  const time = item.minutes ? `${item.minutes} دقيقة` : "";
-  return [time, item.state === "current" ? "بتتفرج عليه" : ""].filter(Boolean).join(" · ");
+/** Playback speeds (brief R2.11: 0.75×–2×); the button steps through them. */
+export const SPEEDS = [1, 1.25, 1.5, 2, 0.75] as const;
+
+export function nextSpeed(rate: number): number {
+  const i = SPEEDS.indexOf(rate as (typeof SPEEDS)[number]);
+  return SPEEDS[(i + 1) % SPEEDS.length] ?? 1;
+}
+
+export function speedLabel(rate: number): string {
+  return `${rate}x`;
+}
+
+/** A first watch can't seek past what she has watched (brief R2.15); after completion, anywhere. */
+export function seekLimit(target: number, reached: number, completed: boolean): number {
+  if (completed) return target;
+  return Math.min(target, reached);
+}
+
+/**
+ * How far she got by playing (not seeking): the furthest point reached by small forward steps of
+ * the playhead. `timeupdate` fires about every 250 ms, so a bigger step is a seek.
+ */
+export function advanceReached(reached: number, previous: number, current: number): number {
+  const step = current - previous;
+  if (step < 0 || step > 3 || previous > reached + 1) return reached;
+  return Math.max(reached, current);
+}
+
+/** The YouTube video id of an embed URL the API gave (…/embed/<id>). */
+export function youtubeId(embedUrl: string | null): string | null {
+  if (!embedUrl) return null;
+  const match = embedUrl.match(/\/embed\/([A-Za-z0-9_-]{6,20})(?:[?#/]|$)/);
+  return match?.[1] ?? null;
+}
+
+/** The watermark: student code · name · date (SECURITY.md B4). */
+export function watermarkText(code: string | null | undefined, name: string | null | undefined, today: Date): string {
+  const date = `${String(today.getDate()).padStart(2, "0")}/${String(today.getMonth() + 1).padStart(2, "0")}/${today.getFullYear()}`;
+  // The name is isolated (FSI … PDI) so an Arabic name doesn't pull the date to its other side.
+  return [code, name ? `\u2068${name}\u2069` : null, date].filter(Boolean).join(" · ");
+}
+
+const COVERS: ReadonlyArray<readonly [string, string]> = [
+  ["#0C8060", "#0A4F6B"], ["#2A52D9", "#3A1D9A"], ["#B02A7E", "#5F1C8A"], ["#C2510A", "#8E1838"],
+  ["#0A7C92", "#123E82"], ["#6A41D4", "#3F2196"], ["#C22D4B", "#7C1A5A"], ["#2F7A2A", "#1F5A3A"],
+];
+
+/** The notebook cover / player background of lesson `number` (design v2 Lessons `duo`). */
+export function coverGradient(number: number): string {
+  const [base, glow] = COVERS[(((number - 1) % COVERS.length) + COVERS.length) % COVERS.length]!;
+  return `radial-gradient(ellipse at 4% 125%, ${glow} 0%, ${glow} 34%, transparent 82%), ${base}`;
 }

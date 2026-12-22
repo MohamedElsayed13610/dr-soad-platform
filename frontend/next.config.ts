@@ -19,7 +19,8 @@ const VIDEO_FRAMES = [
 
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  // www.youtube.com: the IFrame Player API that tracks a YouTube lesson's watch (lesson page only).
+  `script-src 'self' 'unsafe-inline' https://www.youtube.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   // Files come from short-lived signed storage URLs (R2/MinIO), whose host differs per deployment.
   `img-src 'self' blob: data: https:${isDev ? " http:" : ""}`,

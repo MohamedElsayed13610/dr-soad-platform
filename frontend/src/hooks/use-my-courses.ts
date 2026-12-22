@@ -2,27 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { CourseCard, CourseDetail, LessonDetail, RecordedLessonsGroup } from "@/lib/types";
+import type { LessonDetail, LessonWatch, MyLessons, Playback } from "@/lib/types";
 
-export function useMyCourses() {
-  return useQuery<CourseCard[]>({
-    queryKey: ["me", "courses"],
-    queryFn: () => api.get<CourseCard[]>("/me/courses"),
-  });
-}
-
-export function useMyCourseDetail(id: number | null) {
-  return useQuery<CourseDetail>({
-    queryKey: ["me", "courses", id],
-    queryFn: () => api.get<CourseDetail>(`/me/courses/${id}`),
-    enabled: id !== null,
-  });
-}
-
-export function useMyRecordedLessons() {
-  return useQuery<RecordedLessonsGroup[]>({
+/** «الدروس»: the notebooks of her stage, and «مراجعة» for an Advanced student (design v2 Lessons). */
+export function useMyLessons() {
+  return useQuery<MyLessons>({
     queryKey: ["me", "lessons"],
-    queryFn: () => api.get<RecordedLessonsGroup[]>("/me/lessons"),
+    queryFn: () => api.get<MyLessons>("/me/lessons"),
   });
 }
 
@@ -34,15 +20,44 @@ export function useMyLessonDetail(id: number | null) {
   });
 }
 
-export function useUpdateLessonProgress(lessonId: number, courseId: number) {
+/**
+ * The source of our own player for a Zoom recording: a signed link to the backend stream, for this
+ * student and this lesson, valid a few hours (api/v1/zoom_stream.py). Fetched once per page; it is
+ * never refetched while the video plays (a new src would restart it), only when it fails.
+ */
+export function usePlayback(lessonId: number, enabled: boolean) {
+  return useQuery<Playback>({
+    queryKey: ["me", "lessons", lessonId, "playback"],
+    queryFn: () => api.get<Playback>(`/me/lessons/${lessonId}/playback`),
+    enabled,
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    retry: false,
+  });
+}
+
+export interface WatchPing {
+  position_s: number;
+  duration_s?: number | null;
+}
+
+/** The player's heartbeat: the server decides what she watched (services/lesson_watch.py). */
+export function useWatchPing(lessonId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (completed: boolean) => api.put<{ completed: boolean }>(`/me/lessons/${lessonId}/progress`, { completed }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["me", "lessons"] });
-      queryClient.invalidateQueries({ queryKey: ["me", "lessons", lessonId] });
-      queryClient.invalidateQueries({ queryKey: ["me", "courses"] });
-      queryClient.invalidateQueries({ queryKey: ["me", "courses", courseId] });
+    mutationFn: (ping: WatchPing) => api.post<LessonWatch>(`/me/lessons/${lessonId}/watch`, ping),
+    onSuccess: (watch) => {
+      queryClient.setQueryData<LessonDetail>(["me", "lessons", lessonId], (old) => (old ? { ...old, watch } : old));
+      if (watch.completed_now) {
+        queryClient.invalidateQueries({ queryKey: ["me", "lessons"], exact: true });
+        queryClient.invalidateQueries({ queryKey: ["me", "dashboard"] });
+      }
     },
   });
+}
+
+/** The last heartbeat when she leaves the page (tab closed, navigation): keepalive, no answer read. */
+export function sendLastPing(lessonId: number, ping: WatchPing) {
+  api.beacon(`/me/lessons/${lessonId}/watch`, ping);
 }

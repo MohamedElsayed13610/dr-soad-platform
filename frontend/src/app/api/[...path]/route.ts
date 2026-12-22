@@ -41,6 +41,9 @@ async function forward(request: NextRequest, params: Promise<{ path: string[] }>
     headers,
     body: hasBody ? await request.arrayBuffer() : undefined,
     redirect: "manual",
+    // A browser that goes away (a closed lesson tab, a video seek) closes the backend request too,
+    // so a lesson stream frees its slot and its connection to Zoom (api/v1/zoom_stream.py).
+    signal: request.signal,
   });
 
   const responseHeaders = new Headers();

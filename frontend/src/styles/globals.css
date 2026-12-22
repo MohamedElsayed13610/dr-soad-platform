@@ -541,3 +541,26 @@
 }
 .ds-ping { animation: ds-ping 1.8s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ds-ping { animation: none; } }
+
+/* «الدروس» notebooks and the lesson player (design v2 Lessons.dc.html). */
+:root { --nb-paper: #fffdf7; --nb-paper-2: #e9e2d3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --nb-paper: #f1e9dc; --nb-paper-2: #d9cfc0; } }
+:root[data-theme="dark"] { --nb-paper: #f1e9dc; --nb-paper-2: #d9cfc0; }
+.ds-nb { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ds-nb:hover, .ds-nb:focus-visible { transform: translateY(-6px); }
+.ds-nb .ds-nb-cover { transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: 100% 50%; }
+.ds-nb:hover .ds-nb-cover, .ds-nb:focus-visible .ds-nb-cover { transform: perspective(2000px) rotateY(50deg); }
+.ds-nb .ds-nb-ribbon { transition: transform 0.4s cubic-bezier(0.3, 1.3, 0.5, 1); transform-origin: 50% 0; }
+.ds-nb:hover .ds-nb-ribbon { transform: scaleY(1.25); }
+.ds-nb-lines { background: repeating-linear-gradient(to bottom, transparent 0 27px, rgb(91 31 102 / 0.16) 27px 28px), var(--nb-paper); }
+.ds-nb-holes { background: radial-gradient(circle at 50% 12px, rgb(0 0 0 / 0.55) 3.5px, transparent 4px) 0 0 / 10px 24px repeat-y; }
+.ds-nb-spiral { background: repeating-linear-gradient(to bottom, transparent 0 9px, #f6f2fa 9px 11px, #a99db6 11px 15px, transparent 15px 24px); }
+@keyframes ds-card-rise { from { opacity: 0; transform: translateY(26px) scale(0.97); } }
+.ds-card-rise { animation: ds-card-rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+@keyframes ds-burst { 0% { transform: scale(0) rotate(-120deg); } 70% { transform: scale(1.12) rotate(8deg); } }
+.ds-burst { animation: ds-burst 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes ds-spin { to { transform: rotate(360deg); } }
+.ds-spin { animation: ds-spin 0.9s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ds-nb:hover, .ds-nb:focus-visible, .ds-nb:hover .ds-nb-cover, .ds-nb:focus-visible .ds-nb-cover, .ds-nb:hover .ds-nb-ribbon { transform: none; }
+}

@@ -144,6 +144,9 @@ Tests: `backend/tests/test_security_p1.py` (12), `frontend/unit/client-ip.test.t
   and the right-click menu, and keeps the moving watermark (student code + name + date) on top,
   in full screen too. That deters casual copying; a student who records the screen can still copy
   a lesson, and the watermark identifies whose account it came from.
+- CSP: `script-src` also allows `https://www.youtube.com`, for the IFrame Player API that tracks a
+  YouTube lesson's watch (loaded on YouTube lessons only). Videos still play only in the listed
+  `frame-src` hosts and same-origin `media-src`.
 
 #### Video plan (Bunny Stream recommended)
 1. Create a Bunny Stream library, upload lesson videos, turn on **Token authentication** for embeds, and put the key in `BUNNY_STREAM_TOKEN_KEY`.
