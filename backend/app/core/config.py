@@ -47,6 +47,26 @@ class Settings(BaseSettings):
     bunny_stream_token_key: str = ""
     video_token_ttl_seconds: int = 3 * 3600
 
+    # Zoom cloud recordings played in the lesson page (services/zoom.py, api/v1/zoom_stream.py):
+    # a Server-to-Server OAuth app on the teacher's account with read access to cloud recordings.
+    # Environment only (never the database or git); empty = Zoom not connected.
+    zoom_account_id: str = ""
+    zoom_client_id: str = ""
+    zoom_client_secret: str = ""
+    zoom_api_base: str = "https://api.zoom.us/v2"
+    zoom_oauth_url: str = "https://zoom.us/oauth/token"
+    zoom_timeout_seconds: float = 20.0
+    # How far back a pasted Zoom share link is looked for among the cloud recordings.
+    zoom_match_months: int = 12
+    # The streaming endpoint carries every viewer's video through this server (docs/DEPLOYMENT.md).
+    zoom_stream_max_total: int = 40
+    zoom_stream_max_per_user: int = 2
+    zoom_stream_token_hours: int = 6
+
+    @property
+    def zoom_configured(self) -> bool:
+        return bool(self.zoom_account_id and self.zoom_client_id and self.zoom_client_secret)
+
     # P-SEC: per-user/per-IP request limits (app/core/rate_limit.py). Only the benchmark turns them off.
     rate_limit_enabled: bool = True
     # Extra origins allowed to send unsafe (state-changing) requests, comma-separated, besides

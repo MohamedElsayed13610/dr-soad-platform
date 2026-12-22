@@ -67,8 +67,27 @@ def create_access_token(subject: str, role: str, session_id: str) -> str:
     return jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
 
 
-def decode_access_token(token: str) -> dict:
-    return jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
+def decode_access_token(token: str, *, verify_exp: bool = True) -> dict:
+    return jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM], options={"verify_exp": verify_exp})
+
+
+STREAM_AUDIENCE = "zoom-stream"
+STREAM_TYPE = "zoom_access"
+
+
+def create_stream_token(*, user_id: int, lesson_id: int, family_id: str, expires: datetime) -> str:
+    """The lesson player's source token (Phase R2): one student, one lesson, one login (session
+    family), at most 6 hours. Its audience makes it useless as an access token, and the other way
+    round."""
+    payload = {"sub": str(user_id), "lid": lesson_id, "fam": family_id, "type": STREAM_TYPE, "aud": STREAM_AUDIENCE, "exp": expires}
+    return jwt.encode(payload, settings.secret_key, algorithm=ALGORITHM)
+
+
+def decode_stream_token(token: str) -> dict:
+    payload = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM], audience=STREAM_AUDIENCE)
+    if payload.get("type") != STREAM_TYPE:
+        raise jwt.InvalidTokenError("not a stream token")
+    return payload
 
 
 def new_refresh_token() -> str:

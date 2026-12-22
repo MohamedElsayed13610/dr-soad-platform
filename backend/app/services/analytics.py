@@ -19,7 +19,7 @@ from sqlalchemy import and_, case, distinct, func, select
 from sqlalchemy.orm import Session
 
 from app.core.time import to_cairo, utcnow
-from app.models.courses import Course, CourseStage, Lesson, LessonProgress, Section
+from app.models.courses import Course, CourseStage, Lesson, LessonWatch, Section
 from app.models.exams import AttemptStatus, Exam, ExamAnswer, ExamAttempt, ExamChoice, ExamKind, ExamQuestion
 from app.models.groups import StudentGroup
 from app.models.identity import User
@@ -118,12 +118,12 @@ def _best(attempts: list[ExamAttempt], key) -> dict[int, ExamAttempt]:
 def _sections(db: Session, user_id: int, course_ids: set[int]) -> list[AnalyticsSection]:
     if not course_ids:
         return []
-    done = func.count(distinct(case((LessonProgress.completed.is_(True), LessonProgress.lesson_id))))
+    done = func.count(distinct(case((LessonWatch.first_completed_at.is_not(None), LessonWatch.lesson_id))))
     rows = db.execute(
         select(Section.id, Section.title, func.count(distinct(Lesson.id)), done)
         .join(Lesson, Lesson.section_id == Section.id)
         .join(Course, Course.id == Section.course_id)
-        .outerjoin(LessonProgress, and_(LessonProgress.lesson_id == Lesson.id, LessonProgress.user_id == user_id))
+        .outerjoin(LessonWatch, and_(LessonWatch.lesson_id == Lesson.id, LessonWatch.user_id == user_id))
         .where(Section.course_id.in_(course_ids))
         .group_by(Section.id, Section.title, Course.id, Section.position)
         .order_by(Course.id, Section.position, Section.id)

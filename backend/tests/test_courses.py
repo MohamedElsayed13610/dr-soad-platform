@@ -1,7 +1,7 @@
 from app.core.search import normalize_search_text
 from app.core.security import hash_password
 from app.db.scope import get_default_academy_id
-from app.models.courses import Course, CourseAccent, LessonProgress
+from app.models.courses import Course, CourseAccent, LessonWatch
 from app.models.groups import Enrollment
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 
@@ -218,7 +218,8 @@ def test_student_cannot_access_course_detail_without_enrollment(client, db_sessi
     assert response.status_code == 404
 
 
-def test_lesson_progress_is_idempotent(admin_client, client, db_session):
+def test_the_client_cannot_mark_a_lesson_complete(admin_client, client, db_session):
+    """R2: completion comes only from the server's watch tracking; the old flag endpoint is gone."""
     course = _make_course(db_session)
     section = admin_client.post(f"/api/v1/admin/courses/{course.id}/sections", json={"title": "S1"}).json()["sections"][0]
     lesson = admin_client.post(f"/api/v1/admin/sections/{section['id']}/lessons", json={"title": "L1"}).json()["sections"][0]["lessons"][0]
@@ -228,35 +229,25 @@ def test_lesson_progress_is_idempotent(admin_client, client, db_session):
     db_session.commit()
 
     authed = _login_student(client, "TA-050040")
-    first = authed.put(f"/api/v1/me/lessons/{lesson['id']}/progress", json={"completed": True})
-    assert first.status_code == 200
-    assert first.json() == {"completed": True}  # no points: automatic points were removed (P0.5)
-    assert authed.get(f"/api/v1/me/lessons/{lesson['id']}").json()["completed"] is True
-
-    # Marking complete again is a no-op, not a second progress row.
-    second = authed.put(f"/api/v1/me/lessons/{lesson['id']}/progress", json={"completed": True})
-    assert second.json() == {"completed": True}
-    assert db_session.query(LessonProgress).filter(LessonProgress.user_id == student.id).count() == 1
-
-    third = authed.put(f"/api/v1/me/lessons/{lesson['id']}/progress", json={"completed": False})
-    assert third.json() == {"completed": False}
-    assert authed.get(f"/api/v1/me/lessons/{lesson['id']}").json()["completed"] is False
+    assert authed.put(f"/api/v1/me/lessons/{lesson['id']}/progress", json={"completed": True}).status_code in (404, 405)
+    assert authed.get(f"/api/v1/me/lessons/{lesson['id']}").json()["watch"]["completed"] is False
+    assert db_session.query(LessonWatch).filter(LessonWatch.user_id == student.id).count() == 0
 
 
-def test_student_cannot_mark_progress_without_access(client, db_session):
+def test_student_cannot_ping_a_lesson_without_access(client, db_session):
     course = _make_course(db_session)
     from app.models.courses import Lesson, Section
 
     section_row = Section(course_id=course.id, title="S1", position=1)
     db_session.add(section_row)
     db_session.flush()
-    lesson_row = Lesson(section_id=section_row.id, title="L1")
+    lesson_row = Lesson(section_id=section_row.id, title="L1", recording_url="https://youtu.be/dQw4w9WgXcQ")
     db_session.add(lesson_row)
     db_session.commit()
 
     _make_student(db_session, code="TA-050050")
     authed = _login_student(client, "TA-050050")
-    response = authed.put(f"/api/v1/me/lessons/{lesson_row.id}/progress", json={"completed": True})
+    response = authed.post(f"/api/v1/me/lessons/{lesson_row.id}/watch", json={"position_s": 5})
     assert response.status_code == 404  # same answer as for a lesson that doesn't exist (P-SEC)
 
 
@@ -277,7 +268,8 @@ def test_lesson_detail_valid_access(admin_client, client, db_session):
     assert body["course_id"] == course.id
     assert body["course_title"] == course.title
     assert body["materials"] == []
-    assert body["completed"] is False
+    assert body["watch"]["completed"] is False
+    assert (body["number"], body["is_review"]) == (1, False)
 
 
 def test_lesson_detail_unknown_id_returns_404(client, db_session):
@@ -349,7 +341,7 @@ def test_lesson_detail_rejects_blocked_subscription(admin_client, client, db_ses
     assert response.json()["error"]["code"] == "LESSON_NOT_FOUND"
 
 
-def test_recorded_lessons_grouped_by_course(admin_client, client, db_session):
+def test_my_lessons_lists_the_stage_lessons_in_order(admin_client, client, db_session):
     course = _make_course(db_session)
     section = admin_client.post(f"/api/v1/admin/courses/{course.id}/sections", json={"title": "S1"}).json()["sections"][0]
     admin_client.post(f"/api/v1/admin/sections/{section['id']}/lessons", json={"title": "L1"})
@@ -362,10 +354,9 @@ def test_recorded_lessons_grouped_by_course(admin_client, client, db_session):
     authed = _login_student(client, "TA-050060")
     response = authed.get("/api/v1/me/lessons")
     assert response.status_code == 200
-    groups = response.json()
-    assert len(groups) == 1
-    assert groups[0]["course_title"] == course.title
-    assert len(groups[0]["lessons"]) == 2
+    body = response.json()
+    assert [(c["number"], c["title"], c["unit"], c["state"]) for c in body["lessons"]] == [(1, "L1", "S1", "new"), (2, "L2", "S1", "new")]
+    assert (body["review"], body["seen"], body["total"]) == ([], 0, 2)
 
 
 def test_youtube_recording_produces_embed_url(admin_client, client, db_session):

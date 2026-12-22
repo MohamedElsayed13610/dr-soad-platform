@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.themes import DEFAULT_DISPLAY_NAME
-from app.models.courses import Course, Lesson, LessonProgress, Section
+from app.models.courses import Course, Lesson, LessonWatch, Section
 from app.models.exams import AttemptStatus, Exam, ExamAttempt
 from app.models.groups import GroupCourseEnrollment, GroupMembership
 from app.models.identity import StudentProfile, User
@@ -86,10 +86,10 @@ def list_student_reports(
     completed_by_user: dict[int, int] = {}
     if all_course_ids:
         completed_by_user = dict(db.execute(
-            select(LessonProgress.user_id, func.count(LessonProgress.id)).select_from(LessonProgress)
-            .join(Lesson, Lesson.id == LessonProgress.lesson_id).join(Section, Section.id == Lesson.section_id)
-            .where(LessonProgress.user_id.in_(user_ids), LessonProgress.completed.is_(True), Section.course_id.in_(all_course_ids))
-            .group_by(LessonProgress.user_id)
+            select(LessonWatch.user_id, func.count(LessonWatch.id)).select_from(LessonWatch)
+            .join(Lesson, Lesson.id == LessonWatch.lesson_id).join(Section, Section.id == Lesson.section_id)
+            .where(LessonWatch.user_id.in_(user_ids), LessonWatch.first_completed_at.is_not(None), Section.course_id.in_(all_course_ids))
+            .group_by(LessonWatch.user_id)
         ).all())
 
     exam_rows = db.execute(
@@ -275,18 +275,18 @@ def student_period_report(db: Session, academy_id: int, student_id: int, date_fr
     exams = [PeriodExamOut(exam_title=title, percentage=a.percentage, passed=a.passed, submitted_at=a.submitted_at) for a, title in exam_rows]
 
     lesson_stmt = (
-        select(LessonProgress.completed_at, Lesson.title, Course.title)
-        .select_from(LessonProgress)
-        .join(Lesson, Lesson.id == LessonProgress.lesson_id)
+        select(LessonWatch.first_completed_at, Lesson.title, Course.title)
+        .select_from(LessonWatch)
+        .join(Lesson, Lesson.id == LessonWatch.lesson_id)
         .join(Section, Section.id == Lesson.section_id)
         .join(Course, Course.id == Section.course_id)
-        .where(LessonProgress.user_id == student.id, LessonProgress.completed.is_(True))
+        .where(LessonWatch.user_id == student.id, LessonWatch.first_completed_at.is_not(None))
     )
     if date_from is not None:
-        lesson_stmt = lesson_stmt.where(LessonProgress.completed_at >= date_from)
+        lesson_stmt = lesson_stmt.where(LessonWatch.first_completed_at >= date_from)
     if date_to is not None:
-        lesson_stmt = lesson_stmt.where(LessonProgress.completed_at <= date_to)
-    lesson_rows = db.execute(lesson_stmt.order_by(LessonProgress.completed_at.desc())).all()
+        lesson_stmt = lesson_stmt.where(LessonWatch.first_completed_at <= date_to)
+    lesson_rows = db.execute(lesson_stmt.order_by(LessonWatch.first_completed_at.desc())).all()
     completed_lessons = [PeriodLessonOut(lesson_title=lt, course_title=ct, completed_at=at) for at, lt, ct in lesson_rows if at is not None]
 
     return StudentPeriodReport(

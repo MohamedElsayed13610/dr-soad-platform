@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -98,6 +98,15 @@ class Lesson(Base, TimestampMixin):
     recording_url: Mapped[str | None] = mapped_column(String(800), nullable=True)
     position: Mapped[int] = mapped_column(Integer, default=0)
     is_preview: Mapped[bool] = mapped_column(Boolean, default=False)
+    # A Zoom cloud recording played in the lesson page (Phase R2, services/zoom.py). Never its
+    # download URL: the streaming endpoint asks Zoom for a fresh one.
+    zoom_meeting_uuid: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    zoom_file_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    zoom_topic: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    video_duration_s: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    video_size_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    # Set when Zoom answered that the recording is gone (deleted, or the account's retention).
+    zoom_missing_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     section: Mapped[Section] = relationship(back_populates="lessons")
     materials: Mapped[list["LessonMaterial"]] = relationship(
@@ -122,6 +131,8 @@ class LessonMaterial(Base):
 
 
 class LessonProgress(Base):
+    """Old client-reported completion; read by nothing since R2 (lesson_watch). Dropped in R7 [ASK]."""
+
     __tablename__ = "lesson_progress"
     __table_args__ = (UniqueConstraint("user_id", "lesson_id", name="uq_progress_user_lesson"),)
 
@@ -131,3 +142,37 @@ class LessonProgress(Base):
     completed: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default="now()", onupdate="now()")
+
+
+class WatchCompletion(str, Enum):
+    """How a lesson_watch row became complete."""
+
+    watched = "watched"  # the tracked player reached 90 % (services/lesson_watch.py)
+    migrated = "migrated"  # copied from lesson_progress by migration 0023; never awards points
+
+
+class LessonWatch(Base):
+    """One student's watch of one lesson, tracked on the server from the player's heartbeat
+    (SPEC §16, Phase R2): watched seconds are credited by wall-clock time, never by what the
+    client says it watched."""
+
+    __tablename__ = "lesson_watch"
+    __table_args__ = (UniqueConstraint("user_id", "lesson_id", name="uq_lesson_watch_user_lesson"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    lesson_id: Mapped[int] = mapped_column(ForeignKey("lessons.id", ondelete="CASCADE"), index=True)
+    # Furthest point reached; grows only by credited seconds (a forward jump earns nothing).
+    max_position_s: Mapped[float] = mapped_column(Float, default=0.0)
+    # Credited seconds of new ground; the lesson is complete at 90 % of duration_s.
+    watched_s: Mapped[float] = mapped_column(Float, default=0.0)
+    # Where the student stopped last ("واقف عند m:ss" and resume).
+    last_position_s: Mapped[float] = mapped_column(Float, default=0.0)
+    # The video length this watch is measured against (fixed on the first ping; see lesson_watch.py).
+    duration_s: Mapped[float | None] = mapped_column(Float, nullable=True)
+    last_ping_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    first_completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    completion: Mapped[WatchCompletion | None] = mapped_column(
+        SQLEnum(WatchCompletion, name="watch_completion", native_enum=False, length=10), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default="now()")

@@ -1,7 +1,7 @@
 from app.models.academy import Academy, AcademySettings
 from app.models.audit import AuditLog, JobRun
 from app.models.bank import BankChoice, BankQuestion
-from app.models.courses import Course, Lesson, LessonMaterial, LessonProgress, Section
+from app.models.courses import Course, Lesson, LessonMaterial, LessonProgress, LessonWatch, Section
 from app.models.exams import (
     Exam,
     ExamAnswer,
@@ -49,6 +49,7 @@ __all__ = [
     "Lesson",
     "LessonMaterial",
     "LessonProgress",
+    "LessonWatch",
     "LiveSession",
     "AttendanceRecord",
     "Exam",

@@ -26,6 +26,8 @@ from app.api.v1 import (
     parent,
     public,
     students,
+    zoom_admin,
+    zoom_stream,
 )
 from app.db.session import get_db
 
@@ -59,6 +61,9 @@ router.include_router(admin_announcements.router)
 router.include_router(admin_reports.router)
 router.include_router(admin_dashboard.router)
 router.include_router(admin_settings.router)
+router.include_router(zoom_admin.router)
+# Async and apart from the rest: carries lesson video bytes (api/v1/zoom_stream.py).
+router.include_router(zoom_stream.router)
 
 
 @router.get("/health", tags=["health"])
@@ -68,4 +73,5 @@ def health(db: Session = Depends(get_db)) -> dict:
         db_status = "ok"
     except Exception:
         db_status = "error"
-    return {"status": "ok", "service": "dr-soad-platform", "db": db_status}
+    # Active lesson video streams through this server (Zoom recordings, docs/DEPLOYMENT.md).
+    return {"status": "ok", "service": "dr-soad-platform", "db": db_status, "streams_active": zoom_stream.slots.total}

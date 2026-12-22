@@ -15,7 +15,7 @@ from __future__ import annotations
 from sqlalchemy import and_, distinct, func, or_, select, tuple_
 from sqlalchemy.orm import Session
 
-from app.models.courses import Course, CourseStage, Lesson, LessonProgress, Section
+from app.models.courses import Course, CourseStage, Lesson, LessonWatch, Section
 from app.models.exams import AttemptStatus, Exam, ExamAttempt
 from app.models.groups import GroupMembership, StudentGroup
 from app.models.live import AttendanceRecord, AttendanceStatus, LiveSession
@@ -50,10 +50,10 @@ def group_cards(db: Session, groups: list[StudentGroup]) -> list[GroupCard]:
         ).all())
         in_group = (GroupMembership.group_id.in_(ids),)
         lessons_done = dict(db.execute(
-            select(GroupMembership.group_id, func.count(LessonProgress.id))
+            select(GroupMembership.group_id, func.count(LessonWatch.id))
             .join(StudentGroup, StudentGroup.id == GroupMembership.group_id)
-            .join(LessonProgress, and_(LessonProgress.user_id == GroupMembership.user_id, LessonProgress.completed.is_(True)))
-            .join(Lesson, Lesson.id == LessonProgress.lesson_id)
+            .join(LessonWatch, and_(LessonWatch.user_id == GroupMembership.user_id, LessonWatch.first_completed_at.is_not(None)))
+            .join(Lesson, Lesson.id == LessonWatch.lesson_id)
             .join(Section, and_(Section.id == Lesson.section_id, Section.course_id == StudentGroup.course_id))
             .where(*in_group).group_by(GroupMembership.group_id)
         ).all())

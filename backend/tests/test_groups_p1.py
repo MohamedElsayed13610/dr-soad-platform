@@ -11,13 +11,14 @@ from app.core.time import utcnow
 from app.db.scope import get_default_academy_id
 from app.main import app as fastapi_app
 from app.models.audit import AuditLog
-from app.models.courses import Course, CourseStage, CourseTrack, Lesson, LessonProgress, Section
+from app.models.courses import Course, CourseStage, CourseTrack, Lesson, Section
 from app.models.exams import AttemptStatus, Exam, ExamAttempt
 from app.models.groups import GroupCourseEnrollment, GroupMembership, GroupPoints
 from app.models.live import AttendanceRecord, AttendanceStatus, LiveSession
 from tests.test_appearance import _assistant_client
 from tests.test_groups import _make_student
 from tests.test_query_counts import count_queries
+from tests.helpers import complete_lesson
 
 
 def _course(db, title, *, track=CourseTrack.est, stage=CourseStage.basics, lessons=0):
@@ -84,7 +85,7 @@ def test_board_puts_groups_in_lanes_with_progress_attendance_and_average(admin_c
 
     lessons = db_session.query(Lesson).join(Section).filter(Section.course_id == basics.id).all()
     for lesson in lessons[:4]:  # s1 finished all 4, s2 none -> 2 per student, 50%
-        db_session.add(LessonProgress(user_id=s1.id, lesson_id=lesson.id, completed=True, completed_at=utcnow()))
+        complete_lesson(db_session, s1.id, lesson.id)
     now = utcnow()
     session = LiveSession(
         academy_id=get_default_academy_id(db_session), course_id=basics.id, title="Live", join_url="https://meet.example/x",

@@ -27,6 +27,7 @@ from tests.test_student_exams import (
 )
 
 from tests.images import FAKE_PNG  # noqa: E402 — real image bytes (uploads are re-encoded)
+from tests.helpers import complete_lesson  # noqa: E402
 
 REMOVED_TABLES = {"exam_passages", "point_ledger"}
 REMOVED_COLUMNS = {
@@ -192,9 +193,8 @@ def test_lesson_attendance_and_exam_flows_award_no_points(admin_client, db_sessi
     assert admin_client.post(f"/api/v1/admin/groups/{group['id']}/members", json={"student_ids": [student.id]}).status_code == 200
     student_client = _student_client(student.student_code)
 
-    progress = student_client.put(f"/api/v1/me/lessons/{lesson.id}/progress", json={"completed": True})
-    assert progress.status_code == 200, progress.text
-    assert progress.json() == {"completed": True}
+    complete_lesson(db_session, student.id, lesson.id)
+    db_session.commit()
 
     joined = student_client.post(f"/api/v1/me/live-sessions/{session.id}/join")
     assert joined.status_code == 200, joined.text

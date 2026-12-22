@@ -340,7 +340,10 @@ the brief.
 **Lessons and exams (student side)**
 
 - D6. The student menu item is **"الدروس"**: one card per lesson (a notebook, see design). Clicking
-  it opens a page with **the lesson video only**, played inside the platform.
+  it opens a page with **the lesson video only, played inside the platform page** in the platform's
+  own player: play/pause, seek bar, time, speed, volume, full screen, and the moving watermark
+  with the student's code. The owner's reference is the lesson page of his other platform
+  (Dr. Math). The lesson never sends the student to Zoom or to another tab.
 - D7. **Exams live only in "الامتحانات".** No quiz button on the lesson page.
 - D8. The exams page has **three tabs**: **الحالية** (upcoming, available, in progress), **متأخرة**
   (deadline passed and never submitted), **اتسلمت** (submitted / completed).

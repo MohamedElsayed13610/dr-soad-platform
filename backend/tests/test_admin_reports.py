@@ -9,7 +9,7 @@ from app.db.scope import get_default_academy_id
 from app.main import app as fastapi_app
 from app.models.courses import Course, CourseAccent, Lesson, Section
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
-from tests.helpers import enroll
+from tests.helpers import enroll, complete_lesson
 
 
 def _make_course(db_session, title="Course A"):
@@ -72,7 +72,8 @@ def test_student_reports_list_computes_progress_and_exam_average(admin_client, d
     enroll(db_session, student.id, course.id)
     db_session.commit()
     student_client = _login_student(student.student_code)
-    assert student_client.put(f"/api/v1/me/lessons/{lesson1.id}/progress", json={"completed": True}).status_code == 200
+    complete_lesson(db_session, student.id, lesson1.id)
+    db_session.commit()
 
     exam = _create_exam_via_api(admin_client, course.id)
     question = _add_text_question(admin_client, exam["id"])
@@ -138,8 +139,8 @@ def test_student_period_report_filters_by_date_range(admin_client, db_session):
     student = _make_student(db_session, "TA-082020")
     enroll(db_session, student.id, course.id)
     db_session.commit()
-    student_client = _login_student(student.student_code)
-    assert student_client.put(f"/api/v1/me/lessons/{lesson.id}/progress", json={"completed": True}).status_code == 200
+    complete_lesson(db_session, student.id, lesson.id)
+    db_session.commit()
 
     now = utcnow()
     all_time = admin_client.get(f"/api/v1/admin/reports/students/{student.id}/period")

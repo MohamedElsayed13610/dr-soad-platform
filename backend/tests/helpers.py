@@ -7,6 +7,8 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.time import utcnow
+from app.models.courses import LessonWatch, WatchCompletion
 from app.models.groups import GroupCourseEnrollment, GroupMembership, StudentGroup
 from app.models.identity import User
 
@@ -29,3 +31,14 @@ def enroll(db: Session, user_id: int, course_id: int, expires_at: datetime | Non
         grant.expires_at = expires_at
     db.flush()
     return group
+
+
+def complete_lesson(db: Session, user_id: int, lesson_id: int, at: datetime | None = None) -> LessonWatch:
+    """A finished watch, as the heartbeat leaves it (services/lesson_watch.py). Flushes."""
+    watch = LessonWatch(
+        user_id=user_id, lesson_id=lesson_id, max_position_s=600.0, watched_s=600.0, last_position_s=600.0,
+        duration_s=600.0, first_completed_at=at or utcnow(), completion=WatchCompletion.watched,
+    )
+    db.add(watch)
+    db.flush()
+    return watch

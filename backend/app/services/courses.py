@@ -8,13 +8,14 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import ConflictError, NotFoundError
 from app.core.search import normalize_search_text
-from app.models.courses import Course, CourseAccent, CourseStage, CourseTrack, Lesson, LessonMaterial, LessonProgress, MaterialType, Section
+from app.models.courses import Course, CourseAccent, CourseStage, CourseTrack, Lesson, LessonMaterial, LessonWatch, MaterialType, Section
 from app.models.exams import Exam
 from app.models.files import FilePurpose
 from app.models.groups import GroupCourseEnrollment, GroupMembership
 from app.models.identity import StudentProfile, User, UserRole
 from app.models.live import LiveSession
 from app.services import files as files_svc
+from app.services import lesson_video
 from app.services.access import subscription_ok_clause
 from app.services.audit import record_audit
 from app.schemas.courses import (
@@ -120,7 +121,7 @@ def _detail(db: Session, course: Course) -> AdminCourseDetail:
                     AdminLessonOut(
                         id=lesson.id, title=lesson.title, description=lesson.description,
                         duration_minutes=lesson.duration_minutes, recording_url=lesson.recording_url,
-                        position=lesson.position, is_preview=lesson.is_preview,
+                        position=lesson.position, is_preview=lesson.is_preview, video=lesson_video.admin_video(lesson),
                         materials=[
                             AdminMaterialOut(id=m.id, title=m.title, material_type=m.material_type.value, url=m.url, file_id=m.file_id, is_downloadable=m.is_downloadable, position=m.position)
                             for m in lesson.materials
@@ -194,7 +195,7 @@ def delete_preview(db: Session, course: Course) -> CourseDeletePreview:
     students_with_progress = 0
     if lesson_ids:
         students_with_progress = db.scalar(
-            select(func.count(func.distinct(LessonProgress.user_id))).where(LessonProgress.lesson_id.in_(lesson_ids))
+            select(func.count(func.distinct(LessonWatch.user_id))).where(LessonWatch.lesson_id.in_(lesson_ids))
         ) or 0
     return CourseDeletePreview(
         sections=len(section_ids), lessons=len(lesson_ids), materials=materials or 0,
@@ -280,11 +281,14 @@ def reorder_sections(db: Session, course: Course, ids: list[int]) -> None:
 
 def add_lesson(db: Session, section: Section, payload: LessonIn) -> None:
     position = (db.scalar(select(func.max(Lesson.position)).where(Lesson.section_id == section.id)) or 0) + 1
-    db.add(Lesson(
+    lesson = Lesson(
         section_id=section.id, title=payload.title.strip(), description=payload.description.strip(),
         duration_minutes=payload.duration_minutes, recording_url=(payload.recording_url or "").strip() or None,
         position=position, is_preview=payload.is_preview,
-    ))
+    )
+    if payload.zoom is not None:
+        lesson_video.link_recording(lesson, payload.zoom.meeting_uuid, payload.zoom.file_id)
+    db.add(lesson)
     db.commit()
 
 
@@ -303,8 +307,11 @@ def update_lesson(db: Session, lesson: Lesson, payload: LessonPatch) -> None:
         lesson.description = data["description"].strip()
     if "duration_minutes" in data and data["duration_minutes"] is not None:
         lesson.duration_minutes = data["duration_minutes"]
-    if "recording_url" in data:
+    if payload.zoom is not None:
+        lesson_video.link_recording(lesson, payload.zoom.meeting_uuid, payload.zoom.file_id)
+    elif "recording_url" in data:
         lesson.recording_url = (data["recording_url"] or "").strip() or None
+        lesson_video.unlink_recording(lesson)
     if "is_preview" in data and data["is_preview"] is not None:
         lesson.is_preview = data["is_preview"]
     db.commit()

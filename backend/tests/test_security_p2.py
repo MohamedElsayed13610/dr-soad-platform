@@ -135,7 +135,7 @@ def test_view_only_materials_open_inline_and_unpublished_lessons_are_hidden(admi
 
     course.is_published = False
     db_session.commit()
-    assert authed.put(f"/api/v1/me/lessons/{lesson['id']}/progress", json={"completed": True}).status_code == 404
+    assert authed.post(f"/api/v1/me/lessons/{lesson['id']}/watch", json={"position_s": 5}).status_code == 404
 
 
 # --------------------------------------------------------------------------- B5 URLs ----

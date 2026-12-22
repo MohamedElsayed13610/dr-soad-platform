@@ -8,12 +8,13 @@ from sqlalchemy import select
 
 from app.core.time import utcnow
 from app.main import app
-from app.models.courses import Lesson, LessonProgress, Section
+from app.models.courses import Lesson, Section
 from tests.test_appearance import _authed
 from tests.test_attempt_report_p3 import _basic_exam, _student, _take
 from tests.test_mocks_p4 import KEY, _create, _fill, _key, _setup, _tag
 from tests.test_query_counts import count_queries
 from tests.test_student_exams import _enroll, _make_student
+from tests.helpers import complete_lesson
 
 ME = "/api/v1/me/analytics"
 
@@ -25,7 +26,7 @@ def test_basics_stage(admin_client, db_session):
     _take(student, exam["id"], {1: "B", 2: "B", 3: "A", 5: "D", 6: "A"})
     user_id = student.get("/api/v1/auth/me").json()["id"]
     first_lesson = db_session.scalar(select(Lesson).join(Section).where(Section.course_id == course.id).order_by(Lesson.position))
-    db_session.add(LessonProgress(user_id=user_id, lesson_id=first_lesson.id, completed=True, completed_at=utcnow()))
+    complete_lesson(db_session, user_id, first_lesson.id)
     db_session.commit()
 
     r = student.get(ME)

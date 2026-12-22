@@ -7,7 +7,9 @@ from sqlalchemy.orm import Session
 from app.api.deps import require_student
 from app.db.session import get_db
 from app.models.identity import User
-from app.schemas.courses import CourseCard, CourseDetailOut, LessonDetailOut, ProgressUpdateIn, ProgressUpdateOut, RecordedLessonsGroup
+from app.api.v1.zoom_stream import issue_playback
+from app.core.rate_limit import PLAYBACK_PER_USER, WATCH_PER_USER, rate_limiter
+from app.schemas.courses import CourseCard, CourseDetailOut, LessonDetailOut, MyLessonsOut, PlaybackOut, WatchOut, WatchPingIn
 from app.services import lessons as svc
 
 router = APIRouter(prefix="/me", tags=["me:courses"])
@@ -23,9 +25,9 @@ def my_course_detail(course_id: int, user: User = Depends(require_student), db: 
     return svc.course_detail(db, user, course_id)
 
 
-@router.get("/lessons", response_model=list[RecordedLessonsGroup])
-def my_recorded_lessons(user: User = Depends(require_student), db: Session = Depends(get_db)):
-    return svc.recorded_lessons(db, user)
+@router.get("/lessons", response_model=MyLessonsOut)
+def my_lessons(user: User = Depends(require_student), db: Session = Depends(get_db)):
+    return svc.my_lessons(db, user)
 
 
 @router.get("/lessons/{lesson_id}", response_model=LessonDetailOut)
@@ -33,9 +35,21 @@ def my_lesson_detail(lesson_id: int, user: User = Depends(require_student), db: 
     return svc.lesson_detail(db, user, lesson_id)
 
 
-@router.put("/lessons/{lesson_id}/progress", response_model=ProgressUpdateOut)
-def update_progress(lesson_id: int, payload: ProgressUpdateIn, request: Request, user: User = Depends(require_student), db: Session = Depends(get_db)):
-    return svc.update_progress(db, user, lesson_id, payload.completed, request)
+@router.post("/lessons/{lesson_id}/watch", response_model=WatchOut)
+def watch_ping(lesson_id: int, payload: WatchPingIn, user: User = Depends(require_student), db: Session = Depends(get_db)):
+    """The player's heartbeat (services/lesson_watch.py): the server credits watched time itself."""
+    rate_limiter.hit(f"watch:{user.id}", *WATCH_PER_USER)
+    return svc.watch_ping(db, user, lesson_id, payload)
+
+
+@router.get("/lessons/{lesson_id}/playback", response_model=PlaybackOut)
+def lesson_playback(lesson_id: int, request: Request, user: User = Depends(require_student), db: Session = Depends(get_db)):
+    """The source of the page's own player for a Zoom recording: a signed link to the stream
+    endpoint, for this student, this lesson and this login only (api/v1/zoom_stream.py)."""
+    rate_limiter.hit(f"playback:{user.id}", *PLAYBACK_PER_USER)
+    lesson = svc.playable_lesson(db, user, lesson_id)
+    src, expires = issue_playback(db, request, user, lesson)
+    return PlaybackOut(src=src, expires_at=expires, duration_s=lesson.video_duration_s)
 
 
 @router.get("/materials/{material_id}/download")

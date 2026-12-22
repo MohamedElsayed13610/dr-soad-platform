@@ -195,3 +195,44 @@ half-safe state. This is also covered by `backend/tests/test_production_config.p
 `docker-compose.dev.yml` is untouched by any of this — it still runs `next dev` / uvicorn with
 `--reload`, bind-mounts source, and uses the bundled local MinIO for everything. The production
 compose file, Dockerfiles used for it, and this doc are entirely additive.
+
+## 14. Zoom recordings in the lesson page (Phase R2)
+
+Lesson videos are the teacher's Zoom cloud recordings, played in the platform's own player. The
+backend fetches each recording from Zoom and streams it to the browser
+(`backend/app/api/v1/zoom_stream.py`); there is no upload step and no other video host.
+
+**Connect Zoom.** On the teacher's Zoom account: App Marketplace → Develop → Build App →
+**Server-to-Server OAuth**; add the scope for reading cloud recordings; activate the app. Put its
+three values in `.env.production` (never in the database or git):
+
+| Variable | From the app's page |
+|---|---|
+| `ZOOM_ACCOUNT_ID` | Account ID |
+| `ZOOM_CLIENT_ID` | Client ID |
+| `ZOOM_CLIENT_SECRET` | Client secret |
+
+Restart the backend, open الإعدادات → Zoom, press the test button: it should say «Zoom متوصل».
+Then link old lessons: `docker compose -f docker-compose.prod.yml exec backend python -m
+app.cli.match_zoom_links` (report) and the same with `--apply` (link). Lessons it can't match keep
+their link and show «لسه لينك Zoom» on الدروس.
+
+**Retention.** If the Zoom account deletes cloud recordings after a period, those lessons lose their
+video («التسجيل اتمسح من Zoom» on الدروس; students see «التسجيل ده مش متاح دلوقتي. كلّم د. سعاد.»).
+Check the account's retention setting (QUESTIONS.md 2).
+
+**Bandwidth and concurrency.** Every viewer's video passes through this server: what Zoom sends in,
+the server sends out. A Zoom recording at 720p is roughly 0.5–1.5 Mbit/s (about 0.3–0.6 GB per
+hour of video). Example: 40 students watching at once ≈ 20–60 Mbit/s in and the same out; a month
+with 200 students × 10 h ≈ 0.6–1.2 TB out. Check the VPS's bandwidth allowance and port speed.
+
+- `ZOOM_STREAM_MAX_TOTAL` (default 40): streams at once on the server; more get «الفيديو مفتوح في
+  أماكن كتير» and retry. Size it to the port: about 1.5 Mbit/s per stream.
+- `ZOOM_STREAM_MAX_PER_USER` (default 2): one tab plus the extra request a browser opens while
+  seeking.
+- The stream endpoint is async with its own connection pool to Zoom; memory per stream is one 64 KB
+  chunk (nothing is buffered). The database is touched once per request.
+- `GET /api/v1/health` reports `streams_active` (watch it next to the bandwidth graph).
+- Caddy passes the stream through unchanged; do not turn on response buffering or caching for
+  `/api/v1/storage/`.
+

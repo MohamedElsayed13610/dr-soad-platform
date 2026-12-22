@@ -13,7 +13,7 @@ addresses and lesson topics are **sample data**.
 | File | `start` values | Screens |
 |---|---|---|
 | `Main.dc.html` (admin) | `students`, `groups`, `student`, `group`, `add`, `paste`, `move` | Students as folders · Groups as file boxes on two shelves · Student file · Group page (analytics + leaderboard) · Add one by one · Paste a list · Select students → new group |
-| `Lessons.dc.html` (student) | `list`, `video`, `won` | Lessons as notebooks · Video-only lesson page · "+50" first-watch burst |
+| `Lessons.dc.html` (student) | `list`, `video`, `won` | Lessons as notebooks · Lesson page with the in-page player (watermark, speed, volume, full screen) · "+20" first-watch burst |
 | `Exams.dc.html` (student) | `now`, `late`, `done`, `report` | Exams with 3 tabs · One-page full report |
 | `Parent.dc.html` (parent, phone first) | `login`, `home`, `add` | Login with child code + parent phone · Home · "Add another child" sheet |
 
@@ -24,17 +24,18 @@ drawn in the `plum_lime` preset; in the app the accent/brand tokens come from th
 
 | File | Shows |
 |---|---|
-| 01 | Lessons (light) · Students folders (dark) |
+| 01 | Students folders (dark) |
 | 02 | Students folders (light) · phone: students, groups |
-| 03 | Groups shelves (dark) · first-watch points |
+| 03 | Groups shelves (dark) |
 | 04 | Group page, dark and light |
-| 05 | Lesson video · Lessons notebooks (dark) |
+| 05 | Lessons notebooks, dark and light |
 | 06 | Exam report (one page) · Exams, tab "الحالية" |
 | 07 | Exams, tab "اتسلمت" · phone: exams |
 | 08 | New-group dialog · Parent login · Parent home |
 | 09 | Parent: add another child |
-| 10–12 | Phone: students, groups, exams, group page, student file, lessons |
+| 10–12 | Phone: students, groups, exams, group page, student file, lessons, lesson page |
 | 13 | Exams, tab "متأخرة" with the late stamp |
+| 14 | Lesson page with the in-page player · first-watch points |
 
 Hover states are not in the screenshots: folder (paper lifts, front tilts), box (folder tabs rise),
 notebook (cover opens on its spine and shows the play button), exam paper (lifts and tilts). They are

@@ -10,6 +10,13 @@ recording URL. The lesson API returns only what the player needs:
   paid content).
 - Anything else (Zoom cloud recordings, other links): no URL in the JSON; the player gets
   `open_url`, an access-checked, audited redirect (`GET /me/lessons/{id}/recording`).
+
+A lesson linked to a Zoom cloud recording (Phase R2) is not a URL at all: it plays in the page's own
+player from the streaming endpoint (services/zoom.py, api/v1/zoom_stream.py), kind "stream".
+
+Watch tracking (services/lesson_watch.py) needs a player the lesson page can read: our own player
+(Zoom recordings) and YouTube's IFrame API — TRACKED_SOURCES. Drive embeds, Bunny / Cloudflare (no
+adapter yet) and Zoom links not yet matched to a recording play or open, but never complete.
 """
 
 from __future__ import annotations
@@ -29,6 +36,29 @@ _BUNNY_HOSTS = {"iframe.mediadelivery.net", "player.mediadelivery.net", "video.b
 _BUNNY_PATH = re.compile(r"^/(?:embed|play)/(\d+)/([0-9a-fA-F-]{36})")
 _CF_STREAM_HOST = re.compile(r"^(?:customer-[a-z0-9]+\.cloudflarestream\.com|watch\.cloudflarestream\.com|iframe\.videodelivery\.net)$")
 _CF_UID = re.compile(r"^/([0-9a-f]{32})(?:/|$)")
+
+
+TRACKED_SOURCES = frozenset({"zoom", "youtube"})
+
+
+def kind_of(url: str | None) -> str | None:
+    """The provider kind of a stored recording URL (None without one); same rules as playback()."""
+    result = playback(url, open_url="", now=0)
+    return result.kind if result else None
+
+
+def lesson_source(lesson) -> str | None:
+    """Where a lesson's video comes from: "zoom" (a linked cloud recording, our player), "zoom_link"
+    (a Zoom link not matched yet: audited redirect), or the URL's kind (youtube, drive, bunny,
+    cfstream, other). None without a video."""
+    if lesson.zoom_file_id:
+        return "zoom"
+    kind = kind_of(lesson.recording_url)
+    return "zoom_link" if kind == "zoom" else kind
+
+
+def is_tracked(lesson) -> bool:
+    return lesson_source(lesson) in TRACKED_SOURCES
 
 
 def bunny_embed_url(library_id: str, video_id: str, *, token_key: str, expires: int) -> str:

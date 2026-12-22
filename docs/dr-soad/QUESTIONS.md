@@ -11,17 +11,18 @@ Only things that really need you. Everything else is decided and logged in `DECI
 ## Open questions
 ### Phase R (default used until you answer)
 1. **Point values:** on time 20, late 10, absent 0, first lesson watch 20, quiz max 50, mock max 100. OK?
-2. **Where are the lesson videos hosted?** Only YouTube / Bunny / Cloudflare Stream can count a watch. YouTube is built first.
-   *Partly answered (relayed from the owner by the other working session, 2026-12-22):* videos are **links**, not uploads,
-   and the owner pastes **Zoom recording links**, expecting them to work as in Talent Academy, where a Zoom link is not
-   played in the page: the lesson shows a button that opens the recording in a new tab. The platform already does this
-   (audited `open_url` redirect), so no Zoom API, upload or paid host is needed.
-   **Still open:** does a Zoom lesson give points? Its watch can't be measured (no player API). Until the owner answers:
-   no completion and no points for Zoom (the brief's rule), kept behind one setting so it is easy to change (e.g. points
-   on first open). If most lessons are Zoom links, most lessons would never show as watched.
+2. **Zoom (R2.1):** the teacher must create the Server-to-Server OAuth app and give the three values
+   (`ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, `ZOOM_CLIENT_SECRET`; steps in docs/DEPLOYMENT.md §14). Until then
+   lessons keep their plain Zoom links (open in a new tab, never counted). **How long does her Zoom account keep
+   cloud recordings?** If they are deleted after a period, lessons lose their video; uploading the file to the
+   platform's storage would then be needed as a fallback. Also wanted: one real recording link, to try the whole
+   path once the app exists.
+   *History:* earlier the other working session relayed "points when a Zoom recording is first opened, 10 points".
+   The updated brief (2026-12-22) replaced that: recordings play in the page and count by the watch heartbeat like
+   any tracked video; a Zoom link not matched to a recording never counts (R2.16). Built that way (DECISIONS R2-4).
 3. **Exam after its deadline:** locked until the admin reopens it. OK?
 4. **Sticker thresholds** (250 / 500 / 1000 / 1500 / 2000) were set for manual points; are they too easy with automatic ones?
-5. **Lesson materials** on the video-only page: shown as one small row. Hide them completely?
+5. **Lesson materials** on the lesson page (R2.10): shown as one small row. Hide them completely?
 
 ### [ASK] Nothing below is deleted or merged until you say yes
 6. **Two courses for the same stage** (local preview data only): SAT Basics is course 1 (1 lesson, no group, 1 direct

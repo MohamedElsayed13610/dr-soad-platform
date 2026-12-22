@@ -1,6 +1,7 @@
-"""Student-facing course/lesson reads, progress, and the recorded-lessons page (ARCHITECTURE.md
-§5.2). Course access (subscription + enrollment) is checked on every call via services/access.py —
-this module never trusts a lesson/course id without re-checking who's asking.
+"""Student-facing lesson reads: the «الدروس» notebooks, the video-only lesson page, and the watch
+heartbeat (SPEC §16 D5/D6, Phase R2). Access (subscription + the group's stage grants) is checked
+on every call via services/access.py — this module never trusts a lesson/course id without
+re-checking who's asking. Watched / complete comes from lesson_watch (services/lesson_watch.py).
 """
 
 from __future__ import annotations
@@ -11,24 +12,26 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import settings
 from app.core.errors import NotFoundError
-from app.core.time import utcnow
-from app.models.courses import Course, Lesson, LessonMaterial, LessonProgress, Section
+from app.models.courses import Course, Lesson, LessonMaterial, LessonWatch, Section
 from app.models.files import File
-from app.models.identity import StudentProfile, User
+from app.models.identity import StudentProfile, User, UserRole
 from app.services import files as files_svc
 from app.services import video as video_svc
-from app.services.access import StudentAccess, accessible_course_ids, has_course_access, subscription_allows_access
+from app.services import lesson_watch as watch_svc
+from app.services.access import StudentAccess, accessible_course_ids, course_grants, has_course_access, subscription_allows_access
 from app.services.audit import record_audit
 from app.schemas.courses import (
     CourseCard,
     CourseDetailOut,
+    LessonCardOut,
     LessonDetailOut,
-    ProgressUpdateOut,
-    RecordedLessonRow,
-    RecordedLessonsGroup,
+    MyLessonsOut,
+    RecordingOut,
     StudentLessonSummary,
     StudentMaterialOut,
     StudentSectionOut,
+    WatchOut,
+    WatchPingIn,
 )
 
 
@@ -39,7 +42,7 @@ def course_progress_percent(db: Session, user_id: int, course_id: int) -> int:
     if not lesson_ids:
         return 0
     completed = db.scalar(
-        select(func.count()).where(LessonProgress.user_id == user_id, LessonProgress.lesson_id.in_(lesson_ids), LessonProgress.completed.is_(True)).select_from(LessonProgress)
+        select(func.count()).where(LessonWatch.user_id == user_id, LessonWatch.lesson_id.in_(lesson_ids), LessonWatch.first_completed_at.is_not(None)).select_from(LessonWatch)
     ) or 0
     return round((completed / len(lesson_ids)) * 100)
 
@@ -84,9 +87,9 @@ def list_course_cards(db: Session, user: User, access: StudentAccess | None = No
         .join(Lesson, Lesson.section_id == Section.id).where(Section.course_id.in_(visible_ids)).group_by(Section.course_id)
     ).all())
     completed_counts = dict(db.execute(
-        select(Section.course_id, func.count(LessonProgress.id)).select_from(LessonProgress)
-        .join(Lesson, Lesson.id == LessonProgress.lesson_id).join(Section, Section.id == Lesson.section_id)
-        .where(LessonProgress.user_id == user.id, LessonProgress.completed.is_(True), Section.course_id.in_(visible_ids))
+        select(Section.course_id, func.count(LessonWatch.id)).select_from(LessonWatch)
+        .join(Lesson, Lesson.id == LessonWatch.lesson_id).join(Section, Section.id == Lesson.section_id)
+        .where(LessonWatch.user_id == user.id, LessonWatch.first_completed_at.is_not(None), Section.course_id.in_(visible_ids))
         .group_by(Section.course_id)
     ).all())
 
@@ -108,7 +111,7 @@ def course_detail(db: Session, user: User, course_id: int) -> CourseDetailOut:
     completed_ids: set[int] = set()
     if lesson_ids:
         completed_ids = set(db.scalars(
-            select(LessonProgress.lesson_id).where(LessonProgress.user_id == user.id, LessonProgress.lesson_id.in_(lesson_ids), LessonProgress.completed.is_(True))
+            select(LessonWatch.lesson_id).where(LessonWatch.user_id == user.id, LessonWatch.lesson_id.in_(lesson_ids), LessonWatch.first_completed_at.is_not(None))
         ).all())
 
     card = _course_card(db, user.id, course, len(lesson_ids), len(completed_ids))
@@ -131,67 +134,92 @@ def course_detail(db: Session, user: User, course_id: int) -> CourseDetailOut:
     )
 
 
-def recorded_lessons(db: Session, user: User) -> list[RecordedLessonsGroup]:
+def _card(lesson: Lesson, unit: str, number: int, watch: LessonWatch | None, counts: bool) -> LessonCardOut:
+    done = bool(watch and watch.first_completed_at)
+    duration = watch_svc.effective_duration(watch, lesson.duration_minutes) if watch else 0.0
+    reached = watch.max_position_s if watch else 0.0
+    state = "done" if done else ("mid" if reached > 0 else "new")
+    percent = 100 if done else (min(99, round(100 * reached / duration)) if duration else 0)
+    return LessonCardOut(
+        id=lesson.id, number=number, title=lesson.title, unit=unit, duration_minutes=lesson.duration_minutes,
+        state=state, position_s=round(watch.last_position_s, 1) if watch and state == "mid" else 0.0,
+        percent=percent, counts=counts, has_video=bool(lesson.recording_url),
+    )
+
+
+def my_lessons(db: Session, user: User) -> MyLessonsOut:
+    """The «الدروس» page: the lessons of the student's own stage, then (Advanced) the Basics lessons as
+    «مراجعة» (D5). Numbered from 1 in each list, in the admin's unit/lesson order."""
     profile = db.get(StudentProfile, user.id)
     if not subscription_allows_access(user, profile):
-        return []
-    course_ids = accessible_course_ids(db, user.id)
-    if not course_ids:
-        return []
+        return MyLessonsOut(lessons=[], review=[], seen=0, total=0)
+    grants = course_grants(db, user.id)
+    if not grants:
+        return MyLessonsOut(lessons=[], review=[], seen=0, total=0)
     courses = db.scalars(
-        select(Course).where(Course.id.in_(course_ids), Course.is_published.is_(True))
+        select(Course).where(Course.id.in_(grants), Course.is_published.is_(True))
         .options(selectinload(Course.sections).selectinload(Section.lessons))
-        .order_by(Course.title.asc())
     ).unique().all()
-    lesson_ids = [lesson.id for c in courses for s in c.sections for lesson in s.lessons]
-    completed_ids: set[int] = set()
-    if lesson_ids:
-        completed_ids = set(db.scalars(
-            select(LessonProgress.lesson_id).where(LessonProgress.user_id == user.id, LessonProgress.lesson_id.in_(lesson_ids), LessonProgress.completed.is_(True))
-        ).all())
+    courses = sorted(courses, key=lambda c: (grants[c.id], c.id))  # own stage first, review last
+    lesson_ids = [lesson.id for c in courses for sec in c.sections for lesson in sec.lessons]
+    watches = {
+        w.lesson_id: w for w in db.scalars(select(LessonWatch).where(LessonWatch.user_id == user.id, LessonWatch.lesson_id.in_(lesson_ids))).all()
+    } if lesson_ids else {}
 
-    groups: list[RecordedLessonsGroup] = []
-    for c in courses:
-        lessons = [lesson for s in c.sections for lesson in s.lessons]
-        if not lessons:
-            continue
-        groups.append(RecordedLessonsGroup(
-            course_id=c.id, course_title=c.title,
-            lessons=[RecordedLessonRow(id=lesson.id, title=lesson.title, duration_minutes=lesson.duration_minutes, completed=lesson.id in completed_ids) for lesson in lessons],
-        ))
-    return groups
+    own: list[LessonCardOut] = []
+    review: list[LessonCardOut] = []
+    for course in courses:
+        is_review = grants[course.id]
+        target = review if is_review else own
+        for sec in sorted(course.sections, key=lambda x: (x.position, x.id)):
+            for lesson in sorted(sec.lessons, key=lambda x: (x.position, x.id)):
+                counts = watch_svc.tracking_for(lesson, is_review=is_review).counts
+                target.append(_card(lesson, sec.title, len(target) + 1, watches.get(lesson.id), counts))
+    return MyLessonsOut(lessons=own, review=review, seen=sum(1 for c in own if c.state == "done"), total=len(own))
 
 
-def _student_lesson(db: Session, user: User, lesson_id: int) -> tuple[Lesson, Course]:
-    """The lesson, if this student may see it: it exists, its course is published, and the
-    student has access (group + subscription). Same 404 otherwise, so ids can't be probed."""
+def _student_lesson(db: Session, user: User, lesson_id: int) -> tuple[Lesson, Course, bool]:
+    """The lesson, if this student may see it: it exists, its course is published, and the student
+    has access (group + subscription). Also whether it is review for them (D5). Same 404 otherwise,
+    so ids can't be probed."""
     lesson = db.get(Lesson, lesson_id)
     section = db.get(Section, lesson.section_id) if lesson else None
     course = db.get(Course, section.course_id) if section else None
+    not_found = NotFoundError(code="LESSON_NOT_FOUND", message="الدرس غير موجود أو غير متاح لك")
+    if lesson is None or course is None or not course.is_published:
+        raise not_found
+    if user.role == UserRole.admin:
+        return lesson, course, False
     profile = db.get(StudentProfile, user.id)
-    if course is None or not course.is_published or not has_course_access(db, user, profile, course.id):
-        raise NotFoundError(code="LESSON_NOT_FOUND", message="الدرس غير موجود أو غير متاح لك")
-    return lesson, course
+    grants = course_grants(db, user.id) if subscription_allows_access(user, profile) else {}
+    if course.id not in grants:
+        raise not_found
+    return lesson, course, grants[course.id]
 
 
 def _recording_open_url(lesson_id: int) -> str:
     return f"{settings.api_prefix}/me/lessons/{lesson_id}/recording"
 
 
+def _recording(lesson: Lesson) -> RecordingOut | None:
+    if lesson.zoom_file_id:  # our own player; its source comes from /playback
+        return RecordingOut(kind="stream", embed_url=None, open_url=None, missing=lesson.zoom_missing_at is not None)
+    return video_svc.playback(lesson.recording_url, open_url=_recording_open_url(lesson.id))
+
+
 def lesson_detail(db: Session, user: User, lesson_id: int) -> LessonDetailOut:
-    lesson, course = _student_lesson(db, user, lesson_id)
+    lesson, course, is_review = _student_lesson(db, user, lesson_id)
 
     siblings = db.scalars(
         select(Lesson.id).join(Section, Section.id == Lesson.section_id)
-        .where(Section.course_id == course.id).order_by(Section.position, Lesson.position)
+        .where(Section.course_id == course.id).order_by(Section.position, Section.id, Lesson.position, Lesson.id)
     ).all()
     idx = siblings.index(lesson.id) if lesson.id in siblings else -1
     prev_id = siblings[idx - 1] if idx > 0 else None
     next_id = siblings[idx + 1] if 0 <= idx < len(siblings) - 1 else None
 
-    completed = bool(db.scalar(
-        select(LessonProgress.completed).where(LessonProgress.user_id == user.id, LessonProgress.lesson_id == lesson.id)
-    ))
+    watch = db.scalar(select(LessonWatch).where(LessonWatch.user_id == user.id, LessonWatch.lesson_id == lesson.id))
+    tracking = watch_svc.tracking_for(lesson, is_review=is_review)
 
     materials_out = []
     for m in lesson.materials:
@@ -203,50 +231,24 @@ def lesson_detail(db: Session, user: User, lesson_id: int) -> LessonDetailOut:
             url = result[0] if result else None
         materials_out.append(StudentMaterialOut(id=m.id, title=m.title, material_type=m.material_type.value, url=url, is_downloadable=m.is_downloadable))
 
+    # No quiz button (D7: exams live only in «الامتحانات»).
     return LessonDetailOut(
         id=lesson.id, title=lesson.title, description=lesson.description, course_id=course.id, course_title=course.title,
-        recording=video_svc.playback(lesson.recording_url, open_url=_recording_open_url(lesson.id)), materials=materials_out,
-        prev_id=prev_id, next_id=next_id, completed=completed, quiz_exam_id=_lesson_quiz_id(db, user, course.academy_id, lesson.id),
+        recording=_recording(lesson), materials=materials_out,
+        prev_id=prev_id, next_id=next_id, number=idx + 1, is_review=is_review, duration_minutes=lesson.duration_minutes,
+        watch=watch_svc.watch_out(watch, lesson, tracking),
     )
 
 
-def _lesson_quiz_id(db: Session, user: User, academy_id: int, lesson_id: int) -> int | None:
-    """The newest basic quiz this student may open right now that has questions on this lesson
-    (exam questions keep their bank lesson tag). Mocks and practice quizzes are not lesson quizzes."""
-    from app.models.exams import ExamKind, ExamQuestion
-    from app.services.access import load_student_access
-    from app.services.student_exams import eligible_exams
-
-    access = load_student_access(db, user)
-    if not access.subscription_ok:
-        return None
-    now = utcnow()
-    exams = {
-        e.id: e for e in eligible_exams(db, academy_id, user, access)
-        if e.kind == ExamKind.basic and (e.starts_at is None or e.starts_at <= now) and (e.ends_at is None or e.ends_at >= now)
-    }
-    if not exams:
-        return None
-    with_lesson = db.scalars(
-        select(ExamQuestion.exam_id).where(ExamQuestion.exam_id.in_(exams), ExamQuestion.lesson_id == lesson_id).distinct()
-    ).all()
-    newest = max(with_lesson, key=lambda i: (exams[i].published_at or exams[i].created_at, i), default=None)
-    return newest
+def playable_lesson(db: Session, user: User, lesson_id: int) -> Lesson:
+    """The lesson, access-checked the same way as its page (review lessons play too)."""
+    return _student_lesson(db, user, lesson_id)[0]
 
 
-def update_progress(db: Session, user: User, lesson_id: int, completed: bool, request: Request | None) -> ProgressUpdateOut:
-    lesson, course = _student_lesson(db, user, lesson_id)
-
-    progress = db.scalar(select(LessonProgress).where(LessonProgress.user_id == user.id, LessonProgress.lesson_id == lesson_id))
-    if not progress:
-        progress = LessonProgress(user_id=user.id, lesson_id=lesson_id)
-        db.add(progress)
-    progress.completed = completed
-    progress.completed_at = utcnow() if completed else None
-
-    record_audit(db, academy_id=course.academy_id, actor=user, action="lesson.progress", entity_type="lesson", entity_id=str(lesson_id), summary={"completed": completed}, request=request)
-    db.commit()
-    return ProgressUpdateOut(completed=completed)
+def watch_ping(db: Session, user: User, lesson_id: int, payload: WatchPingIn) -> WatchOut:
+    lesson, _course, is_review = _student_lesson(db, user, lesson_id)
+    tracking = watch_svc.tracking_for(lesson, is_review=is_review)
+    return watch_svc.ping(db, user.id, lesson, tracking, position_s=payload.position_s, duration_s=payload.duration_s)
 
 
 def material_download_url(db: Session, user: User, material_id: int) -> str:
@@ -263,8 +265,9 @@ def material_download_url(db: Session, user: User, material_id: int) -> str:
 
 def recording_redirect_url(db: Session, user: User, lesson_id: int, request: Request | None) -> str:
     """The stored link of a recording that can't be embedded (Zoom cloud recording, other host),
-    only for a student who may watch the lesson, and audited (SECURITY.md B4)."""
-    lesson, course = _student_lesson(db, user, lesson_id)
+    only for a student who may watch the lesson, and audited (SECURITY.md B4). Since R2 only Zoom
+    links not yet matched to a recording (and other hosts) take this path; it never completes."""
+    lesson, course, _ = _student_lesson(db, user, lesson_id)
     if not lesson.recording_url:
         raise NotFoundError(code="RECORDING_NOT_FOUND", message="لا يوجد تسجيل لهذا الدرس")
     record_audit(db, academy_id=course.academy_id, actor=user, action="lesson.recording_open", entity_type="lesson", entity_id=str(lesson.id), request=request)

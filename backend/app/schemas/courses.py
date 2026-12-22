@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.schemas.common import HttpUrlStr
+from app.schemas.lesson_video import AdminVideoOut, ZoomPickIn
 
 Accent = Literal["blue", "navy", "sky", "teal", "gold", "violet", "rose"]
 MaterialTypeL = Literal["pdf", "link", "file"]
@@ -67,6 +68,7 @@ class AdminLessonOut(BaseModel):
     position: int
     is_preview: bool
     materials: list[AdminMaterialOut] = Field(default_factory=list)
+    video: AdminVideoOut | None = None
 
 
 class AdminSectionOut(BaseModel):
@@ -122,6 +124,8 @@ class LessonIn(BaseModel):
     description: str = Field(default="", max_length=5000)
     duration_minutes: int = Field(default=20, ge=1, le=600)
     recording_url: HttpUrlStr | None = Field(default=None, max_length=800)
+    # A Zoom cloud recording from the picker (replaces recording_url; checked against Zoom).
+    zoom: ZoomPickIn | None = None
     is_preview: bool = False
 
 
@@ -130,6 +134,8 @@ class LessonPatch(BaseModel):
     description: str | None = Field(default=None, max_length=5000)
     duration_minutes: int | None = Field(default=None, ge=1, le=600)
     recording_url: HttpUrlStr | None = Field(default=None, max_length=800)
+    # Set: link this Zoom recording. Sending recording_url (even null) without zoom unlinks it.
+    zoom: ZoomPickIn | None = None
     is_preview: bool | None = None
 
 
@@ -186,17 +192,43 @@ class CourseDetailOut(BaseModel):
     sections: list[StudentSectionOut]
 
 
-class RecordedLessonRow(BaseModel):
-    id: int
-    title: str
-    duration_minutes: int
+class WatchOut(BaseModel):
+    """A student's watch of one lesson (services/lesson_watch.py)."""
+
+    tracked: bool  # the player's heartbeat counts toward completion
     completed: bool
+    completed_now: bool = False  # this request completed it (the "+N" burst)
+    max_position_s: float  # furthest credited point: a first watch can't seek past it
+    last_position_s: float  # resume point / «واقف عند»
+    watched_s: float
+    required_s: float  # 90 % of the duration
 
 
-class RecordedLessonsGroup(BaseModel):
-    course_id: int
-    course_title: str
-    lessons: list[RecordedLessonRow]
+class WatchPingIn(BaseModel):
+    position_s: float = Field(ge=0, le=86_400)
+    duration_s: float | None = Field(default=None, gt=0, le=86_400)
+
+
+class LessonCardOut(BaseModel):
+    """One notebook on the student's «الدروس» page (design v2 Lessons.dc.html)."""
+
+    id: int
+    number: int
+    title: str
+    unit: str
+    duration_minutes: int
+    state: Literal["new", "mid", "done"]
+    position_s: float
+    percent: int
+    counts: bool  # watching (or opening) it can complete it; false for review and untracked videos
+    has_video: bool
+
+
+class MyLessonsOut(BaseModel):
+    lessons: list[LessonCardOut]
+    review: list[LessonCardOut]  # D5: Basics lessons of an Advanced student, «مراجعة»
+    seen: int
+    total: int
 
 
 class StudentMaterialOut(BaseModel):
@@ -210,12 +242,24 @@ class StudentMaterialOut(BaseModel):
 class RecordingOut(BaseModel):
     """What the student player gets; never the stored recording URL (services/video.py)."""
 
-    kind: Literal["bunny", "cfstream", "youtube", "drive", "zoom", "other"]
+    # "stream": a Zoom cloud recording played by our own player; its source comes from
+    # GET /me/lessons/{id}/playback (a signed, per-student, per-lesson link to the stream endpoint).
+    kind: Literal["stream", "bunny", "cfstream", "youtube", "drive", "zoom", "other"]
     embed_url: str | None
     # For links that can't be embedded: an access-checked redirect on this API, not the link itself.
     open_url: str | None = None
     # When a signed embed URL stops working (the page refetches the lesson after that).
     expires_at: datetime | None = None
+    # Zoom said the recording is gone: «التسجيل ده مش متاح دلوقتي. كلّم د. سعاد.»
+    missing: bool = False
+
+
+class PlaybackOut(BaseModel):
+    """The source of the lesson page's own player (Zoom recordings)."""
+
+    src: str
+    expires_at: datetime
+    duration_s: int | None
 
 
 class LessonDetailOut(BaseModel):
@@ -228,14 +272,7 @@ class LessonDetailOut(BaseModel):
     materials: list[StudentMaterialOut]
     prev_id: int | None
     next_id: int | None
-    completed: bool
-    # «كويز الدرس» (design Student-Lessons): the newest quiz she can open now with questions on this lesson.
-    quiz_exam_id: int | None = None
-
-
-class ProgressUpdateIn(BaseModel):
-    completed: bool
-
-
-class ProgressUpdateOut(BaseModel):
-    completed: bool
+    number: int
+    is_review: bool
+    duration_minutes: int
+    watch: WatchOut

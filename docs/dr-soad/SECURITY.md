@@ -128,6 +128,23 @@ Tests: `backend/tests/test_security_p1.py` (12), `frontend/unit/client-ip.test.t
 | B10 assistants | `GET /admin/admins` and `GET /admin/audit-log` are primary-admin only; the settings page hides those tabs for assistants. | `api/v1/admin_settings.py`, `admin/settings/page.tsx` |
 | IDOR sweep | A test walks **every** API route (from the OpenAPI schema): anonymous → 401/403 except the 6 public ones; a student → 403 on every `/admin/*` route; another student → 404 on someone else's attempt (read, answers, events, submit). | `tests/test_security_p2.py` |
 
+#### Zoom recordings in the lesson page (Phase R2, supersedes the Bunny plan below for lessons)
+- Lessons are linked to a Zoom cloud recording by meeting UUID + file id; the lesson never stores a
+  download URL. The student's player gets `/api/v1/storage/zoom/recording.mp4?token=…` from
+  `GET /me/lessons/{id}/playback` (access-checked, rate-limited).
+- The token is a JWT (`type: "zoom_access"`, audience `zoom-stream`, at most 6 h) for one student,
+  one lesson and one login (refresh-token family). The stream also requires the browser's own login
+  cookie to be the same student's same login, and the login to be live: logout, password change or
+  deactivation stop its links. The audience keeps it from working as an access token and the other
+  way round.
+- The server asks Zoom for the download URL and streams the bytes (Range supported); the browser
+  never sees the Zoom URL or the Zoom access token, and is never redirected to Zoom.
+  `Cache-Control: private, no-store`. Streams are capped per student (2) and in total.
+- **This is not DRM.** The player sets `controlsList="nodownload"`, disables picture-in-picture
+  and the right-click menu, and keeps the moving watermark (student code + name + date) on top,
+  in full screen too. That deters casual copying; a student who records the screen can still copy
+  a lesson, and the watermark identifies whose account it came from.
+
 #### Video plan (Bunny Stream recommended)
 1. Create a Bunny Stream library, upload lesson videos, turn on **Token authentication** for embeds, and put the key in `BUNNY_STREAM_TOKEN_KEY`.
 2. Paste the video's `https://iframe.mediadelivery.net/embed/<library>/<video>` link as the lesson's recording; students get a 3-hour signed embed.

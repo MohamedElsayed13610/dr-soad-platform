@@ -139,6 +139,12 @@ CHANGE_PASSWORD_PER_USER = (5, 15 * 60.0)
 AUTOSAVE_PER_ATTEMPT = (2, 1.0)
 # «أخطائي» review quizzes a student can build per hour (each one writes an exam and its questions).
 PRACTICE_PER_USER = (20, 3600.0)
+# Lesson watch heartbeats (one per 10 s while playing, plus play / pause / end; a few tabs).
+WATCH_PER_USER = (30, 60.0)
+# Player sources for Zoom recordings (one per lesson opened, again when one expires).
+PLAYBACK_PER_USER = (30, 60.0)
+# Admin calls that reach Zoom's API (picker, link matching, connection test).
+ZOOM_ADMIN_PER_USER = (30, 60.0)
 
 
 # --------------------------------------------------------------- per-request policy ----

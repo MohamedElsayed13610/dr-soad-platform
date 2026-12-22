@@ -12,7 +12,7 @@ from app.db.scope import get_default_academy_id
 from app.main import app as fastapi_app
 from app.models.courses import Course, CourseAccent, Lesson, Section
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
-from tests.helpers import enroll
+from tests.helpers import enroll, complete_lesson
 
 
 def _make_course(db_session, title="SAT Math"):
@@ -63,8 +63,8 @@ def test_dashboard_returns_courses_without_points(admin_client, db_session):
     _enroll(db_session, student, course)
     student_client = _login_student(student.student_code)
 
-    complete = student_client.put(f"/api/v1/me/lessons/{lesson.id}/progress", json={"completed": True})
-    assert complete.status_code == 200, complete.text
+    complete_lesson(db_session, student.id, lesson.id)
+    db_session.commit()
 
     dashboard = student_client.get("/api/v1/me/dashboard")
     assert dashboard.status_code == 200, dashboard.text

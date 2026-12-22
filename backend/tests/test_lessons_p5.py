@@ -1,4 +1,4 @@
-"""P5 part 3: «كويز الدرس» on the lesson page (design Student-Lessons)."""
+"""P5 part 3 had «كويز الدرس» on the lesson page; SPEC §16 D7 (R2) removed it: exams live only in «الامتحانات»."""
 from datetime import timedelta
 
 from sqlalchemy import update
@@ -26,24 +26,18 @@ def _quiz(admin_client, db, course, lesson, *, title, kind=ExamKind.basic, start
     return exam["id"]
 
 
-def test_lesson_quiz_is_the_newest_open_basic_quiz_on_that_lesson(admin_client, client, db_session):
+def test_the_lesson_page_has_no_quiz_button(admin_client, client, db_session):
     course = _make_course(db_session, title="EST Basics")
     section = Section(course_id=course.id, title="Equations", position=1)
     db_session.add(section)
     db_session.flush()
-    l1, l2, l3 = (Lesson(section_id=section.id, title=t, position=i) for i, t in enumerate(["Linear", "Isolations", "Keywords"]))
-    db_session.add_all([l1, l2, l3])
+    lesson = Lesson(section_id=section.id, title="Linear", position=0)
+    db_session.add(lesson)
     student = _make_student(db_session, "TA-072001")
     enroll(db_session, student.id, course.id)
     db_session.commit()
-
-    older = _quiz(admin_client, db_session, course, l1, title="Quiz 1")
-    newer = _quiz(admin_client, db_session, course, l1, title="Quiz 2")
-    _quiz(admin_client, db_session, course, l2, title="Mock", kind=ExamKind.mock)
-    _quiz(admin_client, db_session, course, l3, title="Next week", starts_in=7)
+    _quiz(admin_client, db_session, course, lesson, title="Quiz 1")
 
     me = _login_student(client, "TA-072001")
-    detail = lambda lesson: me.get(f"/api/v1/me/lessons/{lesson.id}").json()  # noqa: E731
-    assert detail(l1)["quiz_exam_id"] == newer != older
-    assert detail(l2)["quiz_exam_id"] is None  # a mock is not a lesson quiz
-    assert detail(l3)["quiz_exam_id"] is None  # not open yet
+    body = me.get(f"/api/v1/me/lessons/{lesson.id}").json()
+    assert "quiz_exam_id" not in body

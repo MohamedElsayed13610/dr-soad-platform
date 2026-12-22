@@ -55,7 +55,10 @@ Work in the phases below, in order. Do not start a phase before the previous one
 **Lessons and exams (student side)**
 
 - D6. The student menu item is **"الدروس"**: one card per lesson (a notebook, see design). Clicking
-  it opens a page with **the lesson video only**, played inside the platform.
+  it opens a page with **the lesson video only, played inside the platform page** in the platform's
+  own player: play/pause, seek bar, time, speed, volume, full screen, and the moving watermark
+  with the student's code. The owner's reference is the lesson page of his other platform
+  (Dr. Math). The lesson never sends the student to Zoom or to another tab.
 - D7. **Exams live only in "الامتحانات".** No quiz button on the lesson page.
 - D8. The exams page has **three tabs**: **الحالية** (upcoming, available, in progress), **متأخرة**
   (deadline passed and never submitted), **اتسلمت** (submitted / completed).
@@ -146,42 +149,101 @@ round-trip, redirects.
 
 ---
 
-## R2. Lessons and video
+## R2. Lessons and the in-page player
+
+A Zoom recording page cannot be embedded in another site. The owner's other platform (Dr. Math)
+solves it the way we will: **the backend fetches the recording from Zoom and streams it to the
+page's own `<video>` player**. There the player's source is
+`/api/v1/storage/zoom/recording.mp4?token=<JWT>`, a 6-hour signed token carrying an encrypted
+recording reference, the user id and `type: "zoom_access"`. Build the same thing here. No upload
+step for the teacher and no extra video host. If the owner hands over that implementation, port it
+instead of inventing a new one.
+
+**Zoom connection**
+
+1. Zoom **Server-to-Server OAuth** app on the teacher's Zoom account, with read access to cloud
+   recordings. Credentials come from environment variables (`ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`,
+   `ZOOM_CLIENT_SECRET`), never from the database or git; document them in `docs/DEPLOYMENT.md`
+   and `.env*.example`. Settings page shows only "Zoom متوصل / مش متوصل" with a test button.
+2. `services/zoom.py`: token cache (refresh before expiry), list cloud recordings by date range,
+   get one meeting's recording files, pick the MP4 (screen share with speaker view first). All
+   calls time-boxed, retried once, and mocked in tests.
+
+**Admin: linking a lesson to its recording**
+
+3. Lesson form, field "فيديو الدرس": button **"اختاري تسجيل من Zoom"** opens a picker of recent
+   cloud recordings (topic, date, duration; search and date filter). Pasting a Zoom share link
+   also works: match it to a recording through the API. Store the meeting UUID, the recording file
+   id, duration and size on the lesson — never the download URL. YouTube and Drive links keep
+   working through `services/video.py`.
+4. Existing lessons that hold a plain Zoom link: resolve them to a recording with the same
+   matching, in a one-off command that reports what it could not match. Until matched they keep
+   today's audited redirect, with a badge "لسه لينك Zoom" on `/admin/lessons`.
+
+**Streaming endpoint**
+
+5. `GET /me/lessons/{id}/playback` (access-checked) returns the player source:
+   `/api/v1/storage/zoom/recording.mp4?token=…`. The token is a signed JWT with the lesson id, the
+   user id, `type: "zoom_access"` and an expiry (6 h at most); it is useless for any other lesson
+   or user, and the session must belong to the same user.
+6. `GET /storage/zoom/recording.mp4`: validate the token, get a fresh download URL from Zoom on the
+   server, and **stream** the bytes to the client with full HTTP Range support (206,
+   `Content-Range`, `Accept-Ranges`, `Content-Length`) so seeking works. Never buffer the file in
+   memory, never redirect the browser to Zoom, never expose the Zoom URL or the Zoom access token.
+   `Cache-Control: private, no-store`. Cap concurrent streams per user (2) and in total (setting),
+   close upstream connections when the client disconnects, and rate-limit token issuing.
+7. This endpoint carries every viewer's video through our server. Keep it async and isolated from
+   the rest of the API (own router and connection pool), add its bandwidth and concurrency to
+   `docs/DEPLOYMENT.md`, and add a health metric for active streams.
+8. If Zoom no longer has the recording (deleted or expired by the account's retention setting):
+   the student sees "التسجيل ده مش متاح دلوقتي. كلّم د. سعاد.", and the lesson gets a badge
+   "التسجيل اتمسح من Zoom" in the admin list.
 
 **Student**
 
-1. `/lessons` (dock item "الدروس", replaces `/courses`): the notebooks grid from `Lessons.dc.html`.
+9. `/lessons` (dock item "الدروس", replaces `/courses`): the notebooks grid from `Lessons.dc.html`.
    Lessons of the student's current stage first; for Advanced students a second section "مراجعة"
    with the Basics lessons (D5). States on each notebook: new ("+N نقطة", "شوف الدرس"), in progress
    (bookmark ribbon, "واقف عند m:ss", "كمّل الدرس"), watched (stamp "خدت الـ N ✓", "شوفه تاني").
-2. `/lessons/[id]`: back button, lesson title, the player (keep the moving watermark and all of
-   `services/video.py`'s rules — students never get the raw URL), previous/next lesson. **No quiz
-   button** (D7). If the lesson has materials, show them as a small "ملفات الدرس" row under the
-   player; nothing else on the page. Record this in `DECISIONS.md`.
-3. On the first full watch: the "+N" burst from the design (`start="won"`), the new total, and the
+10. `/lessons/[id]` (design `start="video"`): back button, lesson title, the player,
+   previous/next lesson. **No quiz button** (D7). If the lesson has materials, show them as a small
+   "ملفات الدرس" row under the player; nothing else on the page. Record this in `DECISIONS.md`.
+11. The player (`components/lesson/lesson-player.tsx`), one component for Zoom recordings:
+   a `<video>` element with **our own controls** as in the design — play/pause, seek bar, current /
+   total time, speed (0.75×–2×), volume, full screen — plus keyboard (space, arrows, F, M), a
+   large centre play button, remembered position ("كمّل من m:ss"), buffering and error states, and
+   the existing `MovingWatermark` (student code + name + date) kept on top in full screen too.
+   On phones the seek bar sits on its own row and volume is hidden (design, phone artboard).
+   YouTube / Drive lessons keep their current embed with the watermark.
+12. The video reaches the browser only through the streaming endpoint above. Add
+    `controlsList="nodownload"`, disable the context menu and picture-in-picture. Write in
+    `SECURITY.md` that this deters casual copying and the watermark identifies leaks; it is not DRM.
+13. On the first full watch: the "+N" burst from the design (`start="won"`), the new total, and the
    sticker line if a threshold was crossed.
 
 **Watch tracking (needed for points)**
 
-4. Replace the client-sent `completed` flag (`lessons.update_progress`) with server-side tracking:
+14. Replace the client-sent `completed` flag (`lessons.update_progress`) with server-side tracking:
    table `lesson_watch(user_id, lesson_id, max_position_s, watched_s, last_ping_at,
    first_completed_at)`, unique `(user_id, lesson_id)`.
-5. The player sends a heartbeat every 10 s while playing (`position_s`). The server accepts a ping
-   only if the lesson is accessible to the user, and credits at most `elapsed wall-clock × 1.25 + 5 s`
-   since the previous ping; `max_position_s` can only grow by the credited amount. A lesson is
-   complete when `watched_s ≥ 90 %` of its duration. On a first watch the UI does not let the student
-   seek past `max_position_s`; the server ignores jumps anyway. Rate-limit the endpoint.
-6. This needs a player with a JS API: YouTube (IFrame API), Bunny Stream (player.js), Cloudflare
-   Stream (SDK). For Drive embeds and external redirects there is no tracking: the lesson can be
-   opened but never completes and gives no points. In the admin lesson form show
-   "الفيديو ده مش هيتحسبله مشاهدة ولا نقط" for those providers. **Where the videos are hosted is not
-   decided yet** — put it in `QUESTIONS.md`; build YouTube first, keep the provider behind the
-   existing abstraction.
-7. Migrate existing `LessonProgress.completed = true` rows into `lesson_watch` as completed without
-   awarding points. Keep the old table until R7 **[ASK]**.
+15. The player sends a heartbeat every 10 s while playing (`position_s`). The server accepts a ping
+   only if the lesson is accessible to the user, and credits at most
+   `elapsed wall-clock × playback-rate cap (2) + 5 s` since the previous ping; `max_position_s`
+   can only grow by the credited amount. A lesson is complete when `watched_s ≥ 90 %` of its
+   duration. On a first watch the UI does not let the student seek past `max_position_s`; the
+   server ignores jumps anyway. Rate-limit the endpoint.
+16. Tracking covers Zoom recordings played in our player and YouTube (IFrame API). Drive embeds and
+    unmatched Zoom-link lessons
+    cannot be tracked: they never complete and give no points; say so in the admin lesson form
+    ("الفيديو ده مش هيتحسبله مشاهدة ولا نقط").
+17. Migrate existing `LessonProgress.completed = true` rows into `lesson_watch` as completed without
+    awarding points. Keep the old table until R7 **[ASK]**.
 
-**Tests:** heartbeat credit maths (normal, paused, replayed, forged position, two tabs), completion
-at 90 %, no completion for untracked providers, review lessons readable but not editable.
+**Tests:** Zoom service with a mocked API (token refresh, list, pick MP4, deleted recording),
+playback token (wrong user, wrong lesson, expired), range requests through the stream (start,
+middle, end, client disconnect), stream caps, heartbeat credit maths (normal, paused, 2× speed, forged position, two
+tabs), completion at 90 %, no completion for untracked providers, review lessons readable but not
+editable, share-link matching.
 
 ---
 
@@ -195,14 +257,14 @@ at 90 %, no completion for untracked providers, review lessons readable but not 
    in the same transaction.
 2. Events:
    - `live_attend` — on `join_session`, when the attendance row becomes `present` or `late`.
-   - `lesson_first_watch` — when `lesson_watch.first_completed_at` is set.
+   - `lesson_first_watch` — when `lesson_watch.first_completed_at` is set (R2.15).
    - `exam_first_attempt` — on submit/grade of the **first** attempt only:
      `round(score % × max)`.
    - `manual_adjust` — the admin's pencil / ±10 buttons; store the delta and `created_by`.
 3. Values live in academy settings, editable by the primary admin on the settings page, under
    "النقط". **The owner has not confirmed the numbers.** Ship these defaults and list them in
-   `QUESTIONS.md`: on time 20, late 10, absent 0, first lesson watch 20, quiz max 50, mock max 100.
-   (The lesson prototypes show "+50" per lesson as sample text; render the configured value.)
+   `QUESTIONS.md`: on time 20, late 10, absent 0, first full lesson watch 20, quiz max 50,
+   mock max 100. Setting a value to 0 switches that source off. The prototypes show the default 20.
 4. Changing an attendance row by hand (admin) adjusts the event (present → absent removes the
    points); reopening an exam does not award again.
 5. Points follow the student when moved between groups (already true). A student with no group
@@ -396,11 +458,13 @@ Do this last, as its own commits, with the full test suite before and after.
 ## Open questions to copy into `QUESTIONS.md` now
 
 1. Point values (R3.3) — defaults shipped, owner to confirm.
-2. Where the lesson videos are hosted (R2.6): only YouTube / Bunny / Cloudflare Stream can count a
-   watch.
+2. Zoom (R2.1): the teacher must create the Server-to-Server OAuth app and give the three values.
+   How long does her Zoom account keep cloud recordings? If they are deleted after a period,
+   lessons will lose their video; uploading the file to the platform's storage would then be
+   needed as a fallback.
 3. Can a student still take an exam after its deadline, or only when the admin reopens it? Built as:
    locked until reopened.
 4. Sticker thresholds with automatic points (R3.7).
-5. Lesson materials on the video-only page (R2.2): shown as one small row; hide them completely?
+5. Lesson materials on the lesson page (R2.10): shown as one small row; hide them completely?
 6. Every **[ASK]** item above (duplicate stage courses, `enrollments`, `lesson_progress`, parent
    rows).
