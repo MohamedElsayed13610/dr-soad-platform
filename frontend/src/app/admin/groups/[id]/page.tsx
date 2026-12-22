@@ -7,7 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { GroupFormDialog } from "@/components/groups/group-form-dialog";
+import { GroupFormDialog, type GroupFormValues } from "@/components/groups/group-form-dialog";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,22 +15,18 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCourses } from "@/hooks/use-courses";
 import {
   useAddByGrade,
   useAddMembers,
-  useAssignCourse,
   useDeleteGroup,
   useGroup,
   useGroupMembers,
-  useRemoveCourse,
   useRemoveMember,
   useUpdateGroup,
-  type GroupPayload,
 } from "@/hooks/use-groups";
 import { useStudents } from "@/hooks/use-students";
 import { ApiError } from "@/lib/api";
-import { STAGE_LABEL, TRACK_LABEL } from "@/lib/courses";
+import { courseTag } from "@/lib/courses";
 
 const GRADES = ["G10", "G11", "G12"] as const;
 
@@ -40,12 +36,9 @@ export default function GroupDetailPage() {
 
   const { data: group, isLoading, error, refetch } = useGroup(groupId);
   const { data: members } = useGroupMembers(groupId);
-  const { data: courses } = useCourses();
   const addMembers = useAddMembers(groupId);
   const removeMember = useRemoveMember(groupId);
   const addByGrade = useAddByGrade(groupId);
-  const assignCourse = useAssignCourse(groupId);
-  const removeCourse = useRemoveCourse(groupId);
   const updateGroup = useUpdateGroup(groupId);
   const deleteGroup = useDeleteGroup();
   const router = useRouter();
@@ -57,7 +50,6 @@ export default function GroupDetailPage() {
   const [gradeOpen, setGradeOpen] = useState(false);
   const [gradeChoice, setGradeChoice] = useState<string>("G10");
   const [gradePreviewCount, setGradePreviewCount] = useState<number | null>(null);
-  const [courseToAssign, setCourseToAssign] = useState("");
 
   if (isLoading) return <Skeleton className="h-96 w-full" />;
   if (error || !group) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل المجموعة"} onRetry={() => refetch()} />;
@@ -82,18 +74,7 @@ export default function GroupDetailPage() {
     }
   }
 
-  async function assignSelectedCourse() {
-    if (!courseToAssign) return;
-    try {
-      await assignCourse.mutateAsync({ courseId: Number(courseToAssign) });
-      setCourseToAssign("");
-      toast.success("تم إسناد الكورس للمجموعة");
-    } catch {
-      // toast already shown globally
-    }
-  }
-
-  function saveGroup(payload: GroupPayload) {
+  function saveGroup(payload: GroupFormValues) {
     updateGroup.mutate(payload, {
       onSuccess: () => {
         setEditOpen(false);
@@ -114,8 +95,6 @@ export default function GroupDetailPage() {
     }
   }
 
-  const availableCourses = (courses || []).filter((c) => !group.courses.some((gc) => gc.id === c.id));
-
   return (
     <div className="ds-admin-page max-w-3xl">
       <Link href="/admin/groups" className="flex items-center gap-1.5 text-body-sm text-text-muted hover:text-text">
@@ -126,14 +105,7 @@ export default function GroupDetailPage() {
         <div className="min-w-0">
           <h1 className="text-h1">{group.name}</h1>
           <p className="mt-1 text-body-sm text-text-muted">
-            {group.course_title ? (
-              <>
-                الكورس: <bdi dir="ltr">{group.course_title}</bdi>
-                {group.track && group.stage ? ` · ${TRACK_LABEL[group.track]} ${STAGE_LABEL[group.stage]}` : ""}
-              </>
-            ) : (
-              "من غير كورس"
-            )}
+            {group.track && group.stage ? <bdi>{courseTag({ track: group.track, stage: group.stage })}</bdi> : "من غير مرحلة"}
             {" · "}المواعيد: {group.schedule_text || "لسه متحددتش"}
           </p>
           {group.description ? <p className="mt-1 text-body-sm text-text-muted">{group.description}</p> : null}
@@ -172,27 +144,17 @@ export default function GroupDetailPage() {
 
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle>الكورسات المسندة للمجموعة</CardTitle>
-          <CardDescription>كل عضو في المجموعة يحصل على وصول لهذه الكورسات تلقائيًا.</CardDescription>
+          <CardTitle>الدروس اللي الجروب شايفها</CardTitle>
+          <CardDescription>بتتحدد من مرحلة الجروب. غيّريها من «عدّلي الجروب».</CardDescription>
         </CardHeader>
         <div className="flex flex-col gap-2">
+          {group.courses.length === 0 ? <p className="text-body-sm text-text-muted">اختاري مرحلة للجروب عشان الطلبة يشوفوا دروسها.</p> : null}
           {group.courses.map((c) => (
             <div key={c.id} className="flex items-center justify-between rounded-md border border-border px-3 py-2 text-body-sm">
-              <span>{c.title}</span>
-              <button onClick={() => removeCourse.mutate(c.id)} className="text-text-subtle hover:text-danger-fg" aria-label="إزالة"><Trash2 size={15} /></button>
+              <bdi dir="ltr">{c.title}</bdi>
+              <Badge tone={c.is_review ? "neutral" : "primary"}>{c.is_review ? "مراجعة" : "دروس المرحلة"}</Badge>
             </div>
           ))}
-          {availableCourses.length > 0 ? (
-            <div className="mt-2 flex items-center gap-2">
-              <Select value={courseToAssign} onValueChange={setCourseToAssign}>
-                <SelectTrigger><SelectValue placeholder="إسناد كورس..." /></SelectTrigger>
-                <SelectContent>
-                  {availableCourses.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.title}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <Button size="sm" onClick={assignSelectedCourse} disabled={!courseToAssign}><Plus size={15} /></Button>
-            </div>
-          ) : null}
         </div>
       </Card>
 
@@ -200,9 +162,9 @@ export default function GroupDetailPage() {
         key={editOpen ? "edit-open" : "edit-closed"}
         open={editOpen}
         onOpenChange={setEditOpen}
-        title="تعديل الجروب"
-        submitLabel="حفظ"
-        initial={{ name: group.name, course_id: group.course_id, schedule_text: group.schedule_text }}
+        title="عدّلي الجروب"
+        submitLabel="احفظي"
+        initial={{ name: group.name, track: group.track, stage: group.stage, schedule_text: group.schedule_text }}
         pending={updateGroup.isPending}
         error={updateGroup.error}
         onSubmit={saveGroup}

@@ -48,9 +48,9 @@ export default function AnalyticsPage() {
         <div className="min-w-[min(100%,420px)] flex-1">
           <div className="text-sm font-semibold text-accent">تحليلاتي</div>
           <h1 className="mt-1 text-[26px] font-bold sm:text-[34px]">{PAGE_TITLE[data.stage]}</h1>
-          <p className="mt-1 text-[13px] text-text-muted">كل كورس ليه تحليلاته لوحده · بيظهر الكورس اللي إنت فيه، واللي خلصته بيفضل موجود للرجوع ليه</p>
+          <p className="mt-1 text-[13px] text-text-muted">كل مرحلة ليها تحليلاتها لوحدها · بتظهر المرحلة اللي إنت فيها، واللي خلصتها بتفضل موجودة للرجوع ليها</p>
         </div>
-        <div role="group" aria-label="الكورس" className="flex rounded-full bg-primary-soft p-1">
+        <div role="group" aria-label="المرحلة" className="flex rounded-full bg-primary-soft p-1">
           {STAGES.map((s) => {
             const missing = data.stages.length > 0 && !data.stages.includes(s);
             return (
@@ -59,7 +59,7 @@ export default function AnalyticsPage() {
                 type="button"
                 aria-pressed={data.stage === s}
                 disabled={missing}
-                title={missing ? (s === "advanced" ? "لسه ما وصلتش للأدفانسد" : "مفيش كورس بيزكس") : undefined}
+                title={missing ? (s === "advanced" ? "لسه ما وصلتش للأدفانسد" : "مفيش مرحلة بيزكس") : undefined}
                 onClick={() => setStage(s)}
                 className={cn(
                   "rounded-full px-4 py-2 text-sm transition-colors sm:px-5",
@@ -76,7 +76,7 @@ export default function AnalyticsPage() {
 
       {data.stages.length === 0 ? (
         <div className="mt-6">
-          <EmptyState icon={ChartNoAxesColumn} title="تحليلاتك هتظهر هنا" description="أول ما تبدأ الكورس وتحل كويز، هتلاقي مستواك في كل درس هنا." />
+          <EmptyState icon={ChartNoAxesColumn} title="تحليلاتك هتظهر هنا" description="أول ما تبدأ الدروس وتحل كويز، هتلاقي مستواك في كل درس هنا." />
         </div>
       ) : (
         <Body data={data} />
@@ -225,7 +225,7 @@ function SideCard({ data }: { data: AnalyticsOut }) {
   return (
     <div className="relative min-w-0 overflow-hidden rounded-[28px] bg-deep p-6 text-on-dark lg:col-span-4">
       <div aria-hidden className="pointer-events-none absolute -bottom-[100px] -left-[80px] size-[260px] rounded-full bg-accent opacity-25 blur-[60px]" />
-      <h2 className="relative text-[17px] font-semibold">{advanced ? "الموك بتاعتك" : "تقدمك في أجزاء الكورس"}</h2>
+      <h2 className="relative text-[17px] font-semibold">{advanced ? "الموك بتاعتك" : "تقدمك في دروس البيزكس"}</h2>
       {rows.length ? (
         <ul className="relative mt-[18px] flex flex-col gap-3">
           {rows.map((r) => (
@@ -239,7 +239,7 @@ function SideCard({ data }: { data: AnalyticsOut }) {
           ))}
         </ul>
       ) : (
-        <p className="relative mt-4 text-sm text-on-dark-muted">{advanced ? "لسه مفيش موك منشورة." : "لسه مفيش دروس في الكورس."}</p>
+        <p className="relative mt-4 text-sm text-on-dark-muted">{advanced ? "لسه مفيش موك منشورة." : "لسه مفيش دروس في البيزكس."}</p>
       )}
       <p className="relative mt-[18px] text-[13px] text-on-dark-accent">{sideNote(data)}</p>
     </div>

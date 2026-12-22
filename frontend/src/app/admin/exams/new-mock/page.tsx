@@ -5,9 +5,8 @@ import { useState, type ReactNode } from "react";
 import { BuilderHeader } from "@/components/builder/builder-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAcademySettings } from "@/hooks/use-admin-settings";
-import { useCourses } from "@/hooks/use-courses";
 import { useCreateMock } from "@/hooks/use-exams";
-import { useGroupsBoard } from "@/hooks/use-groups";
+import { useGroupsBoard, useStages } from "@/hooks/use-groups";
 import { ApiError } from "@/lib/api";
 import { MOCK_STEPS, TEMPLATES } from "@/lib/mock";
 import type { MockTemplate } from "@/lib/types";
@@ -26,21 +25,21 @@ export default function NewMockPage() {
   const create = useCreateMock();
   const settings = useAcademySettings();
   const board = useGroupsBoard();
-  const courses = useCourses();
+  const stages = useStages();
   const [template, setTemplate] = useState<MockTemplate>("est1_math");
   const [label, setLabel] = useState("");
   const [title, setTitle] = useState("");
   const [targetValue, setTargetValue] = useState("");
   const [duration, setDuration] = useState<string | null>(null);
 
-  // EST advanced groups first, then "كل طلبة <course>" for each EST advanced course.
+  // EST advanced groups first, then «كل طلبة EST · أدفانسد».
   const targets = [
     ...(board.data?.advanced ?? [])
       .filter((g) => g.course_id && g.track === "est")
       .map((g) => ({ value: `g:${g.id}`, label: g.name, courseId: g.course_id as number, groupId: g.id as number | null })),
-    ...(courses.data ?? [])
-      .filter((c) => c.stage === "advanced" && c.track === "est")
-      .map((c) => ({ value: `c:${c.id}`, label: `كل طلبة ${c.title}`, courseId: c.id, groupId: null })),
+    ...(stages.data ?? [])
+      .filter((s) => s.stage === "advanced" && s.track === "est" && s.course_id !== null)
+      .map((s) => ({ value: `c:${s.course_id}`, label: `كل طلبة ${s.label}`, courseId: s.course_id as number, groupId: null })),
   ];
   const target = targets.find((t) => t.value === targetValue) ?? null;
   const minutes = Number(duration ?? settings.data?.est_mock_minutes ?? 70);
@@ -60,7 +59,7 @@ export default function NewMockPage() {
     }
   }
 
-  if (board.isLoading || courses.isLoading || settings.isLoading) {
+  if (board.isLoading || stages.isLoading || settings.isLoading) {
     return (
       <div>
         <BuilderHeader step={1} title="موك جديد" steps={MOCK_STEPS} crumb="جديد" />
@@ -133,7 +132,7 @@ export default function NewMockPage() {
             </label>
           </div>
           {targets.length === 0 ? (
-            <p className="rounded-[18px] bg-warning-soft px-4 py-3 text-sm text-warning-fg">مفيش كورس أدفانسد EST لسه. اعمليه من صفحة الكورسات الأول.</p>
+            <p className="rounded-[18px] bg-warning-soft px-4 py-3 text-sm text-warning-fg">مرحلة EST · أدفانسد محتاجة مراجعة قبل ما تعملي موك ليها.</p>
           ) : null}
           <p className="text-[13px] text-text-muted">
             بعد كده هترفعي صور أسئلة الامتحان الحقيقي (أو ملف PDF) وتكتبي المفتاح وتحددي درس كل سؤال.

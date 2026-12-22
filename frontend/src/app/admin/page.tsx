@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlertTriangle, BookOpen, CalendarClock, CheckCircle2, FileQuestion, Info, Layers, ListChecks, Users } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, FileQuestion, Info, Layers, ListChecks, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -51,7 +51,6 @@ export default function AdminOverviewPage() {
 
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatTile icon={Users} label="إجمالي الطلاب" value={data.students.total} hint={`${data.students.active} نشط`} />
-            <StatTile icon={BookOpen} label="الكورسات" value={data.courses.total} hint={`${data.courses.published} منشور`} tone="accent" />
             <StatTile icon={Layers} label="المجموعات" value={data.groups.total} />
             <StatTile icon={CalendarClock} label="حصص قادمة (٧ أيام)" value={data.sessions.upcoming_7d} hint={data.sessions.live_now > 0 ? `${data.sessions.live_now} مباشرة الآن` : undefined} />
             <StatTile icon={FileQuestion} label="امتحانات مفتوحة الآن" value={data.exams.open_now} hint={`${data.exams.upcoming_7d} قادمة`} tone="accent" />

@@ -9,8 +9,8 @@ import { StepPreview } from "@/components/builder/step-preview";
 import { StepSchedule } from "@/components/builder/step-schedule";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCourses } from "@/hooks/use-courses";
 import { useExam, useRedrawExam, useUpdateExam } from "@/hooks/use-exams";
+import { useStages } from "@/hooks/use-groups";
 import { ApiError } from "@/lib/api";
 import { sameBlueprint } from "@/lib/builder";
 
@@ -29,7 +29,7 @@ function Builder() {
   const step = (raw === 1 || raw === 3 ? raw : 2) as 1 | 2 | 3;
   const router = useRouter();
   const { data: exam, isLoading, error, refetch } = useExam(id);
-  const { data: courses } = useCourses();
+  const { data: stages } = useStages();
   const redraw = useRedrawExam(id);
   const update = useUpdateExam(id);
   const go = (s: 1 | 2 | 3) => router.push(`/admin/exams/${id}/build?step=${s}`);
@@ -54,13 +54,13 @@ function Builder() {
     );
   }
 
-  const course = courses?.find((c) => c.id === exam.course_id);
+  const stage = stages?.find((s) => s.course_id === exam.course_id);
   const target: TargetOption = {
     value: exam.group_id ? `g:${exam.group_id}` : `c:${exam.course_id}`,
-    label: exam.group_name ?? `كل طلبة ${exam.course_title}`,
+    label: exam.group_name ?? `كل طلبة ${stage?.label ?? exam.course_title}`,
     courseId: exam.course_id,
     groupId: exam.group_id,
-    track: course?.track ?? "est",
+    track: stage?.track ?? "est",
   };
 
   async function submit(v: StepLessonsValues) {
@@ -80,7 +80,7 @@ function Builder() {
     <div>
       <BuilderHeader step={step} title={exam.title} />
       {step === 1 ? (
-        courses ? (
+        stages ? (
           <StepLessons
             key={exam.id}
             targets={[target]}

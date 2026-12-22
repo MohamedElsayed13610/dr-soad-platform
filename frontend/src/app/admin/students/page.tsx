@@ -10,6 +10,7 @@ import {
   UserCog,
   UserPlus,
   UsersRound,
+  FolderInput,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -25,7 +26,8 @@ import { Pagination } from "@/components/ui/pagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/status-badge";
-import { useGroups } from "@/hooks/use-groups";
+import { GroupFormDialog, type GroupFormValues } from "@/components/groups/group-form-dialog";
+import { useGroups, useMoveStudents } from "@/hooks/use-groups";
 import {
   useBulkAction,
   useDeletePreview,
@@ -35,6 +37,7 @@ import {
   type StudentFilters,
 } from "@/hooks/use-students";
 import { api, ApiError, saveBlob } from "@/lib/api";
+import { pickedLabel, studentCount } from "@/lib/groups";
 import type { StudentRow } from "@/lib/types";
 
 const GRADES = ["G10", "G11", "G12"] as const;
@@ -47,6 +50,8 @@ export default function AdminStudentsPage() {
   const [deleteTarget, setDeleteTarget] = useState<StudentRow | null>(null);
   const [generatedPassword, setGeneratedPassword] = useState<{ name: string; password: string } | null>(null);
   const [bulkGroupOpen, setBulkGroupOpen] = useState(false);
+  const [newGroupOpen, setNewGroupOpen] = useState(false);
+  const moveStudents = useMoveStudents();
 
   const { data, isLoading, error, refetch } = useStudents(filters);
   const { data: groupsPage } = useGroups();
@@ -136,6 +141,22 @@ export default function AdminStudentsPage() {
     }
   }
 
+  // «انقليهم لجروب جديد» (SPEC §16 D4, design v2 Main start="move"): one request makes the group
+  // and moves the picked students into it with their points.
+  function moveToNewGroup(values: GroupFormValues) {
+    if (selected.size === 0) return setNewGroupOpen(false);
+    moveStudents.mutate(
+      { studentIds: [...selected], target: { new_group: values } },
+      {
+        onSuccess: ({ group, moved }) => {
+          toast.success(`اتعمل ${group.name} واتنقل له ${studentCount(moved)}`);
+          setSelected(new Set());
+          setNewGroupOpen(false);
+        },
+      },
+    );
+  }
+
   async function exportExcel() {
     try {
       const { blob, filename } = await api.getBlob(`/admin/students/export.xlsx`);
@@ -151,7 +172,7 @@ export default function AdminStudentsPage() {
         <div>
           <span className="text-overline text-primary">STUDENTS</span>
           <h1 className="mt-1 text-h1">الطلاب</h1>
-          <p className="mt-1 text-body-sm text-text-muted">يتم توليد Student ID تلقائيًا عند الإنشاء. الصف بيانات فقط ولا يضيف الطالب تلقائيًا لأي كورس.</p>
+          <p className="mt-1 text-body-sm text-text-muted">يتم توليد Student ID تلقائيًا عند الإنشاء. الصف بيانات بس، والدروس بتيجي من الجروب.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" onClick={exportExcel}>
@@ -204,7 +225,17 @@ export default function AdminStudentsPage() {
           absent. `disabled` is real DOM/browser-enforced, so no click ever reaches the handlers
           below regardless of any state/race-condition bug in this component. */}
       <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-primary-soft px-4 py-3">
-        <span className="text-body-sm font-medium text-primary-soft-fg">{selected.size} محدد</span>
+        <span className="text-body-sm font-medium text-primary-soft-fg">{pickedLabel(selected.size)}</span>
+        <Button
+          size="sm"
+          disabled={selected.size === 0}
+          onClick={() => {
+            moveStudents.reset();
+            setNewGroupOpen(true);
+          }}
+        >
+          <FolderInput size={15} /> انقليهم لجروب جديد
+        </Button>
         <Button size="sm" variant="secondary" disabled={selected.size === 0} onClick={openGroupDialog}>
           <UsersRound size={15} /> إضافة لمجموعة
         </Button>
@@ -248,6 +279,7 @@ export default function AdminStudentsPage() {
                       <td className="p-3"><Checkbox checked={selected.has(s.id)} onCheckedChange={() => toggleOne(s.id)} /></td>
                       <td className="p-3">
                         <Link href={`/admin/students/${s.id}`} className="font-medium text-text hover:text-primary">{s.full_name}</Link>
+                        {s.address ? <div className="mt-0.5 max-w-[260px] truncate text-caption text-text-muted">{s.address}</div> : null}
                       </td>
                       <td className="p-3 ltr text-text-muted">{s.student_code || "—"}</td>
                       <td className="p-3">{s.grade_level ? <Badge tone="neutral">{s.grade_level}</Badge> : <span className="text-text-subtle">—</span>}</td>
@@ -274,6 +306,7 @@ export default function AdminStudentsPage() {
                     <Checkbox checked={selected.has(s.id)} onCheckedChange={() => toggleOne(s.id)} />
                     <Link href={`/admin/students/${s.id}`} className="flex-1 font-medium text-text">{s.full_name}</Link>
                   </div>
+                  {s.address ? <p className="mt-1 text-caption text-text-muted">{s.address}</p> : null}
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     <span className="text-caption ltr">{s.student_code}</span>
                     {s.grade_level ? <Badge tone="neutral">{s.grade_level}</Badge> : null}
@@ -292,6 +325,17 @@ export default function AdminStudentsPage() {
           </>
         )}
       </section>
+
+      <GroupFormDialog
+        key={newGroupOpen ? "move-open" : "move-closed"}
+        open={newGroupOpen && selected.size > 0}
+        onOpenChange={setNewGroupOpen}
+        title="جروب جديد"
+        moving={selected.size}
+        pending={moveStudents.isPending}
+        error={moveStudents.error}
+        onSubmit={moveToNewGroup}
+      />
 
       <Dialog open={groupDialogOpen} onOpenChange={setBulkGroupOpen}>
         <DialogContent className="max-w-sm">
@@ -318,7 +362,7 @@ export default function AdminStudentsPage() {
         description={
           deletePreview.data ? (
             <span>
-              سيتم حذف كل بياناته نهائيًا: {deletePreview.data.enrollments} اشتراك كورس، {deletePreview.data.groups} عضوية مجموعة،{" "}
+              سيتم حذف كل بياناته نهائيًا: {deletePreview.data.groups} عضوية مجموعة،{" "}
               {deletePreview.data.attempts} محاولة امتحان، {deletePreview.data.attendance} سجل حضور.
               كود الطالب لن يُستخدم لطالب آخر أبدًا.
             </span>

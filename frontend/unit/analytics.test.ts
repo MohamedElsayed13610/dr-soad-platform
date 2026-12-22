@@ -16,7 +16,7 @@ test("basics KPIs read like the design", () => {
   const k = kpis(base);
   assert.deepEqual(k.map((x) => [x.label, x.value, x.unit ?? "", x.note]), [
     ["متوسط الكويزات", "39", " / 50", "78% في المتوسط"],
-    ["كويزات اتحلت", "14", "", "من 17 كويز في الكورس"],
+    ["كويزات اتحلت", "14", "", "من 17 كويز في البيزكس"],
     ["دروس خلصتها", "14", " / 17", "فاضل 3 دروس"],
     ["الحضور", "92", "%", "غبت حصة واحدة"],
     ["نقطك", "1,240", "", "الترتيب 4 في الجروب"],
@@ -48,7 +48,7 @@ test("trend note for quizzes and the finished stage note", () => {
   assert.equal(trendNote({ ...base, trend: t([58, 84]) })?.text, "↑ 26% من أول كويز");
   assert.deepEqual(trendNote({ ...base, trend: t([80, 70]) }), { text: "↓ 10% من أول كويز", up: false });
   assert.equal(trendNote({ ...base, trend: t([80]) }), null);
-  assert.equal(sideNote(base), "لما تخلص البيزكس، الدكتورة بتنقلك لكورس الأدفانسد");
+  assert.equal(sideNote(base), "لما تخلص البيزكس، الدكتورة بتنقلك لجروب أدفانسد");
   assert.match(sideNote({ ...base, current_stage: "advanced" }), /^خلصت البيزكس/);
 });
 

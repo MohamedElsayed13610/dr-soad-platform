@@ -120,9 +120,9 @@ export default function BankPage() {
           </div>
         ) : noCourse ? (
           <p className="mt-6 rounded-[22px] border-[1.5px] border-dashed border-border p-6 text-sm text-text-muted">
-            لسه مفيش كورس بيزكس لـ {track.toUpperCase()}. البنك بيتقسم على دروس كورس البيزكس،{" "}
-            <Link href="/admin/courses" className="text-accent">
-              اعملي الكورس وضيفي دروسه
+            لسه مفيش دروس في <bdi dir="ltr">{track.toUpperCase()}</bdi> · بيزكس. البنك بيتقسم على دروس البيزكس،{" "}
+            <Link href="/admin/lessons" className="text-accent">
+              ضيفي الدروس
             </Link>{" "}
             الأول.
           </p>

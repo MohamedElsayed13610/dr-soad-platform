@@ -21,7 +21,7 @@ export default function StudentExamsPage() {
         {isLoading ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-48 w-full" />)}</div>
         ) : (exams?.length || 0) === 0 ? (
-          <EmptyState icon={FileQuestion} title="لا يوجد امتحانات متاحة الآن" description="أي امتحان يفعّله الأدمن لكورساتك هيظهر هنا." />
+          <EmptyState icon={FileQuestion} title="لا يوجد امتحانات متاحة الآن" description="أي امتحان تفعّله الدكتورة لمرحلتك هيظهر هنا." />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {exams?.map((exam) => <ExamCard key={exam.id} exam={exam} />)}

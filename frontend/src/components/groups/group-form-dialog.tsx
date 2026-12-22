@@ -4,21 +4,56 @@ import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Label } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCourses } from "@/hooks/use-courses";
 import type { GroupPayload } from "@/hooks/use-groups";
-import { ApiError } from "@/lib/api";
-import { courseTag } from "@/lib/courses";
+import type { CourseStage, CourseTrack } from "@/lib/courses";
+import { groupFormError, studentCount } from "@/lib/groups";
+import { cn } from "@/lib/utils";
 
-const NO_COURSE = "none";
+export type GroupFormValues = Required<Pick<GroupPayload, "name" | "track" | "stage" | "schedule_text">>;
 
-/** Name, current course and schedule of a group (SPEC §4). Used to create and to edit. */
+const TRACK_OPTIONS: [CourseTrack, string][] = [["est", "EST"], ["sat", "SAT"]];
+const STAGE_OPTIONS: [CourseStage, string][] = [["basics", "بيزكس"], ["advanced", "أدفانسد"]];
+
+// design v2 Main.dc.html, «جروب جديد» dialog.
+const STAGE_NOTE: Record<CourseStage, string> = {
+  basics: "البيزكس: دروس وكويزات، وتحليلاته بنسبة كل درس.",
+  advanced: "الأدفانسد: موك من امتحانات حقيقية، وتحليلاته بسكور الموك. ودروس البيزكس بتفضل ظاهرة للطلبة كمراجعة.",
+};
+
+function Segments<T extends string>({ label, options, value, onChange }: { label: string; options: [T, string][]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label>{label}</Label>
+      <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-1 rounded-[14px] border border-border bg-surface-2 p-1">
+        {options.map(([v, text]) => {
+          const on = v === value;
+          return (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => onChange(v)}
+              className={cn("ds-press min-h-11 rounded-[10px] text-[15px] font-semibold transition-colors", on ? "bg-deep text-on-dark" : "text-text-muted hover:text-text")}
+            >
+              <bdi>{text}</bdi>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Name, track + stage and schedule of a group (SPEC §16 D3: the stage is picked here, never a
+ * course). Used to create, to edit, and as «جروب جديد» when moving picked students (`moving`). */
 export function GroupFormDialog({
   open,
   onOpenChange,
   title,
   submitLabel,
   initial,
+  moving,
   pending,
   error,
   onSubmit,
@@ -26,58 +61,67 @@ export function GroupFormDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
-  submitLabel: string;
-  initial?: { name: string; course_id: number | null; schedule_text: string };
+  submitLabel?: string;
+  initial?: { name: string; track: CourseTrack | null; stage: CourseStage | null; schedule_text: string };
+  /** How many picked students go to the new group (design start="move"). */
+  moving?: number;
   pending: boolean;
   error: unknown;
-  onSubmit: (payload: GroupPayload) => void;
+  onSubmit: (values: GroupFormValues) => void;
 }) {
-  const { data: courses } = useCourses();
-  const [courseId, setCourseId] = useState<string>(initial?.course_id ? String(initial.course_id) : NO_COURSE);
+  const [track, setTrack] = useState<CourseTrack>(initial?.track ?? "est");
+  const [stage, setStage] = useState<CourseStage>(initial?.stage ?? "basics");
+  const [nameError, setNameError] = useState("");
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
-    onSubmit({
-      name: String(form.get("name") || "").trim(),
-      schedule_text: String(form.get("schedule_text") || "").trim(),
-      course_id: courseId === NO_COURSE ? null : Number(courseId),
-    });
+    const name = String(form.get("name") || "").trim();
+    if (!name) return setNameError("اكتبي اسم الجروب");
+    onSubmit({ name, track, stage, schedule_text: String(form.get("schedule_text") || "").trim() });
   }
+
+  const sub = initial
+    ? "تغيير المرحلة بيغيّر الدروس اللي الطلبة شايفينها، ونقطهم زي ما هي."
+    : moving
+      ? `${studentCount(moving)} هيتنقلوا له بنقطهم`
+      : "هيتعمل فاضي، وتضيفي الطلبة بعدين";
+  const save = submitLabel ?? (moving ? `اعملي الجروب وانقلي ${studentCount(moving)}` : "اعملي الجروب");
+  const apiError = groupFormError(error);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>كورس الجروب بيحدد هو في البيزكس ولا الأدفانسد.</DialogDescription>
+          <DialogDescription>{sub}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="flex flex-col gap-4">
+        <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="group-name">اسم الجروب</Label>
-            <Input id="group-name" name="name" required minLength={2} maxLength={140} defaultValue={initial?.name} placeholder="EST بيزكس · السبت" />
+            <Input
+              id="group-name"
+              name="name"
+              maxLength={140}
+              defaultValue={initial?.name}
+              placeholder="مثال: EST الخميس"
+              onChange={() => nameError && setNameError("")}
+              aria-invalid={nameError ? true : undefined}
+              autoFocus
+            />
           </div>
+          <Segments label="التراك" options={TRACK_OPTIONS} value={track} onChange={setTrack} />
+          <Segments label="المرحلة" options={STAGE_OPTIONS} value={stage} onChange={setStage} />
+          <p className="rounded-[14px] bg-primary-soft px-3.5 py-2.5 text-[13px] leading-relaxed text-text">{STAGE_NOTE[stage]}</p>
           <div className="flex flex-col gap-1.5">
-            <Label>الكورس</Label>
-            <Select value={courseId} onValueChange={setCourseId}>
-              <SelectTrigger><SelectValue placeholder="اختاري الكورس" /></SelectTrigger>
-              <SelectContent>
-                {/* A course is changed or promoted, never removed (the API keeps it on null). */}
-                {!initial?.course_id ? <SelectItem value={NO_COURSE}>من غير كورس دلوقتي</SelectItem> : null}
-                {courses?.map((c) => (
-                  <SelectItem key={c.id} value={String(c.id)}>
-                    <bdi dir="ltr">{c.title}</bdi> · {courseTag(c)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label htmlFor="group-schedule">الميعاد</Label>
+            <Input id="group-schedule" name="schedule_text" maxLength={200} defaultValue={initial?.schedule_text} placeholder="مثال: الخميس، 6:00 م" />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="group-schedule">المواعيد</Label>
-            <Input id="group-schedule" name="schedule_text" maxLength={200} defaultValue={initial?.schedule_text} placeholder="السبت والثلاثاء · 5:00 م" />
+          {nameError || apiError ? <p role="alert" className="text-body-sm text-danger-fg">{nameError || apiError}</p> : null}
+          <div className="flex gap-2">
+            <Button loading={pending} className="flex-1">{save}</Button>
+            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>إلغاء</Button>
           </div>
-          {error ? <p className="text-body-sm text-danger-fg">{error instanceof ApiError ? error.message : "حصلت مشكلة، جربي تاني"}</p> : null}
-          <Button loading={pending}>{submitLabel}</Button>
         </form>
       </DialogContent>
     </Dialog>

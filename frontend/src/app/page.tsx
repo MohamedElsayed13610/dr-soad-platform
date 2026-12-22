@@ -89,7 +89,7 @@ export default function LandingPage() {
           </a>
           <nav aria-label="أقسام الصفحة" style={{ display: "flex", gap: 26, fontSize: 15, marginInlineStart: "auto", flexWrap: "wrap" }}>
             <a href="#tracks" style={{ color: "#F7DCE4" }}>المسارات</a>
-            <a href="#how" style={{ color: "#F7DCE4" }}>الكورس</a>
+            <a href="#how" style={{ color: "#F7DCE4" }}>المذاكرة</a>
             <a href="#analytics" style={{ color: "#F7DCE4" }}>بعد الامتحان</a>
             <a href="#results" style={{ color: "#F7DCE4" }}>نتايج الطلبة</a>
           </nav>
@@ -123,7 +123,7 @@ export default function LandingPage() {
                 </svg>
               </WhatsAppLink>
               <a href="#how" className={s.ghost} style={{ display: "inline-flex", alignItems: "center", padding: "16px 24px", borderRadius: 999, border: "1px solid rgba(243,182,198,.45)", color: "#FCEFF3", fontSize: 17 }}>
-                الكورس ماشي إزاي
+                المذاكرة ماشية إزاي
               </a>
             </div>
           </div>
@@ -194,8 +194,8 @@ export default function LandingPage() {
 
       {/* ----------------------------------------------------------------- how ---- */}
       <section id="how" style={{ maxWidth: 1240, margin: "0 auto", padding: "80px 32px" }}>
-        <Kicker>الكورس</Kicker>
-        <h2 className={s.h2} style={{ margin: "8px 0 0", fontWeight: 700 }}>الكورس ماشي إزاي</h2>
+        <Kicker>المذاكرة</Kicker>
+        <h2 className={s.h2} style={{ margin: "8px 0 0", fontWeight: 700 }}>المذاكرة ماشية إزاي</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(260px,100%),1fr))", gap: 20, marginTop: 40 }}>
           <Step n="01" title="البيزكس" badgeBg={PLUM} badgeFg="#F3B6C6" body="شرح المنهج من الأساس، درس درس، بأمثلة واضحة. بعد كل درس كويز قصير تتأكد بيه إنك فهمت، والحصص متسجلة ترجعلها في أي وقت." />
           <Step n="02" title="الأدفانسد" badgeBg={ROSE} badgeFg="var(--theme-on-accent)" body="بعد ما تخلص المنهج، بتحل امتحانات حقيقية من السنين اللي فاتت بنفس الوقت وعدد الأسئلة، عشان يوم الامتحان ميبقاش فيه مفاجآت." />
@@ -293,7 +293,7 @@ export default function LandingPage() {
         <div style={{ position: "relative", overflow: "hidden", borderRadius: 40, background: ROSE, color: "var(--theme-on-accent)", padding: "64px clamp(24px,5vw,48px)", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 28 }}>
           <div style={{ position: "absolute", width: 380, height: 380, borderRadius: "50%", background: PLUM, opacity: 0.25, left: -80, top: -140 }} />
           <div style={{ position: "relative", flex: "1 1 420px", minWidth: 0 }}>
-            <h2 className={s.h2} style={{ margin: 0, fontWeight: 700, lineHeight: 1.25 }}>عايز تحجز أو تسأل عن الكورس؟</h2>
+            <h2 className={s.h2} style={{ margin: 0, fontWeight: 700, lineHeight: 1.25 }}>عايز تحجز أو تسأل عن المواعيد؟</h2>
             <p style={{ margin: "12px 0 0", fontSize: 18, opacity: 0.9 }}>ابعتلنا على واتساب ونرد عليك بكل التفاصيل.</p>
           </div>
           <WhatsAppLink className={s.btn} style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 10, padding: "18px 32px", borderRadius: 999, background: DEEP, color: "#fff", fontSize: 18, fontWeight: 600 }}>

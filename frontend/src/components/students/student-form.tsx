@@ -1,11 +1,9 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input, Label, Textarea } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCourses } from "@/hooks/use-courses";
 import { ApiError } from "@/lib/api";
 import type { StudentCreateInput, StudentDetail, StudentUpdateInput } from "@/lib/types";
 
@@ -21,9 +19,6 @@ interface StudentFormProps {
  * wrapped in a drawer (StudentFormDrawer, used by the students list page). Shared by create/edit
  * since the fields overlap almost entirely. */
 export function StudentFormFields({ mode, initial, loading, error, onSubmit }: StudentFormProps) {
-  const { data: courses } = useCourses();
-  const [courseId, setCourseId] = useState<string>("");
-
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -31,6 +26,7 @@ export function StudentFormFields({ mode, initial, loading, error, onSubmit }: S
       full_name: String(form.get("full_name") || "").trim(),
       email: String(form.get("email") || "").trim() || null,
       phone: String(form.get("phone") || "").trim(),
+      address: String(form.get("address") || "").trim(),
       school: String(form.get("school") || "").trim(),
       guardian_name: String(form.get("guardian_name") || "").trim(),
       guardian_relation: String(form.get("guardian_relation") || "").trim(),
@@ -45,7 +41,6 @@ export function StudentFormFields({ mode, initial, loading, error, onSubmit }: S
     if (mode === "create") {
       const password = String(form.get("password") || "").trim();
       if (password) payload.password = password;
-      if (courseId) payload.course_ids = [Number(courseId)];
     } else {
       payload.student_code = String(form.get("student_code") || "").trim();
     }
@@ -104,6 +99,10 @@ export function StudentFormFields({ mode, initial, loading, error, onSubmit }: S
           <Input id="school" name="school" maxLength={160} defaultValue={initial?.school || ""} />
         </div>
       </div>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="address">العنوان (اختياري)</Label>
+        <Input id="address" name="address" maxLength={200} defaultValue={initial?.address || ""} placeholder="ممكن يتكمل بعدين" />
+      </div>
       <div className="grid grid-cols-3 gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="guardian_name">اسم ولي الأمر</Label>
@@ -124,23 +123,6 @@ export function StudentFormFields({ mode, initial, loading, error, onSubmit }: S
             <Label htmlFor="password">كلمة المرور (اختياري)</Label>
             <Input id="password" name="password" type="text" dir="ltr" minLength={8} placeholder="اتركه فارغًا لتوليد كلمة مرور تلقائيًا" />
           </div>
-          {courses && courses.length > 0 ? (
-            <div className="flex flex-col gap-1.5">
-              <Label>الكورس الأول (اختياري)</Label>
-              <Select value={courseId} onValueChange={setCourseId}>
-                <SelectTrigger>
-                  <SelectValue placeholder="بدون كورس مباشر" />
-                </SelectTrigger>
-                <SelectContent>
-                  {courses.map((c) => (
-                    <SelectItem key={c.id} value={String(c.id)}>
-                      {c.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : null}
         </>
       ) : null}
       <div className="flex flex-col gap-1.5">
@@ -164,7 +146,7 @@ export function StudentFormDrawer(props: StudentFormProps) {
       <DialogHeader>
         <DialogTitle>{props.mode === "create" ? "إضافة طالب جديد" : `تعديل ${props.initial?.full_name}`}</DialogTitle>
         <DialogDescription>
-          {props.mode === "create" ? "سيتم توليد Student ID تلقائيًا بصيغة DS-000001 عند الإنشاء." : "الصف بيانات فقط ولا يضيف الطالب تلقائيًا لأي مجموعة أو كورس."}
+          {props.mode === "create" ? "سيتم توليد Student ID تلقائيًا بصيغة DS-000001 عند الإنشاء." : "الصف بيانات بس، ومبيضيفش الطالب لأي جروب. الدروس بتيجي من الجروب."}
         </DialogDescription>
       </DialogHeader>
       <StudentFormFields {...props} />

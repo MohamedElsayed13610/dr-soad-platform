@@ -14,8 +14,8 @@ type NavItem = { href: string; label: string; icon: ComponentType<{ size?: numbe
 // The design's floating dock (design/Student-Home.dc.html and the other student screens).
 const dock: NavItem[] = [
   { href: "/dashboard", label: "الرئيسية", icon: House },
-  { href: "/courses", label: "الدروس", icon: PlayCircle },
-  { href: "/live", label: "اللايف", icon: Radio, also: ["/lessons"] },
+  { href: "/lessons", label: "الدروس", icon: PlayCircle },
+  { href: "/live", label: "اللايف", icon: Radio },
   { href: "/exams", label: "الامتحانات", icon: ScrollText },
   { href: "/mistakes", label: "أخطائي", icon: BookX },
   { href: "/analytics", label: "تحليلاتي", icon: ChartNoAxesColumn },

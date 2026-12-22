@@ -47,6 +47,9 @@ export interface StudentRow {
   grade_level: Grade | null;
   effective_subscription: SubscriptionStatus;
   guardian_phone: string;
+  phone: string;
+  /** SPEC §16 D15: free text, up to 200 characters. */
+  address: string;
   is_active: boolean;
   last_login_at: string | null;
   groups_count: number;
@@ -62,11 +65,11 @@ export interface StudentEnrollment {
   course_id: number;
   course_title: string;
   expires_at: string | null;
-  source: "direct" | "group";
+  /** Access only comes through the group (SPEC §16 D2). */
+  source: "group";
 }
 
 export interface StudentDetail extends StudentRow {
-  phone: string;
   school: string;
   guardian_name: string;
   guardian_relation: string;
@@ -84,6 +87,7 @@ export interface StudentCreateInput {
   full_name: string;
   email?: string | null;
   phone?: string;
+  address?: string;
   school?: string;
   guardian_name?: string;
   guardian_relation?: string;
@@ -93,13 +97,12 @@ export interface StudentCreateInput {
   subscription_expires_at?: string | null;
   admin_notes?: string;
   password?: string | null;
-  course_ids?: number[];
   group_ids?: number[];
   /** "فعّل بوابة ولي الأمر" (SPEC §12): a parent account on guardian_phone. */
   parent_portal?: boolean;
 }
 
-export type StudentUpdateInput = Partial<Omit<StudentCreateInput, "password" | "course_ids" | "group_ids">> & {
+export type StudentUpdateInput = Partial<Omit<StudentCreateInput, "password" | "group_ids">> & {
   student_code?: string;
   is_active?: boolean;
 };
@@ -181,14 +184,12 @@ export interface StudentNote {
   created_by_name: string;
 }
 
-export type StudentBulkActionType = "activate" | "deactivate" | "add_to_group" | "remove_from_group" | "enroll" | "unenroll" | "delete";
+export type StudentBulkActionType = "activate" | "deactivate" | "add_to_group" | "remove_from_group" | "delete";
 
 export interface StudentBulkActionInput {
   student_ids: number[];
   action: StudentBulkActionType;
   group_id?: number | null;
-  course_id?: number | null;
-  expires_at?: string | null;
 }
 
 export interface DeletePreview {
@@ -221,6 +222,8 @@ export interface AdminGroupCourse {
   id: number;
   title: string;
   expires_at: string | null;
+  /** Advanced groups keep the Basics lessons of their track, read-only (SPEC §16 D5). */
+  is_review: boolean;
 }
 
 export interface AdminGroup {
@@ -462,7 +465,10 @@ export type LiveSessionStatusFilter = "upcoming" | "live" | "ended";
 export interface LiveSessionIn {
   title: string;
   description?: string;
-  course_id: number;
+  /** SPEC §16 R1.7: the form sends track + stage (or only a group); the API resolves the course. */
+  course_id?: number | null;
+  track?: CourseTrack;
+  stage?: CourseStage;
   group_id?: number | null;
   provider?: string;
   join_url: string;
@@ -594,7 +600,10 @@ export type ExamState = "draft" | "upcoming" | "available" | "ended";
 export interface ExamIn {
   title: string;
   description?: string;
-  course_id: number;
+  /** SPEC §16 R1.7: the form sends track + stage (or only a group); the API resolves the course. */
+  course_id?: number | null;
+  track?: CourseTrack;
+  stage?: CourseStage;
   group_id?: number | null;
   duration_minutes?: number;
   passing_score?: number;

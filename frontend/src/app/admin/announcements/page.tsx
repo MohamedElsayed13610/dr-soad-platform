@@ -14,13 +14,13 @@ import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useAnnouncements, useCreateAnnouncement, useDeleteAnnouncement, useUpdateAnnouncement } from "@/hooks/use-announcements";
-import { useCourses } from "@/hooks/use-courses";
+import { useStageFilterOptions } from "@/components/courses/stage-select";
 import { useGroups } from "@/hooks/use-groups";
 import { ApiError } from "@/lib/api";
 import { formatCairo } from "@/lib/cairo-time";
 import type { AdminAnnouncementOut, AnnouncementTargetType } from "@/lib/types";
 
-const TARGET_LABEL: Record<AnnouncementTargetType, string> = { all: "كل الطلاب", course: "كورس محدد", group: "مجموعة محددة" };
+const TARGET_LABEL: Record<AnnouncementTargetType, string> = { all: "كل الطلاب", course: "مرحلة محددة", group: "جروب محدد" };
 
 export default function AdminAnnouncementsPage() {
   const [page, setPage] = useState(1);
@@ -35,7 +35,7 @@ export default function AdminAnnouncementsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-h1">الإعلانات</h1>
-          <p className="mt-1 text-body-sm text-text-muted">إعلانات لكل الطلاب، أو لكورس محدد، أو لمجموعة محددة.</p>
+          <p className="mt-1 text-body-sm text-text-muted">إعلانات لكل الطلبة، أو لمرحلة، أو لجروب واحد.</p>
         </div>
         <Button onClick={() => setCreateOpen(true)}><Plus size={16} /> إعلان جديد</Button>
       </div>
@@ -98,7 +98,7 @@ export default function AdminAnnouncementsPage() {
 function AnnouncementForm({ announcement, onDone }: { announcement?: AdminAnnouncementOut; onDone: () => void }) {
   const create = useCreateAnnouncement();
   const update = useUpdateAnnouncement(announcement?.id ?? 0);
-  const { data: courses } = useCourses();
+  const stageOptions = useStageFilterOptions();
   const { data: groupsPage } = useGroups();
   const [targetType, setTargetType] = useState<AnnouncementTargetType>(announcement?.target_type || "all");
   const [isActive, setIsActive] = useState(announcement?.is_active ?? true);
@@ -144,16 +144,17 @@ function AnnouncementForm({ announcement, onDone }: { announcement?: AdminAnnoun
           <Label htmlFor="target_type">الفئة المستهدفة</Label>
           <select id="target_type" value={targetType} onChange={(e) => setTargetType(e.target.value as AnnouncementTargetType)} className="h-11 rounded-md border border-border bg-surface px-3 text-body-sm">
             <option value="all">كل الطلاب</option>
-            <option value="course">كورس محدد</option>
+            <option value="course">مرحلة محددة</option>
             <option value="group">مجموعة محددة</option>
           </select>
         </div>
         {targetType === "course" ? (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="course_id">الكورس</Label>
-            <select id="course_id" name="course_id" required defaultValue={announcement?.course_id ?? ""} className="h-11 rounded-md border border-border bg-surface px-3 text-body-sm">
-              <option value="" disabled>اختر كورس</option>
-              {(courses || []).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+            <Label htmlFor="course_id">المرحلة</Label>
+            {/* The stage's course stays behind the scenes (SPEC §16 D1). */}
+            <select id="course_id" name="course_id" required key={stageOptions.length} defaultValue={announcement?.course_id ?? ""} className="h-11 rounded-md border border-border bg-surface px-3 text-body-sm">
+              <option value="" disabled>اختاري المرحلة</option>
+              {stageOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </div>
         ) : null}

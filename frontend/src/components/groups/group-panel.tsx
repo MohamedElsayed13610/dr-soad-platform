@@ -5,16 +5,15 @@ import { Check, Pencil, Settings2, X } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { Label } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { percentText } from "@/components/groups/group-lane-card";
-import { useGroupStandings, useMoveMember, usePromoteGroup, useSetPoints } from "@/hooks/use-groups";
+import { useGroupStandings, useMoveMember, useSetPoints } from "@/hooks/use-groups";
 import { ApiError } from "@/lib/api";
-import { STAGE_LABEL, TRACK_LABEL } from "@/lib/courses";
+import { STAGE_LABEL, STAGE_SHORT, TRACK_LABEL, stageLabel } from "@/lib/courses";
 import { cn } from "@/lib/utils";
 import type { GroupCard, StandingRow } from "@/lib/types";
 
@@ -201,31 +200,11 @@ function MoveDialog({
   );
 }
 
-type Candidate = { id: number; title: string };
-
-/** Side panel for the picked group: numbers, members ranked by points (pencil edit), promote / move. */
+/** Side panel for the picked group: numbers, members ranked by points (pencil edit), move a student.
+ * No promote (SPEC §16 D4): students go to a new group from the students screen instead. */
 export function GroupPanel({ groupId, groups }: { groupId: number; groups: GroupCard[] }) {
   const { data, isLoading, error, refetch } = useGroupStandings(groupId);
-  const promote = usePromoteGroup(groupId);
-  const [confirmPromote, setConfirmPromote] = useState(false);
-  const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [moveOpen, setMoveOpen] = useState(false);
-
-  async function runPromote(target: number | null) {
-    try {
-      const updated = await promote.mutateAsync(target);
-      toast.success(`${updated.name} اترقّى لـ ${updated.course_title ?? "الأدفانسد"}`);
-      setConfirmPromote(false);
-      setCandidates(null);
-    } catch (err) {
-      setConfirmPromote(false);
-      if (err instanceof ApiError && err.code === "PROMOTE_TARGET_REQUIRED") {
-        setCandidates((err.details.candidates as Candidate[]) ?? []);
-      } else {
-        toast.error(err instanceof ApiError ? err.message : "الترقية ما تمتش، جربي تاني");
-      }
-    }
-  }
 
   if (error) {
     return (
@@ -245,18 +224,14 @@ export function GroupPanel({ groupId, groups }: { groupId: number; groups: Group
   }
 
   const { group, members } = data;
-  const advanced = group.stage === "advanced";
 
   return (
     <aside key={group.id} className="ds-slide rounded-[28px] border border-border bg-surface p-[22px]" aria-label={`الجروب ${group.name}`}>
       <div className="flex items-center gap-2.5">
         <div className="min-w-0 flex-1">
-          <div className="text-xs text-text-muted">{group.stage ? `كورس ${STAGE_LABEL[group.stage]}` : "من غير كورس"}</div>
+          <div className="text-xs text-text-muted">{group.track && group.stage ? <>ملف الجروب · <bdi>{stageLabel(group.track, group.stage)}</bdi></> : "من غير مرحلة"}</div>
           <h2 className="mt-0.5 truncate text-xl font-bold">{group.name}</h2>
         </div>
-        {group.track ? (
-          <span className="rounded-full bg-primary-soft px-3 py-1 text-xs text-accent-fg" dir="ltr">{TRACK_LABEL[group.track]}</span>
-        ) : null}
         <Link
           href={`/admin/groups/${group.id}`}
           aria-label="إعدادات الجروب"
@@ -284,9 +259,9 @@ export function GroupPanel({ groupId, groups }: { groupId: number; groups: Group
 
       <div className="mt-4 flex flex-col gap-1.5 text-[13px] text-text-muted">
         <span>المواعيد: {group.schedule_text || "لسه متحددتش"} · لايف على المنصة</span>
-        {group.course_title ? (
+        {group.track && group.stage ? (
           <span>
-            الكورس: <bdi dir="ltr">{group.course_title}</bdi>
+            بيدرسوا <bdi dir="ltr">{TRACK_LABEL[group.track]}</bdi> {STAGE_SHORT[group.stage]}
           </span>
         ) : null}
       </div>
@@ -312,58 +287,15 @@ export function GroupPanel({ groupId, groups }: { groupId: number; groups: Group
         >
           حضور الجروب
         </Link>
-        {advanced || !group.course_id ? (
-          <button
-            type="button"
-            onClick={() => setMoveOpen(true)}
-            disabled={members.length === 0}
-            className="ds-press h-[46px] rounded-[14px] border-[1.5px] border-accent bg-surface text-sm font-semibold text-accent-fg disabled:opacity-50"
-          >
-            انقل طالب لجروب تاني بنقطه
-          </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => setConfirmPromote(true)}
-              className="ds-press h-[46px] rounded-[14px] border-[1.5px] border-accent bg-surface text-sm font-semibold text-accent-fg"
-            >
-              رقّي الجروب للأدفانسد
-            </button>
-            {members.length > 0 ? (
-              <button type="button" onClick={() => setMoveOpen(true)} className="text-[13px] text-text-muted underline-offset-4 hover:underline">
-                انقل طالب لجروب تاني بنقطه
-              </button>
-            ) : null}
-          </>
-        )}
+        <button
+          type="button"
+          onClick={() => setMoveOpen(true)}
+          disabled={members.length === 0}
+          className="ds-press h-[46px] rounded-[14px] border-[1.5px] border-accent bg-surface text-sm font-semibold text-accent-fg disabled:opacity-50"
+        >
+          انقل طالب لجروب تاني بنقطه
+        </button>
       </div>
-
-      <ConfirmDialog
-        open={confirmPromote}
-        onOpenChange={setConfirmPromote}
-        title={`رقّي ${group.name} للأدفانسد؟`}
-        description="الجروب وطلبته هيتنقلوا لكورس الأدفانسد بتاع نفس التراك، ونتايج البيزكس بتفضل محفوظة."
-        confirmLabel="رقّي الجروب"
-        loading={promote.isPending}
-        onConfirm={() => void runPromote(null)}
-      />
-
-      <Dialog open={candidates !== null} onOpenChange={(open) => !open && setCandidates(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>أنهي كورس أدفانسد؟</DialogTitle>
-            <DialogDescription>فيه أكتر من كورس أدفانسد لنفس التراك. اختاري اللي الجروب هيتنقل له.</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-2">
-            {candidates?.map((c) => (
-              <Button key={c.id} variant="secondary" loading={promote.isPending && promote.variables === c.id} onClick={() => void runPromote(c.id)}>
-                <bdi dir="ltr">{c.title}</bdi>
-              </Button>
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
 
       <MoveDialog open={moveOpen} onOpenChange={setMoveOpen} group={group} members={members} groups={groups} />
     </aside>

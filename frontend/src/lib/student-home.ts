@@ -13,10 +13,10 @@ export function lessonsLeftText(n: number): string {
 export function heroTitle(points: PointsCardOut | null, course: CourseCard | undefined): string {
   if (!points) return "مستنيين نضيفك لجروب";
   if (points.stage === "advanced") {
-    return points.exams_total ? `إنت في كورس الأدفانسد · حلّيت ${points.exams_done} موك من ${points.exams_total}` : "إنت في كورس الأدفانسد";
+    return points.exams_total ? `إنت في الأدفانسد · حلّيت ${points.exams_done} موك من ${points.exams_total}` : "إنت في الأدفانسد";
   }
   if (points.stage === "basics") {
-    return course ? `إنت في كورس البيزكس · ${lessonsLeftText(course.lesson_count - course.completed_count)}` : "إنت في كورس البيزكس";
+    return course ? `إنت في البيزكس · ${lessonsLeftText(course.lesson_count - course.completed_count)}` : "إنت في البيزكس";
   }
   return `إنت في جروب ${points.group_name}`;
 }

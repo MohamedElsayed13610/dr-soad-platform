@@ -3,13 +3,13 @@
 import { UsersRound } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { GroupFormDialog } from "@/components/groups/group-form-dialog";
+import { GroupFormDialog, type GroupFormValues } from "@/components/groups/group-form-dialog";
 import { GroupLaneCard } from "@/components/groups/group-lane-card";
 import { GroupPanel } from "@/components/groups/group-panel";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCreateGroup, useGroupsBoard, type GroupPayload } from "@/hooks/use-groups";
+import { useCreateGroup, useGroupsBoard } from "@/hooks/use-groups";
 import { ApiError } from "@/lib/api";
 import type { GroupCard } from "@/lib/types";
 
@@ -48,7 +48,7 @@ export default function AdminGroupsPage() {
   // The picked group, or the first one (also after the picked group was deleted elsewhere).
   const selectedId = all.some((g) => g.id === picked) ? picked : (all[0]?.id ?? null);
 
-  function create(payload: GroupPayload) {
+  function create(payload: GroupFormValues) {
     createGroup.mutate(payload, {
       onSuccess: (group) => {
         setCreateOpen(false);
@@ -68,6 +68,7 @@ export default function AdminGroupsPage() {
         <div className="min-w-0 flex-1">
           <div className="text-[13px] text-text-muted">الطلبة</div>
           <h1 className="mt-0.5 text-[28px] font-bold">الجروبات</h1>
+          <p className="mt-1 text-[13px] text-text-muted">كل جروب بتتحدد مرحلته وهو بيتعمل: بيزكس أو أدفانسد</p>
         </div>
         <button
           type="button"
@@ -94,21 +95,21 @@ export default function AdminGroupsPage() {
           <EmptyState
             icon={UsersRound}
             title="لسه مفيش جروبات"
-            description="اعملي جروب واختاري الكورس بتاعه، وبعدين ضيفي الطلبة."
+            description="اعملي جروب واختاري التراك والمرحلة، وبعدين ضيفي الطلبة."
           />
         </div>
       ) : (
         <div className="mt-[22px] flex flex-wrap items-start gap-5">
           <div className="flex min-w-0 flex-[1_1_560px] flex-col gap-4">
             <div className="grid gap-4 md:grid-cols-2">
-              <section aria-label="كورس البيزكس" className="rounded-[28px] bg-primary-soft p-4">
-                <LaneHeader step={1} title="كورس البيزكس" hint="شرح الدروس + كويزات" />
+              <section aria-label="البيزكس" className="rounded-[28px] bg-primary-soft p-4">
+                <LaneHeader step={1} title="البيزكس" hint="شرح الدروس + كويزات" />
                 <div className="flex flex-col gap-3">
                   {data.basics.length ? data.basics.map((g, i) => card(g, "light", i)) : <EmptyLane />}
                 </div>
               </section>
-              <section aria-label="كورس الأدفانسد" className="rounded-[28px] bg-deep p-4 text-on-dark">
-                <LaneHeader step={2} title="كورس الأدفانسد" hint="موك من امتحانات حقيقية" dark />
+              <section aria-label="الأدفانسد" className="rounded-[28px] bg-deep p-4 text-on-dark">
+                <LaneHeader step={2} title="الأدفانسد" hint="موك من امتحانات حقيقية" dark />
                 <div className="flex flex-col gap-3">
                   {data.advanced.length ? data.advanced.map((g, i) => card(g, "dark", i)) : null}
                   <div className="rounded-[20px] border-[1.5px] border-dashed border-on-dark-line p-4 text-[13px] leading-[1.7] text-on-dark-muted">
@@ -119,10 +120,10 @@ export default function AdminGroupsPage() {
             </div>
 
             {data.no_course.length ? (
-              <section aria-label="جروبات من غير كورس" className="rounded-[28px] border border-dashed border-border p-4">
+              <section aria-label="جروبات من غير مرحلة" className="rounded-[28px] border border-dashed border-border p-4">
                 <div className="px-1.5 pb-3">
-                  <strong className="text-base">جروبات من غير كورس</strong>
-                  <p className="mt-0.5 text-xs text-text-muted">اختاري كورس للجروب من الإعدادات عشان يدخل المسار بتاعه.</p>
+                  <strong className="text-base">جروبات من غير مرحلة</strong>
+                  <p className="mt-0.5 text-xs text-text-muted">اختاري التراك والمرحلة من «عدّلي الجروب» عشان الطلبة يشوفوا دروسها.</p>
                 </div>
                 <div className="grid gap-3 md:grid-cols-2">{data.no_course.map((g, i) => card(g, "light", i))}</div>
               </section>
@@ -140,7 +141,6 @@ export default function AdminGroupsPage() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         title="جروب جديد"
-        submitLabel="اعمل الجروب"
         pending={createGroup.isPending}
         error={createGroup.error}
         onSubmit={create}

@@ -26,7 +26,7 @@ export default function NotificationsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-h1">الإشعارات</h1>
-          <p className="mt-1 text-body-sm text-text-muted">إعلانات الإدارة الموجهة لك، لكورساتك، أو لمجموعتك.</p>
+          <p className="mt-1 text-body-sm text-text-muted">إعلانات الإدارة الموجهة لك، لمرحلتك، أو لجروبك.</p>
         </div>
         {hasUnread ? (
           <Button variant="secondary" size="sm" onClick={() => markAllRead.mutate()} loading={markAllRead.isPending}>

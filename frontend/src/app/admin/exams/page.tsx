@@ -14,7 +14,8 @@ import { Pagination } from "@/components/ui/pagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatCairo } from "@/lib/cairo-time";
-import { useCourses } from "@/hooks/use-courses";
+import { StageSelect, useStageFilterOptions } from "@/components/courses/stage-select";
+import { parseStageKey } from "@/lib/courses";
 import { useCreateExam, useExams, type ExamFilters } from "@/hooks/use-exams";
 import { ApiError } from "@/lib/api";
 
@@ -28,7 +29,7 @@ export default function AdminExamsPage() {
   const [createOpen, setCreateOpen] = useState(false);
 
   const { data, isLoading, error, refetch } = useExams(filters);
-  const { data: courses } = useCourses();
+  const stageOptions = useStageFilterOptions();
   const createExam = useCreateExam();
 
   async function handleCreate(e: FormEvent<HTMLFormElement>) {
@@ -37,7 +38,7 @@ export default function AdminExamsPage() {
     try {
       const exam = await createExam.mutateAsync({
         title: String(form.get("title") || "").trim(),
-        course_id: Number(form.get("course_id")),
+        ...parseStageKey(String(form.get("stage_key") || "")),
         duration_minutes: Number(form.get("duration_minutes") || 30),
         passing_score: Number(form.get("passing_score") || 50),
         max_attempts: Number(form.get("max_attempts") || 1),
@@ -80,10 +81,10 @@ export default function AdminExamsPage() {
           </SelectContent>
         </Select>
         <Select value={filters.course_id ? String(filters.course_id) : ALL} onValueChange={(v) => setFilters((f) => ({ ...f, course_id: v === ALL ? undefined : Number(v), page: 1 }))}>
-          <SelectTrigger className="w-48"><SelectValue placeholder="الكورس" /></SelectTrigger>
+          <SelectTrigger className="w-48"><SelectValue placeholder="المرحلة" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>كل الكورسات</SelectItem>
-            {(courses || []).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.title}</SelectItem>)}
+            <SelectItem value={ALL}>كل المراحل</SelectItem>
+            {stageOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
           </SelectContent>
         </Select>
       </section>
@@ -138,11 +139,8 @@ export default function AdminExamsPage() {
               <Input id="title" name="title" required minLength={2} placeholder="مثال: EST English Unit 3" />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="course_id">الكورس</Label>
-              <select id="course_id" name="course_id" required defaultValue="" className="h-11 rounded-md border border-border bg-surface px-3 text-body-sm">
-                <option value="" disabled>اختر كورس</option>
-                {(courses || []).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-              </select>
+              <Label htmlFor="stage_key">المرحلة</Label>
+              <StageSelect />
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div className="flex flex-col gap-1.5">

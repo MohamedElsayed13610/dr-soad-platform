@@ -30,6 +30,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P5 Attendance, student live, lessons | done — 3 parts | `813c570`, `01d0f08` + part 3 |
 | P6 Parent portal, notes, reports | done — 4 parts; backend 376 passed (5 batches), unit 79/79, lint + build green | `7ab0383` `1a17c63` `d57077e` + part 4 |
 | P7 | on hold — waiting for the user's review | |
+| R1 Structure (stages, no courses on screen) | done — 2 parts; backend 391 passed (5 batches), unit 83/83, lint + build green | R1 (1/2), R1 (2/2) |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -221,7 +222,13 @@ review (for example a different parent login method) come first.
 P7 stays on hold. P6 parts 3–4 (reports, monthly report, portal التقارير tab) were finished after the brief was
 written, so R4 only moves them behind the new parent login.
 - [x] R0 setup: brief, designs v2, SPEC §16, questions
-- [ ] R1 structure: stage on the group, courses hidden, no direct enrolment, move students, address
+- [x] R1 structure: stage on the group, courses hidden, no direct enrolment, move students, address
+  (DECISIONS R1-1…R1-10). Part 1 backend: `services/stages.py`, migration 0022 (`is_review`, `address`), promote out,
+  `POST /admin/groups/move-students`, `GET /admin/groups/stages`, group-only access, exams/live by track + stage,
+  Excel address, `app.cli.check_direct_enrolments` (preview: 0), tests `test_stages_r1.py` + `tests/helpers.enroll`.
+  Part 2 frontend: admin الدروس (4 stage tabs), group form with track/stage, no promote / course assignment,
+  "انقليهم لجروب جديد", address, stage pickers, redirects, "كورس" out of every screen; unit tests for the group
+  helpers and redirects. Preview checked (`e2e/.artifacts/preview-r1.mjs`): flows work, no console errors.
 - [ ] R2 lessons as notebooks, video-only page, watch tracking
 - [ ] R3 automatic points
 - [ ] R4 parent portal: login with child code + phone

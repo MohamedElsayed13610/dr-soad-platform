@@ -118,24 +118,6 @@ export function useBulkAction() {
   });
 }
 
-export function useEnrollStudent() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ studentId, courseId, expiresAt }: { studentId: number; courseId: number; expiresAt?: string | null }) =>
-      api.put<StudentDetail>(`/admin/students/${studentId}/enrollments/${courseId}`, { expires_at: expiresAt || null }),
-    onSuccess: () => invalidateStudents(queryClient),
-  });
-}
-
-export function useRemoveEnrollment() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ studentId, courseId }: { studentId: number; courseId: number }) =>
-      api.delete(`/admin/students/${studentId}/enrollments/${courseId}`),
-    onSuccess: () => invalidateStudents(queryClient),
-  });
-}
-
 export function useImportPreview() {
   return useMutation({
     mutationFn: (file: File) => {

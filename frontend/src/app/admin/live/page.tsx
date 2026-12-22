@@ -13,7 +13,8 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useCourses } from "@/hooks/use-courses";
+import { StageSelect, useStageFilterOptions } from "@/components/courses/stage-select";
+import { parseStageKey } from "@/lib/courses";
 import { useGroups } from "@/hooks/use-groups";
 import { useCreateLiveSession, useDeleteLiveSession, useLiveSessions, useUpdateLiveSession, type LiveSessionFilters } from "@/hooks/use-live-sessions";
 import { ApiError } from "@/lib/api";
@@ -44,7 +45,6 @@ function toLocalInput(iso?: string) {
 // hooks it calls (useCreateLiveSession/useUpdateLiveSession) would violate the rules of hooks by
 // having an inconsistent call history across renders.
 function SessionFormContent({ mode, initial, onDone }: { mode: "create" | "edit"; initial?: AdminLiveSession; onDone: () => void }) {
-  const { data: courses } = useCourses();
   const { data: groupsPage } = useGroups();
   const createSession = useCreateLiveSession();
   const updateSession = useUpdateLiveSession(initial?.id ?? 0);
@@ -57,7 +57,7 @@ function SessionFormContent({ mode, initial, onDone }: { mode: "create" | "edit"
     const payload = {
       title: String(form.get("title") || "").trim(),
       description: String(form.get("description") || "").trim(),
-      course_id: Number(form.get("course_id")),
+      ...parseStageKey(String(form.get("stage_key") || "")),
       group_id: groupValue ? Number(groupValue) : null,
       provider: String(form.get("provider") || "Zoom").trim(),
       join_url: String(form.get("join_url") || "").trim(),
@@ -78,7 +78,7 @@ function SessionFormContent({ mode, initial, onDone }: { mode: "create" | "edit"
     <DialogContent side="end">
       <DialogHeader>
         <DialogTitle>{mode === "create" ? "إنشاء حصة لايف" : `تعديل ${initial?.title}`}</DialogTitle>
-        <DialogDescription>اربط الحصة بكورس، واختياريًا بمجموعة واحدة فقط داخل هذا الكورس.</DialogDescription>
+        <DialogDescription>اختاري مرحلة الحصة، واختياريًا جروب واحد بس من المرحلة دي.</DialogDescription>
       </DialogHeader>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
@@ -86,16 +86,13 @@ function SessionFormContent({ mode, initial, onDone }: { mode: "create" | "edit"
           <Input id="title" name="title" required minLength={2} defaultValue={initial?.title} />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="course_id">الكورس</Label>
-          <select id="course_id" name="course_id" required defaultValue={initial?.course_id || ""} className="h-11 rounded-md border border-border bg-surface px-3 text-body-sm">
-            <option value="" disabled>اختر كورس</option>
-            {(courses || []).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-          </select>
+          <Label htmlFor="stage_key">المرحلة</Label>
+          <StageSelect currentCourseId={initial?.course_id} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="group_id">مجموعة محددة (اختياري)</Label>
           <select id="group_id" name="group_id" defaultValue={initial?.group_id || ""} className="h-11 rounded-md border border-border bg-surface px-3 text-body-sm">
-            <option value="">كل طلاب الكورس</option>
+            <option value="">كل طلبة المرحلة</option>
             {(groupsPage?.items || []).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
         </div>
@@ -141,7 +138,7 @@ export default function AdminLivePage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminLiveSession | null>(null);
 
   const { data: sessions, isLoading, error, refetch } = useLiveSessions(filters);
-  const { data: courses } = useCourses();
+  const stageOptions = useStageFilterOptions();
   const deleteSession = useDeleteLiveSession();
 
   async function handleDelete() {
@@ -161,7 +158,7 @@ export default function AdminLivePage() {
         <div>
           <span className="text-overline text-primary">LIVE SESSIONS</span>
           <h1 className="mt-1 text-h1">الحصص اللايف</h1>
-          <p className="mt-1 text-body-sm text-text-muted">أنشئ حصة واربطها بكورس، واختياريًا بمجموعة معينة فقط.</p>
+          <p className="mt-1 text-body-sm text-text-muted">اعملي حصة لمرحلة، واختياريًا لجروب واحد بس.</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="secondary" asChild><Link href="/admin/attendance"><ClipboardList size={17} /> شاشة الحضور</Link></Button>
@@ -180,10 +177,10 @@ export default function AdminLivePage() {
           </SelectContent>
         </Select>
         <Select value={filters.course_id ? String(filters.course_id) : ALL} onValueChange={(v) => setFilters((f) => ({ ...f, course_id: v === ALL ? undefined : Number(v) }))}>
-          <SelectTrigger className="w-48"><SelectValue placeholder="الكورس" /></SelectTrigger>
+          <SelectTrigger className="w-48"><SelectValue placeholder="المرحلة" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>كل الكورسات</SelectItem>
-            {(courses || []).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.title}</SelectItem>)}
+            <SelectItem value={ALL}>كل المراحل</SelectItem>
+            {stageOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
           </SelectContent>
         </Select>
       </section>

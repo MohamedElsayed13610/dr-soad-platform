@@ -46,6 +46,16 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // SPEC §16 D1: "courses" are gone from every screen; old links land on the lessons pages.
+  async redirects() {
+    return [
+      { source: "/courses", destination: "/lessons", permanent: false },
+      { source: "/courses/:id", destination: "/lessons", permanent: false },
+      { source: "/courses/:id/lessons/:lessonId", destination: "/lessons/:lessonId", permanent: false },
+      { source: "/admin/courses", destination: "/admin/lessons", permanent: false },
+      { source: "/admin/courses/:path*", destination: "/admin/lessons", permanent: false },
+    ];
+  },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

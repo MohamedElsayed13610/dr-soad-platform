@@ -12,7 +12,8 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useCourses } from "@/hooks/use-courses";
+import { StageSelect } from "@/components/courses/stage-select";
+import { parseStageKey } from "@/lib/courses";
 import { useGroups } from "@/hooks/use-groups";
 import { useDeleteExam, useExam, useExamDeletePreview, usePublishExam, useUnpublishExam, useUpdateExam } from "@/hooks/use-exams";
 import { toCairoInputValue, fromCairoInputValue } from "@/lib/cairo-time";
@@ -166,7 +167,6 @@ export default function ExamBuilderPage() {
 
 function SettingsTab({ exam }: { exam: AdminExamDetail }) {
   const updateExam = useUpdateExam(exam.id);
-  const { data: courses } = useCourses();
   const { data: groupsPage } = useGroups();
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -179,7 +179,7 @@ function SettingsTab({ exam }: { exam: AdminExamDetail }) {
       await updateExam.mutateAsync({
         title: String(form.get("title") || "").trim(),
         description: String(form.get("description") || "").trim(),
-        course_id: Number(form.get("course_id")),
+        ...parseStageKey(String(form.get("stage_key") || "")),
         group_id: groupValue ? Number(groupValue) : null,
         duration_minutes: Number(form.get("duration_minutes") || 30),
         passing_score: Number(form.get("passing_score") || 50),
@@ -205,15 +205,13 @@ function SettingsTab({ exam }: { exam: AdminExamDetail }) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="course_id">الكورس</Label>
-          <select id="course_id" name="course_id" required defaultValue={exam.course_id} className="h-11 rounded-md border border-border bg-surface px-3 text-body-sm">
-            {(courses || []).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-          </select>
+          <Label htmlFor="stage_key">المرحلة</Label>
+          <StageSelect currentCourseId={exam.course_id} />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="group_id">مجموعة محددة (اختياري)</Label>
           <select id="group_id" name="group_id" defaultValue={exam.group_id || ""} className="h-11 rounded-md border border-border bg-surface px-3 text-body-sm">
-            <option value="">كل طلاب الكورس</option>
+            <option value="">كل طلبة المرحلة</option>
             {(groupsPage?.items || []).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
         </div>

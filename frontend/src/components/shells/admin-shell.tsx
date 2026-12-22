@@ -17,7 +17,7 @@ const mainNav: NavItem[] = [
   { href: "/admin", label: "الرئيسية", icon: House },
   { href: "/admin/students", label: "الطلبة", icon: UserRound },
   { href: "/admin/groups", label: "الجروبات", icon: UsersRound },
-  { href: "/admin/courses", label: "الكورسات", icon: BookOpen },
+  { href: "/admin/lessons", label: "الدروس", icon: BookOpen },
   { href: "/admin/live", label: "اللايف", icon: Radio },
   { href: "/admin/attendance", label: "الحضور", icon: ClipboardCheck },
   { href: "/admin/bank", label: "بنك الأسئلة", icon: Library },

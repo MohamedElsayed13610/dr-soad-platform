@@ -131,7 +131,7 @@ export default function AdminReportsPage() {
         )}
         {group?.stage ? (
           <span className="flex h-10 items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5">
-            <span className="text-text-muted">الكورس:</span> <strong>{STAGE[group.stage]}</strong>
+            <span className="text-text-muted">المرحلة:</span> <strong>{STAGE[group.stage]}</strong>
           </span>
         ) : null}
       </div>
@@ -139,7 +139,7 @@ export default function AdminReportsPage() {
       {board && groups.length === 0 && kind !== "subscriptions" ? (
         <p className="mt-4 rounded-[26px] border border-border bg-surface p-[22px] text-sm text-text-muted">لسه مفيش جروبات.</p>
       ) : kind === "exam" && examId === null && !exams.isPending ? (
-        <p className="mt-4 rounded-[26px] border border-border bg-surface p-[22px] text-sm text-text-muted">مفيش امتحانات لكورس الجروب ده.</p>
+        <p className="mt-4 rounded-[26px] border border-border bg-surface p-[22px] text-sm text-text-muted">مفيش امتحانات لمرحلة الجروب ده.</p>
       ) : current.error ? (
         <div className="mt-4"><ErrorState message={current.error instanceof ApiError ? current.error.message : "تعذر تحميل التقرير"} onRetry={() => current.refetch()} /></div>
       ) : (

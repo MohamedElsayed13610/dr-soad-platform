@@ -29,7 +29,7 @@ const STAGES: { value: CourseStage; label: string }[] = [
   { value: "advanced", label: "الأدفانسد" },
 ];
 
-const EMPTY = { name: "", phone: "", school: "", guardianName: "", guardianPhone: "", guardianRelation: "" };
+const EMPTY = { name: "", phone: "", address: "", school: "", guardianName: "", guardianPhone: "", guardianRelation: "" };
 
 /** "2027-01-31" (end of that day in the browser) → still active? Empty means no end date. */
 export function subscriptionActive(date: string, now = new Date()): boolean {
@@ -128,6 +128,7 @@ export function AddStudentForm() {
       const result = await create.mutateAsync({
         full_name: form.name.trim(),
         phone: form.phone.trim(),
+        address: form.address.trim(),
         school: form.school.trim(),
         guardian_name: form.guardianName.trim(),
         guardian_phone: form.guardianPhone.trim(),
@@ -196,6 +197,11 @@ export function AddStudentForm() {
                 السنة الدراسية
                 <Options value={grade} options={GRADES} onPick={setGrade} />
               </div>
+              <div className="sm:col-span-2">
+                <Field label="العنوان (اختياري)">
+                  <input className={inputClass} value={form.address} onChange={set("address")} maxLength={200} placeholder="ممكن يتكمل بعدين" />
+                </Field>
+              </div>
             </div>
           </Section>
 
@@ -206,7 +212,7 @@ export function AddStudentForm() {
                 <Options value={track} options={TRACKS} latin onPick={(v) => { setTrack(v); setGroupId(null); }} />
               </div>
               <div className="flex flex-col gap-1.5 text-[13px] text-text-muted">
-                الكورس اللي هيبدأ بيه
+                المرحلة
                 <Options value={stage} options={STAGES} onPick={(v) => { setStage(v); setGroupId(null); }} />
               </div>
             </div>

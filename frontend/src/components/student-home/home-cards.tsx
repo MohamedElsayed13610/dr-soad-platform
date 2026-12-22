@@ -92,7 +92,7 @@ export function ContinueCard({
     <section aria-label="كمّل من مكانك" className={cn(card, "bg-primary-soft p-[26px] lg:col-span-5")}>
       <h2 className="text-[17px] font-semibold">كمّل من مكانك</h2>
       {course ? (
-        <Link href={`/courses/${course.id}`} className="mt-4 flex items-center gap-3.5 rounded-[22px] bg-[var(--theme-bg)] p-[18px] text-on-dark">
+        <Link href="/lessons" className="mt-4 flex items-center gap-3.5 rounded-[22px] bg-[var(--theme-bg)] p-[18px] text-on-dark">
           <span className="flex size-[52px] flex-none items-center justify-center rounded-2xl bg-accent text-on-accent">
             <PlayCircle size={24} aria-hidden />
           </span>
@@ -133,20 +133,20 @@ export function ContinueCard({
 /** The student's courses as compact rows (the old dashboard's grid, in the design's card style). */
 export function CoursesCard({ courses }: { courses: CourseCard[] }) {
   return (
-    <section aria-label="كورساتك" className={cn(card, "border border-border bg-surface p-[26px] lg:col-span-7")}>
+    <section aria-label="دروسك" className={cn(card, "border border-border bg-surface p-[26px] lg:col-span-7")}>
       <div className="flex items-center justify-between">
-        <h2 className="text-[17px] font-semibold">كورساتك</h2>
-        <Link href="/courses" className="text-[13px] text-accent">
+        <h2 className="text-[17px] font-semibold">دروسك</h2>
+        <Link href="/lessons" className="text-[13px] text-accent">
           عرض الكل
         </Link>
       </div>
       {courses.length === 0 ? (
-        <p className="mt-4 text-sm text-text-muted">لسه مفيش كورسات متاحة. أي كورس يضيفه الأدمن لحسابك هيظهر هنا.</p>
+        <p className="mt-4 text-sm text-text-muted">لسه مفيش دروس متاحة. أول ما تدخل جروب، دروس مرحلتك هتظهر هنا.</p>
       ) : (
         <ul className="mt-3 flex flex-col">
           {courses.slice(0, 4).map((c) => (
             <li key={c.id}>
-              <Link href={`/courses/${c.id}`} className="flex items-center gap-3.5 rounded-2xl px-2.5 py-3 transition-colors hover:bg-primary-soft">
+              <Link href="/lessons" className="flex items-center gap-3.5 rounded-2xl px-2.5 py-3 transition-colors hover:bg-primary-soft">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-medium">
                     <bdi dir="ltr">{c.title}</bdi>

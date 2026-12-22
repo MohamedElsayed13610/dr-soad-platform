@@ -15,7 +15,7 @@ import { safeHref } from "@/lib/safe-url";
 import type { AccessBlockedReason } from "@/lib/types";
 
 const ACCESS_BLOCKED_MESSAGE: Record<AccessBlockedReason, string> = {
-  subscription_expired: "انتهى اشتراكك — تواصل معنا لتجديده والوصول لكل الكورسات.",
+  subscription_expired: "انتهى اشتراكك — تواصل معنا لتجديده والوصول لكل الدروس.",
   subscription_pending: "اشتراكك قيد المراجعة حاليًا — هيتفعّل قريبًا.",
   subscription_suspended: "تم إيقاف اشتراكك مؤقتًا — تواصل مع الإدارة.",
 };

@@ -2,9 +2,9 @@
 import { lessonsLeftText } from "@/lib/student-home";
 import type { AnalyticsLesson, AnalyticsOut, AnalyticsStage, AnalyticsWeek } from "@/lib/types";
 
-export const STAGE_TAB: Record<AnalyticsStage, string> = { basics: "كورس البيزكس", advanced: "كورس الأدفانسد" };
-export const PAGE_TITLE: Record<AnalyticsStage, string> = { basics: "مستواك في كورس البيزكس", advanced: "مستواك في كورس الأدفانسد" };
-export const CHART_TITLE: Record<AnalyticsStage, string> = { basics: "نسبتك في الكويزات على مدار الكورس", advanced: "سكورك في الموك من موك للتاني" };
+export const STAGE_TAB: Record<AnalyticsStage, string> = { basics: "البيزكس", advanced: "الأدفانسد" };
+export const PAGE_TITLE: Record<AnalyticsStage, string> = { basics: "مستواك في البيزكس", advanced: "مستواك في الأدفانسد" };
+export const CHART_TITLE: Record<AnalyticsStage, string> = { basics: "نسبتك في الكويزات على مدار البيزكس", advanced: "سكورك في الموك من موك للتاني" };
 export const MAP_TITLE: Record<AnalyticsStage, string> = { basics: "خريطة الدروس", advanced: "أداءك في الموك حسب الدرس" };
 
 export type Kpi = { label: string; value: string; unit?: string; note: string; ltrNote?: boolean };
@@ -64,7 +64,7 @@ export function kpis(data: AnalyticsOut, now: Date = new Date()): Kpi[] {
     b?.avg_points != null && b.avg_total != null
       ? { label: "متوسط الكويزات", value: String(Math.round(b.avg_points)), unit: ` / ${Math.round(b.avg_total)}`, note: `${b.avg_percentage ?? 0}% في المتوسط` }
       : { label: "متوسط الكويزات", value: "—", note: "لسه ما حليتش كويز" },
-    { label: "كويزات اتحلت", value: String(b?.quizzes_done ?? 0), note: `من ${b?.quizzes_total ?? 0} كويز في الكورس` },
+    { label: "كويزات اتحلت", value: String(b?.quizzes_done ?? 0), note: `من ${b?.quizzes_total ?? 0} كويز في البيزكس` },
     { label: "دروس خلصتها", value: String(b?.lessons_done ?? 0), unit: ` / ${b?.lessons_total ?? 0}`, note: lessonsLeftText(left).replace("فاضلك", "فاضل") },
     attendanceKpi(data.attendance),
     pointsKpi(data.points),
@@ -92,7 +92,7 @@ export function sideNote(data: AnalyticsOut): string {
   if (data.stage === "basics") {
     return data.current_stage === "advanced"
       ? "خلصت البيزكس · نتايجه فاضلة هنا ترجعلها وقت ما تحب"
-      : "لما تخلص البيزكس، الدكتورة بتنقلك لكورس الأدفانسد";
+      : "لما تخلص البيزكس، الدكتورة بتنقلك لجروب أدفانسد";
   }
   const diff = change(data);
   if (diff === null) return data.trend.length ? "كمّل الموك الجاية عشان تشوف تقدمك" : "أول موك هتحله هيظهر هنا";

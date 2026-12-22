@@ -200,7 +200,7 @@ export default function StudentProfilePage() {
         description={
           deletePreview.data ? (
             <span>
-              هيتمسح كل اللي يخصه نهائيًا: {deletePreview.data.enrollments} كورس، {deletePreview.data.groups} جروب، {deletePreview.data.attempts} محاولة امتحان،{" "}
+              هيتمسح كل اللي يخصه نهائيًا: {deletePreview.data.groups} جروب، {deletePreview.data.attempts} محاولة امتحان،{" "}
               {deletePreview.data.attendance} حضور. الكود بتاعه مش هيتدّى لطالب تاني.
             </span>
           ) : (

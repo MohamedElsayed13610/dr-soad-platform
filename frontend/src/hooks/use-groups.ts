@@ -2,9 +2,29 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
+import type { CourseStage, CourseTrack } from "@/lib/courses";
 import type { AdminGroup, GroupStandings, GroupsBoard, Page, StudentRow } from "@/lib/types";
 
-export type GroupPayload = { name: string; description?: string; course_id?: number | null; schedule_text?: string };
+/** SPEC §16 D3: a group carries a track + stage, never a course. */
+export type GroupPayload = { name: string; description?: string; track?: CourseTrack; stage?: CourseStage; schedule_text?: string };
+
+/** One of the four stages (admin الدروس tabs). `course_id` is null while the stage is duplicated. */
+export type Stage = {
+  track: CourseTrack;
+  stage: CourseStage;
+  label: string;
+  course_id: number | null;
+  lessons_count: number;
+  duplicated: { id: number; title: string }[];
+};
+
+export function useStages() {
+  return useQuery<Stage[]>({
+    queryKey: ["admin", "stages"],
+    queryFn: () => api.get<Stage[]>("/admin/groups/stages"),
+    staleTime: 5 * 60_000,
+  });
+}
 
 export function useGroups(q?: string) {
   return useQuery<Page<AdminGroup>>({
@@ -89,23 +109,6 @@ export function useAddByGrade(groupId: number) {
   });
 }
 
-export function useAssignCourse(groupId: number) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ courseId, expiresAt }: { courseId: number; expiresAt?: string | null }) =>
-      api.put<AdminGroup>(`/admin/groups/${groupId}/courses/${courseId}`, { expires_at: expiresAt || null }),
-    onSuccess: () => invalidateGroups(queryClient, groupId),
-  });
-}
-
-export function useRemoveCourse(groupId: number) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (courseId: number) => api.delete<AdminGroup>(`/admin/groups/${groupId}/courses/${courseId}`),
-    onSuccess: () => invalidateGroups(queryClient, groupId),
-  });
-}
-
 // --- P1: lanes, standings and manual points (SPEC §4, design Admin-Groups) ---
 
 /** Both lanes in one request: cards with progress, members, attendance and average. */
@@ -136,16 +139,6 @@ export function useSetPoints(groupId: number) {
   });
 }
 
-/** 409 PROMOTE_TARGET_REQUIRED carries details.candidates when the track has several advanced courses. */
-export function usePromoteGroup(groupId: number) {
-  const queryClient = useQueryClient();
-  return useMutation<AdminGroup, ApiError, number | null>({
-    mutationFn: (targetCourseId) => api.post<AdminGroup>(`/admin/groups/${groupId}/promote`, { target_course_id: targetCourseId }),
-    onSuccess: () => invalidateGroups(queryClient, groupId),
-    meta: { silent: true },
-  });
-}
-
 export function useMoveMember(groupId: number) {
   const queryClient = useQueryClient();
   return useMutation<GroupStandings, ApiError, { studentId: number; toGroupId: number }>({
@@ -156,6 +149,22 @@ export function useMoveMember(groupId: number) {
       // Member counts on both cards and the target group's standings changed.
       queryClient.invalidateQueries({ queryKey: ["admin", "groups"], predicate: (q) => q.queryKey[3] !== "standings" || q.queryKey[2] !== groupId });
     },
+    meta: { silent: true },
+  });
+}
+
+export type MoveTarget = { group_id: number } | { new_group: { name: string; track: CourseTrack; stage: CourseStage; schedule_text: string } };
+
+/** SPEC §16 D4 "انقليهم لجروب جديد": the students move with their points. */
+export function useMoveStudents() {
+  const queryClient = useQueryClient();
+  return useMutation<{ group: AdminGroup; moved: number }, ApiError, { studentIds: number[]; target: MoveTarget }>({
+    mutationFn: ({ studentIds, target }) => api.post("/admin/groups/move-students", { student_ids: studentIds, target }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "groups"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "students"] });
+    },
+    // The new-group dialog shows the error itself.
     meta: { silent: true },
   });
 }

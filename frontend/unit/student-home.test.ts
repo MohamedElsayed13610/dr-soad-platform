@@ -17,9 +17,9 @@ test("lessons left agree with the number", () => {
 });
 
 test("hero title follows the current stage (design Student-Home)", () => {
-  assert.equal(heroTitle(card(), course(17, 14)), "إنت في كورس البيزكس · فاضلك 3 دروس");
-  assert.equal(heroTitle(card({ stage: "advanced", exams_done: 3, exams_total: 8 }), undefined), "إنت في كورس الأدفانسد · حلّيت 3 موك من 8");
-  assert.equal(heroTitle(card({ stage: "advanced" }), undefined), "إنت في كورس الأدفانسد");
+  assert.equal(heroTitle(card(), course(17, 14)), "إنت في البيزكس · فاضلك 3 دروس");
+  assert.equal(heroTitle(card({ stage: "advanced", exams_done: 3, exams_total: 8 }), undefined), "إنت في الأدفانسد · حلّيت 3 موك من 8");
+  assert.equal(heroTitle(card({ stage: "advanced" }), undefined), "إنت في الأدفانسد");
   assert.equal(heroTitle(card({ stage: null, group_name: "SAT" }), undefined), "إنت في جروب SAT");
   assert.equal(heroTitle(null, undefined), "مستنيين نضيفك لجروب");
 });

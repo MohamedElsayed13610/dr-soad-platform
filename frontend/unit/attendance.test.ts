@@ -15,7 +15,7 @@ test("phase, pill labels and the session line", () => {
   assert.equal(pillLabel(live.starts_at, new Date(now)), "النهارده · السبت");
   assert.equal(pillLabel("2026-12-09T15:00:00Z", new Date(now)), "الأربعاء 9 ديسمبر");
   assert.equal(sessionLine(live, now), "بدأت 5:00 م · مدتها 90 دقيقة · 12 طالب في الجروب");
-  assert.equal(sessionLine({ ...s(4, "2026-12-09T15:00:00Z", 60), group_id: null }, now), "كانت 5:00 م · مدتها 60 دقيقة · 12 طالب في الكورس");
+  assert.equal(sessionLine({ ...s(4, "2026-12-09T15:00:00Z", 60), group_id: null }, now), "كانت 5:00 م · مدتها 60 دقيقة · 12 طالب في المرحلة");
   assert.match(sessionLine(s(5, "2026-12-13T15:00:00Z"), now), /^بتبدأ الأحد 13 ديسمبر 5:00 م/);
 });
 

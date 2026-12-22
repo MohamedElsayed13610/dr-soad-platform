@@ -45,7 +45,7 @@ export function sessionLine(s: Pick<AdminLiveSession, "starts_at" | "ends_at" | 
   const minutes = Math.round((Date.parse(s.ends_at) - Date.parse(s.starts_at)) / 60_000);
   const phase = phaseOf(s, now);
   const start = phase === "upcoming" ? `بتبدأ ${pillLabel(s.starts_at, new Date(now))} ${cairoTime(s.starts_at)}` : `${phase === "live" ? "بدأت" : "كانت"} ${cairoTime(s.starts_at)}`;
-  return `${start} · مدتها ${minutes} دقيقة · ${s.audience_count} طالب ${s.group_id ? "في الجروب" : "في الكورس"}`;
+  return `${start} · مدتها ${minutes} دقيقة · ${s.audience_count} طالب ${s.group_id ? "في الجروب" : "في المرحلة"}`;
 }
 
 /** Minutes after the start (a late join); null before the start or without a join. */

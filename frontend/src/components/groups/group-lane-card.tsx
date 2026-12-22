@@ -8,7 +8,7 @@ export function percentText(value: number | null | undefined): string {
 }
 
 export function progressLabel(card: GroupCard): string {
-  if (!card.course_id) return "لسه من غير كورس";
+  if (!card.course_id) return "لسه من غير مرحلة";
   return card.stage === "advanced"
     ? `حلّوا ${card.progress_done} من ${card.progress_total} موك`
     : `خلصوا ${card.progress_done} من ${card.progress_total} درس`;

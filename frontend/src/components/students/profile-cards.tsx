@@ -1,12 +1,9 @@
 "use client";
 
-import { Eye, EyeOff, Plus, Trash2, X } from "lucide-react";
+import { Eye, EyeOff, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useCourses } from "@/hooks/use-courses";
 import { useNoteActions } from "@/hooks/use-parent-admin";
-import { useEnrollStudent, useRemoveEnrollment } from "@/hooks/use-students";
 import type { CourseStage } from "@/lib/courses";
 import { scoreTone } from "@/lib/stickers";
 import {
@@ -96,7 +93,7 @@ export function ScoresCard({ data }: { data: StudentOverview }) {
               onClick={() => setStage(s)}
               className={cn("rounded-full px-3.5 py-[7px] text-xs", stage === s ? "bg-primary text-primary-fg" : "text-text-muted")}
             >
-              كورس {STAGE_NAME[s]}
+              {STAGE_NAME[s]}
             </button>
           ))}
         </div>
@@ -122,7 +119,7 @@ export function ScoresCard({ data }: { data: StudentOverview }) {
           </div>
         </>
       ) : (
-        <p className="mt-6 text-sm text-text-muted">لسه مفيش درجات في كورس {STAGE_NAME[stage]}.</p>
+        <p className="mt-6 text-sm text-text-muted">لسه مفيش درجات في {STAGE_NAME[stage]}.</p>
       )}
     </section>
   );
@@ -256,80 +253,25 @@ export function NotesCard({ data }: { data: StudentOverview }) {
   );
 }
 
-/** الكورسات: course access (direct grants can be removed; group grants follow the group). */
+/** الدروس: what the student sees, all through the group (SPEC §16 D2: no direct enrolment). */
 export function AccessCard({ data }: { data: StudentOverview }) {
   const student = data.student;
-  const remove = useRemoveEnrollment();
-  const [adding, setAdding] = useState(false);
   return (
-    <section aria-label="الكورسات" className={cn(card, "lg:col-span-5")}>
-      <div className="flex items-center justify-between">
-        <h2 className="text-[17px] font-semibold">الكورسات</h2>
-        {!adding ? (
-          <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-1 text-[13px] text-accent">
-            <Plus size={15} aria-hidden /> إضافة كورس
-          </button>
-        ) : null}
-      </div>
+    <section aria-label="الدروس" className={cn(card, "lg:col-span-5")}>
+      <h2 className="text-[17px] font-semibold">الدروس</h2>
+      <p className="mt-0.5 text-xs text-text-muted">بتيجي من مرحلة الجروب. عشان تغيّريها انقليه لجروب تاني.</p>
       <ul className="mt-3 flex flex-col gap-2">
-        {student.enrollments.length === 0 ? <li className="text-sm text-text-muted">مفيش كورسات متاحة للطالب.</li> : null}
+        {student.enrollments.length === 0 ? <li className="text-sm text-text-muted">لسه مش في جروب، فمفيش دروس ظاهرة له.</li> : null}
         {student.enrollments.map((e) => (
-          <li key={`${e.source}-${e.course_id}`} className="flex items-center gap-2 rounded-2xl border border-border px-3.5 py-2.5 text-sm">
+          <li key={e.course_id} className="flex items-center gap-2 rounded-2xl border border-border px-3.5 py-2.5 text-sm">
             <bdi dir="ltr" className="min-w-0 flex-1 truncate">
               {e.course_title}
             </bdi>
-            <span className="flex-none text-xs text-text-muted">{e.source === "group" ? "عن طريق الجروب" : "مباشر"}</span>
-            {e.source === "direct" ? (
-              <button
-                type="button"
-                onClick={() => remove.mutate({ studentId: student.id, courseId: e.course_id })}
-                className="flex-none text-text-subtle hover:text-danger-fg"
-                aria-label={`شيل ${e.course_title}`}
-              >
-                <X size={15} />
-              </button>
-            ) : null}
+            <span className="flex-none text-xs text-text-muted">عن طريق الجروب</span>
           </li>
         ))}
       </ul>
-      {adding ? <AddCourse studentId={student.id} taken={student.enrollments.map((e) => e.course_id)} onDone={() => setAdding(false)} /> : null}
     </section>
-  );
-}
-
-// Loads the course list only when "إضافة كورس" is opened.
-function AddCourse({ studentId, taken, onDone }: { studentId: number; taken: number[]; onDone: () => void }) {
-  const { data: courses } = useCourses();
-  const enroll = useEnrollStudent();
-  const options = (courses ?? []).filter((c) => !taken.includes(c.id));
-  return (
-    <div className="mt-3 flex items-center gap-2">
-      <Select
-        onValueChange={async (v) => {
-          try {
-            await enroll.mutateAsync({ studentId, courseId: Number(v) });
-            toast.success("اتضاف الكورس");
-            onDone();
-          } catch {
-            // global toast
-          }
-        }}
-      >
-        <SelectTrigger aria-label="اختاري كورس">
-          <SelectValue placeholder={courses ? (options.length ? "اختاري كورس" : "كل الكورسات متاحة له") : "بيحمّل…"} />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((c) => (
-            <SelectItem key={c.id} value={String(c.id)}>
-              {c.title}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <button type="button" onClick={onDone} className="text-[13px] text-text-muted">
-        إلغاء
-      </button>
-    </div>
   );
 }
 

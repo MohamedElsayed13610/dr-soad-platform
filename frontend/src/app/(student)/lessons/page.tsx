@@ -14,14 +14,14 @@ export default function RecordedLessonsPage() {
   return (
     <div>
       <h1 className="text-h1">الدروس المسجلة</h1>
-      <p className="mt-1 text-body-sm text-text-muted">كل الدروس مجمّعة حسب الكورس.</p>
+      <p className="mt-1 text-body-sm text-text-muted">كل الدروس مجمّعة حسب المرحلة.</p>
 
       <div className="mt-6 flex flex-col gap-4">
         {error ? <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل الدروس"} onRetry={() => refetch()} /> : null}
         {isLoading ? (
           <div className="flex flex-col gap-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-40 w-full" />)}</div>
         ) : (groups?.length || 0) === 0 ? (
-          <EmptyState icon={PlayCircle} title="لا توجد دروس مسجلة بعد" description="الدروس المسجلة لكورساتك هتظهر هنا." />
+          <EmptyState icon={PlayCircle} title="لا توجد دروس مسجلة بعد" description="الدروس المسجلة لمرحلتك هتظهر هنا." />
         ) : (
           groups?.map((group) => (
             <div key={group.course_id} className="rounded-lg border border-border bg-surface">
@@ -30,7 +30,7 @@ export default function RecordedLessonsPage() {
               </div>
               <div className="flex flex-col divide-y divide-border">
                 {group.lessons.map((lesson) => (
-                  <Link key={lesson.id} href={`/courses/${group.course_id}/lessons/${lesson.id}`} className="flex items-center justify-between gap-3 px-5 py-3.5 text-body-sm hover:bg-surface-2">
+                  <Link key={lesson.id} href={`/lessons/${lesson.id}`} className="flex items-center justify-between gap-3 px-5 py-3.5 text-body-sm hover:bg-surface-2">
                     <span className="flex items-center gap-3">
                       {lesson.completed ? <CheckCircle2 size={19} className="text-success-fg" /> : <Circle size={19} className="text-text-subtle" />}
                       {lesson.title}

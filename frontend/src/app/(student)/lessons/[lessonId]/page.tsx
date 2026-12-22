@@ -25,19 +25,20 @@ function LessonNotFound() {
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-[24px] border border-border bg-surface-2 px-6 py-14 text-center">
       <FileQuestion size={28} className="text-text-muted" />
       <h2 className="text-h3">الدرس ده مش موجود أو مش متاح ليك</h2>
-      <p className="text-body-sm text-text-muted">اتأكد إنك مشترك في الكورس، أو إن اللينك صح.</p>
-      <Button asChild className="mt-2"><Link href="/courses">الدروس</Link></Button>
+      <p className="text-body-sm text-text-muted">اتأكد إن اللينك صح، أو ارجع لقايمة الدروس.</p>
+      <Button asChild className="mt-2"><Link href="/lessons">الدروس</Link></Button>
     </div>
   );
 }
 
 /** SPEC §13 / design Student-Lessons. */
 export default function LessonPlayerPage() {
-  const params = useParams<{ id: string; lessonId: string }>();
-  const courseId = Number(params.id);
+  const params = useParams<{ lessonId: string }>();
   const lessonId = Number(params.lessonId);
 
   const lesson = useMyLessonDetail(lessonId);
+  // The lesson says which stage it belongs to; its outline comes from there (SPEC §16 D1: no course in the URL).
+  const courseId = lesson.data?.course_id ?? null;
   const course = useMyCourseDetail(courseId);
 
   if (lesson.isLoading || course.isLoading) {
@@ -55,7 +56,7 @@ export default function LessonPlayerPage() {
   // the URL that doesn't match is treated as not found, not as an error.
   const err = lesson.error ?? course.error;
   if (err instanceof ApiError && err.status !== 404) return <ErrorState message={err.message} onRetry={() => { lesson.refetch(); course.refetch(); }} />;
-  if (err || !lesson.data || !course.data || lesson.data.course_id !== courseId) return <LessonNotFound />;
+  if (err || !lesson.data || !course.data || lesson.data.course_id !== course.data.course.id) return <LessonNotFound />;
 
   const outline = courseOutline(course.data.sections, lessonId);
   return <LessonScreen lesson={lesson.data} outline={outline} courseTitle={course.data.course.title} />;
@@ -84,7 +85,7 @@ function LessonScreen({ lesson, outline, courseTitle }: { lesson: LessonDetail; 
           <h1 className="mt-1 text-[26px] font-bold sm:text-[32px]">خلّصت {outline.completed} من {outline.total} درس</h1>
         </div>
         <div className="min-w-[220px] flex-[0_1_320px]">
-          <div className="h-3 rounded-xl bg-primary-soft" role="progressbar" aria-valuenow={outline.percent} aria-valuemin={0} aria-valuemax={100} aria-label="تقدّمك في الكورس">
+          <div className="h-3 rounded-xl bg-primary-soft" role="progressbar" aria-valuenow={outline.percent} aria-valuemin={0} aria-valuemax={100} aria-label="تقدّمك في الدروس">
             <div className="h-3 rounded-xl bg-accent transition-[width] duration-500" style={{ width: `${outline.percent}%` }} />
           </div>
           <div className="mt-1.5 flex justify-between text-xs text-text-muted">
@@ -95,7 +96,7 @@ function LessonScreen({ lesson, outline, courseTitle }: { lesson: LessonDetail; 
       </header>
 
       <div className="mt-5 flex flex-wrap items-start gap-5">
-        <aside className="order-2 min-w-[min(100%,280px)] flex-[1_1_330px] rounded-[28px] border border-border bg-surface p-3.5 lg:order-none lg:flex-[0_1_330px]" aria-label="دروس الكورس">
+        <aside className="order-2 min-w-[min(100%,280px)] flex-[1_1_330px] rounded-[28px] border border-border bg-surface p-3.5 lg:order-none lg:flex-[0_1_330px]" aria-label="دروس المرحلة">
           {outline.sections.map((sec) => (
             <div key={sec.id} className="mb-1">
               <div className="flex items-center justify-between px-2 pb-1 pt-2">
@@ -106,7 +107,7 @@ function LessonScreen({ lesson, outline, courseTitle }: { lesson: LessonDetail; 
                 {sec.items.map((l) => (
                   <li key={l.id}>
                     <Link
-                      href={`/courses/${lesson.course_id}/lessons/${l.id}`}
+                      href={`/lessons/${l.id}`}
                       aria-current={l.state === "current" ? "page" : undefined}
                       className={cn("flex items-center gap-2.5 rounded-[14px] px-2.5 py-[9px] transition-[background,transform] hover:-translate-x-[3px] hover:bg-primary-soft", l.state === "current" && "bg-primary-soft")}
                     >
@@ -176,16 +177,16 @@ function LessonScreen({ lesson, outline, courseTitle }: { lesson: LessonDetail; 
 
           <nav className="mt-2 flex items-center justify-between border-t border-border pt-4" aria-label="الدرس اللي قبله واللي بعده">
             {lesson.prev_id ? (
-              <Button variant="secondary" onClick={() => router.push(`/courses/${lesson.course_id}/lessons/${lesson.prev_id}`)}>
+              <Button variant="secondary" onClick={() => router.push(`/lessons/${lesson.prev_id}`)}>
                 <ArrowRight size={16} className="rtl-flip" /> الدرس اللي قبله
               </Button>
             ) : <span />}
             {lesson.next_id ? (
-              <Button onClick={() => router.push(`/courses/${lesson.course_id}/lessons/${lesson.next_id}`)}>
+              <Button onClick={() => router.push(`/lessons/${lesson.next_id}`)}>
                 الدرس اللي بعده <ArrowLeft size={16} className="rtl-flip" />
               </Button>
             ) : (
-              <Button asChild variant="secondary"><Link href={`/courses/${lesson.course_id}`}>ارجع للكورس</Link></Button>
+              <Button asChild variant="secondary"><Link href="/lessons">ارجع للدروس</Link></Button>
             )}
           </nav>
         </section>

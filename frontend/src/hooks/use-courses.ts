@@ -2,27 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type {
-  AdminCourse,
-  AdminCourseDetail,
-  CourseDeletePreview,
-  CourseIn,
-  CoursePatch,
-  CourseStudentRow,
-  FileOut,
-} from "@/lib/types";
-
-export function useCourses(filters: { q?: string; published?: boolean } = {}) {
-  const params = new URLSearchParams();
-  if (filters.q) params.set("q", filters.q);
-  if (filters.published !== undefined) params.set("published", String(filters.published));
-  const qs = params.toString();
-  return useQuery<AdminCourse[]>({
-    queryKey: ["admin", "courses", filters],
-    queryFn: () => api.get<AdminCourse[]>(`/admin/courses${qs ? `?${qs}` : ""}`),
-    staleTime: 30_000,
-  });
-}
+import type { AdminCourseDetail, FileOut } from "@/lib/types";
 
 export function useCourse(id: number | null) {
   return useQuery<AdminCourseDetail>({
@@ -32,50 +12,9 @@ export function useCourse(id: number | null) {
   });
 }
 
-export function useCourseStudents(id: number | null) {
-  return useQuery<CourseStudentRow[]>({
-    queryKey: ["admin", "courses", id, "students"],
-    queryFn: () => api.get<CourseStudentRow[]>(`/admin/courses/${id}/students`),
-    enabled: id !== null,
-  });
-}
-
-export function useDeletePreview(id: number | null) {
-  return useQuery<CourseDeletePreview>({
-    queryKey: ["admin", "courses", id, "delete-preview"],
-    queryFn: () => api.get<CourseDeletePreview>(`/admin/courses/${id}/delete-preview`),
-    enabled: id !== null,
-  });
-}
-
-function invalidate(queryClient: ReturnType<typeof useQueryClient>, id?: number) {
+function invalidate(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: ["admin", "courses"] });
-  if (id) queryClient.invalidateQueries({ queryKey: ["admin", "courses", id] });
-}
-
-export function useCreateCourse() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: CourseIn) => api.post<AdminCourseDetail>("/admin/courses", payload),
-    onSuccess: () => invalidate(queryClient),
-    meta: { silent: true }, // rendered inline in the create-course dialog
-  });
-}
-
-export function useUpdateCourse(id: number) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: CoursePatch) => api.patch<AdminCourseDetail>(`/admin/courses/${id}`, payload),
-    onSuccess: () => invalidate(queryClient, id),
-  });
-}
-
-export function useDeleteCourse() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ id, cascade }: { id: number; cascade?: boolean }) => api.delete(`/admin/courses/${id}${cascade ? "?cascade=true" : ""}`),
-    onSuccess: () => invalidate(queryClient),
-  });
+  queryClient.invalidateQueries({ queryKey: ["admin", "stages"] }); // lesson counts on the الدروس tabs
 }
 
 function useCourseTreeMutation<TArgs>(id: number, fn: (args: TArgs) => Promise<AdminCourseDetail>) {
