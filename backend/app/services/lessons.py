@@ -206,8 +206,32 @@ def lesson_detail(db: Session, user: User, lesson_id: int) -> LessonDetailOut:
     return LessonDetailOut(
         id=lesson.id, title=lesson.title, description=lesson.description, course_id=course.id, course_title=course.title,
         recording=video_svc.playback(lesson.recording_url, open_url=_recording_open_url(lesson.id)), materials=materials_out,
-        prev_id=prev_id, next_id=next_id, completed=completed,
+        prev_id=prev_id, next_id=next_id, completed=completed, quiz_exam_id=_lesson_quiz_id(db, user, course.academy_id, lesson.id),
     )
+
+
+def _lesson_quiz_id(db: Session, user: User, academy_id: int, lesson_id: int) -> int | None:
+    """The newest basic quiz this student may open right now that has questions on this lesson
+    (exam questions keep their bank lesson tag). Mocks and practice quizzes are not lesson quizzes."""
+    from app.models.exams import ExamKind, ExamQuestion
+    from app.services.access import load_student_access
+    from app.services.student_exams import eligible_exams
+
+    access = load_student_access(db, user)
+    if not access.subscription_ok:
+        return None
+    now = utcnow()
+    exams = {
+        e.id: e for e in eligible_exams(db, academy_id, user, access)
+        if e.kind == ExamKind.basic and (e.starts_at is None or e.starts_at <= now) and (e.ends_at is None or e.ends_at >= now)
+    }
+    if not exams:
+        return None
+    with_lesson = db.scalars(
+        select(ExamQuestion.exam_id).where(ExamQuestion.exam_id.in_(exams), ExamQuestion.lesson_id == lesson_id).distinct()
+    ).all()
+    newest = max(with_lesson, key=lambda i: (exams[i].published_at or exams[i].created_at, i), default=None)
+    return newest
 
 
 def update_progress(db: Session, user: User, lesson_id: int, completed: bool, request: Request | None) -> ProgressUpdateOut:

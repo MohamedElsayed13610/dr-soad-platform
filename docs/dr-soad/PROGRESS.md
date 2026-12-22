@@ -27,7 +27,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P2 Question bank | done | |
 | P3 Exams: builder, exam screen, results, أخطائي | done — 5 parts; backend 345 passed (5 batches), unit 50/50, lint + build green; npm audit 0, pip-audit only the open Pillow advisory (no fix yet, not reachable) | `96012df` `b10e0a1` `4cc7e8c` `37f6924` `e5a0ec3` |
 | P4 Mocks, scaled score, تحليلاتي | done — 2 parts; backend 355 passed (5 batches), unit 59/59, lint + build green; npm audit 0 | `dc52644`, `087e575` |
-| P5 Attendance, student live, lessons | in progress — parts 1–2 of 3 | `813c570` + part 2 |
+| P5 Attendance, student live, lessons | done — 3 parts | `813c570`, `01d0f08` + part 3 |
 | P6–P7 | queued | |
 
 ## P0 checklist
@@ -183,6 +183,14 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   from today (sessions + exams), «حضوري» donut, last 10 sessions with status and recording. 4 backend tests (content,
   far next session, roles + expired, ≤ 16 queries), unit 67/67. Browser (preview): live + already joined (light,
   390 px), join open with ticking countdown (dark).
-- [ ] 3/3 lessons page with watermark (design Student-Lessons) + remaining WhatsApp buttons.
+- [x] 3/3 lessons page (design Student-Lessons): progress header with time left, course outline (done / watching /
+  number), player with the moving watermark, "خلّصت الدرس", «كويز الدرس» (`quiz_exam_id`: newest open basic quiz
+  on that lesson), material cards, previous / next. 1 backend test, unit 69/69. Browser (preview): 1440 light and
+  dark, 390 px; finishing a lesson updates the header. WhatsApp: SPEC §11 buttons are done except reports and the
+  parent invite, which need P6 (DECISIONS P5-16).
+- Leftover for a later pass: the landing page, login and `components/brand.tsx` fallback still contain the teacher's
+  name as fixed text (marketing copy from the design); the home hero says "د. سعاد بتقولك".
+
+**Next: P6** (assistant permissions, parent portal + invite, teacher notes, monthly reports + WhatsApp per parent).
 
 

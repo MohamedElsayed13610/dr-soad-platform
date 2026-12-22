@@ -229,6 +229,8 @@ class LessonDetailOut(BaseModel):
     prev_id: int | None
     next_id: int | None
     completed: bool
+    # «كويز الدرس» (design Student-Lessons): the newest quiz she can open now with questions on this lesson.
+    quiz_exam_id: int | None = None
 
 
 class ProgressUpdateIn(BaseModel):

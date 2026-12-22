@@ -418,6 +418,8 @@ export interface LessonDetail {
   prev_id: number | null;
   next_id: number | null;
   completed: boolean;
+  /** «كويز الدرس»: the newest quiz she can open now with questions on this lesson. */
+  quiz_exam_id: number | null;
 }
 
 // ------------------------------------------------------------------------ live sessions ----

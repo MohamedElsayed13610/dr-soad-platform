@@ -394,3 +394,10 @@ Still open, by design or for later:
 - Bounded: at most 16 queries whatever the number of sessions (tested with 15); past sessions are capped at 10.
 - Recording links are the API's access-checked redirect (`/me/live-sessions/{id}/recording`, audited), never the
   stored URL. The page makes one request on open and none while it stays open.
+
+### P5 part 3 — lessons page
+- `quiz_exam_id` comes from the same eligibility check as the exam list (published, her course / group, subscription
+  ok) and only names an exam that is open now; the exam page still checks access itself.
+- The watermark stays on top of the embedded player (pointer-events none) and shows the student code and name from
+  `/auth/me`; the player still never receives the stored recording link (embed URL or access-checked redirect).
+- The hard-coded brand fallback on the old player bar is gone.
