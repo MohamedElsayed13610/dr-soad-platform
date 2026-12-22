@@ -2,13 +2,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import type { ParentOverview } from "@/lib/parent";
 
-export interface ParentChild {
-  id: number;
-  full_name: string;
-}
-
-/** The parent's linked children (SPEC §12). */
-export function useMyChildren() {
-  return useQuery({ queryKey: ["parent", "children"], queryFn: () => api.get<ParentChild[]>("/parent/children") });
+/** The parent portal in one request per child (SPEC §12); the tabs share it. null = the first child. */
+export function useParentOverview(childId: number | null) {
+  return useQuery({
+    queryKey: ["parent", "overview", childId],
+    queryFn: () => api.get<ParentOverview>(childId === null ? "/parent/overview" : `/parent/overview?child_id=${childId}`),
+    // Switching child keeps the current screen until the other one arrives.
+    placeholderData: (previous) => previous,
+  });
 }

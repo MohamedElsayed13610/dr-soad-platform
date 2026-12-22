@@ -45,3 +45,73 @@ class NoteOut(BaseModel):
     visible_to_parent: bool
     created_at: datetime
     created_by_name: str = ""
+
+
+# ---------------------------------------------------------------------- parent portal (part 2) --
+
+class ParentKidOut(BaseModel):
+    id: int
+    full_name: str
+    student_code: str = ""
+
+
+class ParentExamRow(BaseModel):
+    title: str
+    kind: str  # basic | mock (practice quizzes don't count)
+    submitted_at: datetime | None
+    score_points: float
+    total_points: float
+    percentage: int
+    scaled: int | None = None  # mocks only (SPEC §6.2)
+
+
+class ParentSessionRow(BaseModel):
+    title: str
+    starts_at: datetime
+    status: str  # present | late | absent | excused
+
+
+class ParentAbsence(BaseModel):
+    title: str
+    starts_at: datetime
+    has_recording: bool
+
+
+class ParentAverage(BaseModel):
+    kind: str  # scaled (advanced: mocks) | percent (basics: quizzes)
+    value: int
+    count: int
+    max: int | None = None
+
+
+class ParentNoteOut(BaseModel):
+    body: str
+    created_at: datetime
+
+
+class ParentChildOverview(BaseModel):
+    """Design Parent-Portal in one request: the screen and its tabs (الحضور، الدرجات)."""
+    children: list[ParentKidOut]
+    child: ParentKidOut
+    grade_level: str | None
+    course_title: str | None
+    track: str | None
+    stage: str | None
+    group_name: str | None
+    schedule_text: str = ""
+    basics_average: int | None = None  # the stage note once in advanced
+    lessons_done: int | None = None  # basics
+    lessons_total: int | None = None
+    month_attended: int = 0
+    month_total: int = 0
+    last_absence: ParentAbsence | None = None  # an absence in the last 14 days
+    average: ParentAverage | None = None
+    rank: int | None = None
+    rank_of: int | None = None
+    strong: list[str] = []
+    weak: list[str] = []
+    exams: list[ParentExamRow] = []  # newest first, at most 20
+    sessions: list[ParentSessionRow] = []  # newest first, at most 30
+    notes: list[ParentNoteOut] = []  # visible_to_parent only, newest first
+    subscription_status: str
+    subscription_expires_at: datetime | None

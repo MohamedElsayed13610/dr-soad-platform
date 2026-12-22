@@ -130,3 +130,71 @@ def test_migration_0021_round_trip(db_session, engine):
     with engine.connect() as conn:
         assert "parent" in [r[0] for r in conn.execute(labels)]
         assert tuple(conn.execute(tables).one()) == (True, True)
+
+
+def test_parent_overview_is_scoped_and_shows_only_shared_notes(admin_client, db_session, engine):
+
+    from app.core.time import to_cairo, utcnow
+    from app.db.scope import get_default_academy_id
+    from app.models.exams import AttemptStatus, ExamAttempt
+    from app.models.groups import StudentGroup
+    from app.models.live import AttendanceStatus
+    from tests.test_groups_p1 import _course
+    from tests.test_live_page_p5 import _record, _session
+    from tests.test_query_counts import count_queries
+    from tests.test_student_exams import _create_exam_via_api
+
+    course = _course(db_session, "EST I", lessons=2)
+    group = StudentGroup(academy_id=get_default_academy_id(db_session), name="EST بيزكس P6", course_id=course.id, schedule_text="السبت 5 م")
+    db_session.add(group)
+    db_session.commit()
+    created = _new_student(admin_client, "يوسف خالد", "01005556667", portal=True, group_ids=[group.id]).json()
+    child_id = created["student"]["id"]
+    admin_client.patch(f"{STUDENTS}/{child_id}", json={"admin_notes": "ملاحظة سرية للإدارة"})
+    other = _new_student(admin_client, "طالب تاني", "01112227777", portal=True).json()
+
+    from app.models.groups import Enrollment
+
+    db_session.add(Enrollment(user_id=child_id, course_id=course.id))
+    db_session.commit()
+    child = db_session.get(User, child_id)
+    missed = _session(db_session, course, "Linear Equations", starts_min=-3 * 24 * 60, group=group, recording="https://youtu.be/x", closed=True)
+    came = _session(db_session, course, "Functions", starts_min=-100, group=group, closed=True)
+    _record(db_session, missed, child, AttendanceStatus.absent)
+    _record(db_session, came, child, AttendanceStatus.late, minutes=17)
+    exam = _create_exam_via_api(admin_client, course.id, title="Quiz · Linear Equations")
+    now = utcnow()
+    db_session.add(ExamAttempt(
+        exam_id=exam["id"], user_id=child_id, status=AttemptStatus.submitted, expires_at=now, submitted_at=now,
+        score_points=17, total_points=20, percentage=85, passed=True,
+    ))
+    db_session.commit()
+    notes = f"{STUDENTS}/{child_id}/notes"
+    admin_client.post(notes, json={"body": "ممتاز في الجبر", "visible_to_parent": True})
+    admin_client.post(notes, json={"body": "داخلي بس", "visible_to_parent": False})
+
+    parent = _authed("01005556667", created["parent_code"])
+    _change_password(parent, created["parent_code"])
+    with count_queries(engine) as statements:
+        response = parent.get(f"/api/v1/parent/overview?child_id={child_id}")
+    assert response.status_code == 200, response.text
+    assert len(statements) <= 45, len(statements)
+    body = response.json()
+    assert body["child"]["full_name"] == "يوسف خالد" and [c["id"] for c in body["children"]] == [child_id]
+    assert (body["group_name"], body["schedule_text"], body["stage"], body["track"]) == ("EST بيزكس P6", "السبت 5 م", "basics", "est")
+    month = to_cairo(now).strftime("%Y-%m")
+    in_month = [s for s in (missed, came) if to_cairo(s.starts_at).strftime("%Y-%m") == month]
+    assert body["month_total"] == len(in_month) and body["month_attended"] == int(came in in_month)
+    assert body["last_absence"]["title"] == "Linear Equations" and body["last_absence"]["has_recording"] is True
+    assert [s["status"] for s in body["sessions"]] == ["late", "absent"]
+    assert [(e["title"], e["percentage"]) for e in body["exams"]] == [("Quiz · Linear Equations", 85)]
+    assert [n["body"] for n in body["notes"]] == ["ممتاز في الجبر"]
+    assert "سرية" not in response.text and "داخلي بس" not in response.text
+    assert body["subscription_status"] == "active"
+
+    # Another family's child and a missing id look the same.
+    for wrong in (other["student"]["id"], 999999):
+        r = parent.get(f"/api/v1/parent/overview?child_id={wrong}")
+        assert r.status_code == 404 and r.json()["error"]["code"] == "CHILD_NOT_FOUND"
+    assert parent.get("/api/v1/parent/overview").json()["child"]["id"] == child_id  # default: the first child
+    assert admin_client.get("/api/v1/parent/overview").status_code == 403

@@ -199,11 +199,14 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   "تظهر لولي الأمر"; proxy/login route parents to `/parent` (a simple children list until part 2). 5 backend tests
   (370 total), unit 70/70. Browser (preview): add-student with portal, profile notes + panel, parent phone login →
   change password → `/parent` at 390 px.
-- [ ] 2/3 parent portal (design Parent-Portal, mobile first): child switcher, stage journey, absence alert, month
-  attendance, averages + rank, last exams, strong / needs-review lessons, shared notes, subscription; one request.
+- [x] 2/3 parent portal (design Parent-Portal, mobile first): `GET /parent/overview` in one request; child switcher,
+  stage journey, absence alert, month attendance ring, average + rank, last exams, strong / needs-review lessons,
+  newest shared note, subscription + renew on WhatsApp; tabs الحضور / الدرجات reuse the same data (0 requests).
+  1 backend test (scoping, shared notes only, ≤ 45 queries), unit 74/74. Browser (preview): two siblings on one
+  number, 390 light / dark, 1440; no console errors.
 - [ ] 3/3 reports (design Admin-Reports): group performance, attendance grid, parent monthly report (preview +
   WhatsApp per parent), exam results, subscriptions; Excel/PDF; monthly report PDF for admin and parent.
 
-**Next: P6 part 2** (parent portal screen).
+**Next: P6 part 3** (reports + monthly report PDF, the portal's التقارير tab).
 
 

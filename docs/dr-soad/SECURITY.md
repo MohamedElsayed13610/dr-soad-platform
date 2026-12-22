@@ -411,3 +411,10 @@ Still open, by design or for later:
 - Phone login: digits only, normalised like WhatsApp links, unique per account. The code is shown once and never
   stored in plain text; "كود جديد" and switching the portal off revoke the parent's sessions. Portal actions and notes
   are audited (`parent.portal.*`, `student.note.*`).
+
+### P6 part 2 — parent portal screen
+- `GET /parent/overview` answers only for a child in `parent_links` (same 404 for another family's child or a missing
+  id, tested). It carries no admin notes, no internal teacher notes, no other student's data (the rank is a number)
+  and no answers, only scores. One request of at most 45 queries (tested).
+- The proxy sends a parent anywhere outside `/parent` (and `/change-password`) back to `/parent`; the backend refuses
+  them on every other route anyway.

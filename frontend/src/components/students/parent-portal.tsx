@@ -20,7 +20,7 @@ export function PortalChip({ data, brand }: { data: StudentOverview; brand: stri
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={cn("rounded-full px-2.5 py-0.5 text-[13px] underline-offset-4 hover:underline", on ? "text-[#9BEBC4]" : "text-on-dark-muted")}
+        className={cn("rounded-full px-2.5 py-0.5 text-[13px] underline-offset-4 hover:underline", on ? "text-success-on-dark" : "text-on-dark-muted")}
       >
         {on ? "● بوابة ولي الأمر شغالة" : "○ بوابة ولي الأمر مقفولة"}
       </button>
