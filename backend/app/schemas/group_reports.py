@@ -98,3 +98,56 @@ class SubscriptionRow(BaseModel):
 class SubscriptionsOut(BaseModel):
     month: str
     rows: list[SubscriptionRow]
+
+
+# ------------------------------------------------------------------ monthly parent report (P6 4/4) --
+
+class MonthlyExamRow(BaseModel):
+    title: str
+    kind: str
+    submitted_at: datetime | None
+    score_points: int
+    total_points: int
+    percentage: int
+    scaled: int | None = None
+
+
+class MonthlyNote(BaseModel):
+    body: str
+    created_at: datetime
+
+
+class MonthlyReportOut(BaseModel):
+    """تقرير ولي الأمر: one student's month (design Admin-Reports / Parent-Portal "تقرير نوفمبر")."""
+    student_id: int
+    full_name: str
+    student_code: str
+    course_title: str | None
+    group_name: str | None
+    month: str
+    attended: int
+    sessions: int
+    absences: list[datetime]
+    average_kind: str  # percent (quizzes) | scaled (mocks)
+    average: int | None
+    exams_count: int
+    rank: int | None
+    rank_of: int | None
+    strong: list[str]
+    weak: list[str]
+    summary: str
+    exams: list[MonthlyExamRow]
+    notes: list[MonthlyNote]
+
+
+class ParentReportRow(BaseModel):
+    report: MonthlyReportOut
+    guardian_phone: str
+    portal: bool  # the parent can open it in the portal
+    opened: bool  # the parent opened this month's report
+
+
+class ParentReportsOut(BaseModel):
+    group: ReportGroupOut
+    month: str
+    rows: list[ParentReportRow]

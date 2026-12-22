@@ -105,3 +105,28 @@ export function renewalReminder({ name, ends, ended, brand }: { name: string; en
   const when = `اشتراك ${name} ${ended ? "خلص" : "بيخلص"} ${ends}.`.replace(/ \.$/, ".");
   return ["السلام عليكم يا فندم،", when, "لو حابب تجدد، ابعتلنا هنا وإحنا نظبطها.", `فريق ${brand}`].join("\n");
 }
+
+/** Reports · تقرير ولي الأمر: the month's summary to the guardian, with the portal link when the
+ * portal is on (SPEC §11; opened by hand, never sent automatically). */
+export function monthlyReportMessage(p: {
+  child: string;
+  month: string;
+  attendance: string;
+  averageLabel: string;
+  average: string;
+  summary: string;
+  link: string | null;
+  brand: string;
+}): string {
+  return [
+    "السلام عليكم يا فندم،",
+    `تقرير ${p.month} لـ ${p.child}:`,
+    `الحضور: ${p.attendance}`,
+    `${p.averageLabel}: ${p.average}`,
+    p.summary,
+    p.link ? `التقرير كامل في بوابة ولي الأمر: ${p.link}` : null,
+    `فريق ${p.brand}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}

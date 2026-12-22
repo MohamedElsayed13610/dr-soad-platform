@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck, House, LogOut, NotebookPen } from "lucide-react";
+import { CalendarCheck, FileText, House, LogOut, NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useState } from "react";
@@ -26,6 +26,7 @@ const TABS = [
   { href: "/parent", label: "الرئيسية", icon: House },
   { href: "/parent/attendance", label: "الحضور", icon: CalendarCheck },
   { href: "/parent/grades", label: "الدرجات", icon: NotebookPen },
+  { href: "/parent/reports", label: "التقارير", icon: FileText },
 ];
 
 /** Design Parent-Portal (mobile first): header, child switcher, the tab's content, bottom tabs. */
@@ -79,7 +80,7 @@ export function ParentShell({ children }: { children: React.ReactNode }) {
           </div>
         ) : null}
 
-        <div className="px-[18px]">
+        <main className="px-[18px]">
           {mustChange ? (
             <Link href="/change-password" className="ds-press mt-6 flex h-12 items-center justify-center rounded-2xl bg-accent font-semibold text-on-accent">
               اختار باسورد جديد الأول
@@ -96,7 +97,7 @@ export function ParentShell({ children }: { children: React.ReactNode }) {
           ) : (
             <ChildContext.Provider value={data}>{children}</ChildContext.Provider>
           )}
-        </div>
+        </main>
       </div>
 
       <nav aria-label="القائمة" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>

@@ -15,3 +15,12 @@ test("report query skips empty values", () => {
   assert.equal(reportQuery({ kind: "exam", exam_id: 7, group_id: null, month: "" }), "?kind=exam&exam_id=7");
   assert.equal(reportQuery({}), "");
 });
+
+test("monthly report numbers", async () => {
+  const { averageLabel, averageText, previousMonth } = await import("../src/lib/reports.ts");
+  assert.equal(averageText({ average: 81, average_kind: "percent" }), "81%");
+  assert.equal(averageText({ average: 690, average_kind: "scaled" }), "690");
+  assert.equal(averageText({ average: null, average_kind: "percent" }), "—");
+  assert.equal(averageLabel({ average_kind: "scaled" }), "متوسط الموك");
+  assert.equal(previousMonth(Date.parse("2026-01-10T10:00:00Z")), "2025-12");
+});

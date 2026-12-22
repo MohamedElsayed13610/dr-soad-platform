@@ -339,6 +339,22 @@ def subscriptions_table(r: SubscriptionsOut) -> ReportTable:
     )
 
 
+def parents_table(r) -> ReportTable:
+    """`r` is a ParentReportsOut (monthly_report.group_parent_reports)."""
+    rows = []
+    for row in r.rows:
+        m = row.report
+        avg = "—" if m.average is None else (str(m.average) if m.average_kind == "scaled" else f"{m.average}%")
+        rows.append([
+            m.full_name, f"{m.attended} / {m.sessions}" if m.sessions else "—", avg, f"{m.rank} / {m.rank_of}" if m.rank else "—",
+            "اتفتح" if row.opened else ("لسه" if row.portal else "مفيش بوابة"), m.summary,
+        ])
+    return ReportTable(
+        title=f"تقرير ولي الأمر · {r.group.name}", subtitle=month_label(r.month),
+        headers=["الطالب", "الحضور", "المتوسط", "الترتيب", "البوابة", "الملخص"], rows=rows, widths=[26, 10, 10, 10, 12, 60],
+    )
+
+
 def table_xlsx(table: ReportTable, *, academy_name: str) -> bytes:
     import io
 

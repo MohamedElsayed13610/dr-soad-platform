@@ -1,6 +1,6 @@
 "use client";
 
-import { AbsenceAlert, ChildHero, KpiRow, LastExams, LessonsGrid, SubscriptionCard, TeacherNote } from "@/components/parent/parent-cards";
+import { AbsenceAlert, ChildHero, KpiRow, LastExams, LessonsGrid, MonthlyReportCard, SubscriptionCard, TeacherNote } from "@/components/parent/parent-cards";
 import { useChild } from "@/components/parent/parent-shell";
 
 /** بوابة ولي الأمر · الرئيسية (design Parent-Portal). */
@@ -14,6 +14,7 @@ export default function ParentHomePage() {
       <LastExams o={o} />
       <LessonsGrid o={o} />
       <TeacherNote o={o} />
+      <MonthlyReportCard />
       <SubscriptionCard o={o} />
     </>
   );

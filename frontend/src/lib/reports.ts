@@ -82,3 +82,47 @@ export function reportQuery(params: Record<string, string | number | null | unde
   const s = q.toString();
   return s ? `?${s}` : "";
 }
+
+/** تقرير ولي الأمر: one student's month (also the parent portal's التقارير tab). */
+export interface MonthlyReport {
+  student_id: number;
+  full_name: string;
+  student_code: string;
+  course_title: string | null;
+  group_name: string | null;
+  month: string;
+  attended: number;
+  sessions: number;
+  absences: string[];
+  average_kind: "percent" | "scaled";
+  average: number | null;
+  exams_count: number;
+  rank: number | null;
+  rank_of: number | null;
+  strong: string[];
+  weak: string[];
+  summary: string;
+  exams: { title: string; kind: string; submitted_at: string | null; score_points: number; total_points: number; percentage: number; scaled: number | null }[];
+  notes: { body: string; created_at: string }[];
+}
+
+export interface ParentReports {
+  group: ReportGroup;
+  month: string;
+  rows: { report: MonthlyReport; guardian_phone: string; portal: boolean; opened: boolean }[];
+}
+
+/** "81%" for quizzes, "690" for mocks. */
+export function averageText(r: Pick<MonthlyReport, "average" | "average_kind">): string {
+  if (r.average === null) return "—";
+  return r.average_kind === "scaled" ? String(r.average) : `${r.average}%`;
+}
+
+export function averageLabel(r: Pick<MonthlyReport, "average_kind">): string {
+  return r.average_kind === "scaled" ? "متوسط الموك" : "متوسط الكويزات";
+}
+
+/** The month before this one (the last complete monthly report). */
+export function previousMonth(now: number = Date.now()): string {
+  return monthOptions(now)[1]?.value ?? cairoMonth(now);
+}

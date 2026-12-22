@@ -226,3 +226,57 @@ def build_table_pdf(*, title: str, subtitle: str, headers: list[str], rows: list
         story.append(table)
     doc.build(story)
     return buf.getvalue()
+
+
+def build_monthly_report_pdf(report, *, academy_name: str, month_label: str) -> bytes:
+    """تقرير ولي الأمر (design "تقرير نوفمبر · الحضور والدرجات وملاحظات الدكتورة"): one student's month.
+    `report` is a MonthlyReportOut."""
+    _ensure_font()
+    buf = io.BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=16 * mm, bottomMargin=16 * mm, leftMargin=16 * mm, rightMargin=16 * mm)
+    width = A4[0] - 32 * mm
+    course = " · ".join(x for x in (report.course_title, report.group_name) if x)
+    story: list = [
+        _p(academy_name, size=17, bold=True, color=_PRIMARY, align=TA_CENTER),
+        _p(f"تقرير {month_label} · {report.full_name}", size=13, bold=True, align=TA_CENTER),
+        _p(course, size=9, color=colors.grey, align=TA_CENTER),
+        Spacer(1, 6 * mm),
+    ]
+    average = "—" if report.average is None else (str(report.average) if report.average_kind == "scaled" else f"{report.average}%")
+    avg_label = "متوسط الموك" if report.average_kind == "scaled" else "متوسط الكويزات"
+    rank = f"{report.rank} / {report.rank_of}" if report.rank else "—"
+    kpis = [
+        [_p("الترتيب", size=9, bold=True, align=TA_CENTER), _p(avg_label, size=9, bold=True, align=TA_CENTER), _p("الحضور", size=9, bold=True, align=TA_CENTER)],
+        [_p(rank, size=15, bold=True, align=TA_CENTER), _p(average, size=15, bold=True, align=TA_CENTER), _p(f"{report.attended} / {report.sessions}" if report.sessions else "—", size=15, bold=True, align=TA_CENTER)],
+    ]
+    table = Table(kpis, colWidths=[width / 3] * 3)
+    table.setStyle(_bordered_table_style(header=True))
+    story += [table, Spacer(1, 5 * mm), _p(report.summary, size=11)]
+
+    _section(story, "الامتحانات")
+    if report.exams:
+        rows = [[_p(h, size=9, bold=True, align=TA_CENTER) for h in ("التاريخ", "النسبة", "الدرجة", "الامتحان")]]
+        for e in report.exams:
+            score = str(e.scaled) if e.scaled is not None else f"{e.score_points} / {e.total_points}"
+            day = to_cairo_date(e.submitted_at)
+            rows.append([_p(day, size=9, align=TA_CENTER), _p(f"{e.percentage}%", size=9, align=TA_CENTER), _p(score, size=9, align=TA_CENTER), _p(e.title, size=9)])
+        exams = Table(rows, colWidths=[width * 0.18, width * 0.14, width * 0.18, width * 0.5], repeatRows=1)
+        exams.setStyle(_bordered_table_style(header=True))
+        story.append(exams)
+    else:
+        story.append(_p("مفيش امتحانات الشهر ده.", size=10, color=colors.grey))
+
+    _section(story, "ملاحظات الدكتورة")
+    if report.notes:
+        for n in report.notes:
+            story += [_p(f"{to_cairo_date(n.created_at)} · {n.body}", size=10), Spacer(1, 2 * mm)]
+    else:
+        story.append(_p("مفيش ملاحظات الشهر ده.", size=10, color=colors.grey))
+    doc.build(story)
+    return buf.getvalue()
+
+
+def to_cairo_date(dt: datetime | None) -> str:
+    from app.core.time import to_cairo
+
+    return to_cairo(dt).strftime("%Y-%m-%d") if dt else "—"

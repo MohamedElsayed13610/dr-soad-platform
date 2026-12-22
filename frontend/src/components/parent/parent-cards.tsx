@@ -16,6 +16,7 @@ import {
   type ParentExamRow,
   type ParentOverview,
 } from "@/lib/parent";
+import { monthLabel, previousMonth } from "@/lib/reports";
 import { lessonLevel } from "@/lib/thresholds";
 import { cn } from "@/lib/utils";
 
@@ -176,6 +177,21 @@ export function TeacherNote({ o }: { o: ParentOverview }) {
         <p className="mt-1 whitespace-pre-line text-sm leading-[1.8]">{note.body}</p>
       </div>
     </section>
+  );
+}
+
+/** "تقرير نوفمبر · الحضور والدرجات وملاحظات الدكتورة": opens the التقارير tab on last month. */
+export function MonthlyReportCard() {
+  const label = monthLabel(previousMonth()).split(" ")[0];
+  return (
+    <Link href="/parent/reports" className="ds-press mt-3 flex items-center gap-3 rounded-[20px] border border-border bg-surface px-4 py-3.5">
+      <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-deep font-num text-[11px] font-bold text-on-dark">PDF</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold">تقرير {label}</span>
+        <span className="block text-xs text-text-muted">الحضور والدرجات وملاحظات الدكتورة</span>
+      </span>
+      <ChevronLeft size={18} aria-hidden className="rtl-flip text-text-muted" />
+    </Link>
   );
 }
 

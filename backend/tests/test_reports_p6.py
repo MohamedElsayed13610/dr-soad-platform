@@ -110,3 +110,60 @@ def test_exports_and_permissions(admin_client, db_session):
     student = _student_client(db_session)
     assert student.get(f"{R}/group-performance", params={"group_id": group.id, "month": NOV}).status_code == 403
     assert student.get(f"{R}/export.xlsx", params={"kind": "subscriptions"}).status_code == 403
+
+
+def test_monthly_parent_report_admin_list_parent_view_and_pdf(admin_client, db_session, engine):
+    from app.models.parents import StudentNote
+    from tests.test_appearance import _authed
+    from tests.test_parents_p6 import _change_password
+
+    group, _exam, (a, b, _c, _o) = _setup(db_session, admin_client)
+    db_session.add_all([
+        StudentNote(user_id=a.id, body="ممتاز في الجبر", visible_to_parent=True, created_at=_at(12)),
+        StudentNote(user_id=a.id, body="داخلي", visible_to_parent=False, created_at=_at(12)),
+        StudentNote(user_id=a.id, body="ملاحظة ديسمبر", visible_to_parent=True, created_at=datetime(2026, 12, 2, tzinfo=timezone.utc)),
+    ])
+    db_session.commit()
+    portal = admin_client.post(f"/api/v1/admin/students/{a.id}/parent-portal", json={"name": "أ. والد", "phone": "01007778889"}).json()
+
+    with count_queries(engine) as statements:
+        listed = admin_client.get(f"{R}/parent-reports", params={"group_id": group.id, "month": NOV})
+    assert listed.status_code == 200, listed.text
+    assert len(statements) <= 20, len(statements)
+    rows = {r["report"]["full_name"]: r for r in listed.json()["rows"]}
+    ra, rb = rows["أحمد"], rows["بسنت"]
+    assert (ra["portal"], ra["opened"], rb["portal"]) == (True, False, False)
+    assert (ra["report"]["attended"], ra["report"]["sessions"], ra["report"]["average"], ra["report"]["exams_count"]) == (2, 2, 90, 1)
+    assert ra["report"]["summary"] == "حضور كل الحصص الشهر ده."
+    assert (rb["report"]["attended"], rb["report"]["sessions"], rb["report"]["average"]) == (1, 2, 70)
+    assert rb["report"]["summary"] == "غياب حصة 20 نوفمبر."
+    assert [n["body"] for n in ra["report"]["notes"]] == ["ممتاز في الجبر"]  # shared, and in November only
+
+    parent = _authed("01007778889", portal["generated_code"])
+    _change_password(parent, portal["generated_code"])
+    mine = parent.get("/api/v1/parent/report", params={"child_id": a.id, "month": NOV})
+    assert mine.status_code == 200 and mine.json()["summary"] == "حضور كل الحصص الشهر ده." and "داخلي" not in mine.text
+    pdf = parent.get("/api/v1/parent/report.pdf", params={"child_id": a.id, "month": NOV})
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    other = parent.get("/api/v1/parent/report", params={"child_id": b.id, "month": NOV})
+    assert other.status_code == 404 and other.json()["error"]["code"] == "CHILD_NOT_FOUND"
+    again = admin_client.get(f"{R}/parent-reports", params={"group_id": group.id, "month": NOV}).json()
+    assert {r["report"]["full_name"]: r["opened"] for r in again["rows"]}["أحمد"] is True
+
+    admin_pdf = admin_client.get(f"{R}/parent-reports/{a.id}.pdf", params={"month": NOV})
+    assert admin_pdf.status_code == 200 and admin_pdf.content.startswith(b"%PDF")
+    xlsx = admin_client.get(f"{R}/export.xlsx", params={"kind": "parents", "group_id": group.id, "month": NOV})
+    cells = [c.value for row in load_workbook(io.BytesIO(xlsx.content)).active.iter_rows() for c in row]
+    assert "اتفتح" in cells and "مفيش بوابة" in cells
+    assert _student_client(db_session).get(f"{R}/parent-reports", params={"group_id": group.id}).status_code == 403
+
+
+def test_monthly_summary_wording():
+    from app.services.monthly_report import summary_text
+
+    absences = [datetime(2026, 11, 20, 15, tzinfo=timezone.utc), datetime(2026, 11, 27, 15, tzinfo=timezone.utc)]
+    assert summary_text(["Linear Equations"], ["Lesson 4", "Lesson 3", "Lesson 9"], absences, 8) == (
+        "مستوى كويس جداً في Linear Equations. محتاج مراجعة في Lesson 4 و Lesson 3. غياب 2 حصص: 20 نوفمبر، 27 نوفمبر."
+    )
+    assert summary_text([], [], [], 4) == "حضور كل الحصص الشهر ده."
+    assert summary_text([], [], [], 0) == "لسه مفيش بيانات كفاية الشهر ده."

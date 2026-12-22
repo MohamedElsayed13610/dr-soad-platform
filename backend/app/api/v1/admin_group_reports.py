@@ -11,12 +11,13 @@ from app.api.deps import current_academy_id, require_admin
 from app.core.errors import ValidationAppError
 from app.db.session import get_db
 from app.models.identity import User
-from app.schemas.group_reports import ExamResultsOut, GroupAttendanceOut, GroupPerformanceOut, SubscriptionsOut
+from app.schemas.group_reports import ExamResultsOut, GroupAttendanceOut, GroupPerformanceOut, ParentReportsOut, SubscriptionsOut
 from app.services import group_reports as svc
-from app.services import pdf_report, settings_svc
+from app.services import monthly_report, pdf_report, settings_svc
+from app.services.students import get_student_or_404
 
 router = APIRouter(prefix="/admin/reports", tags=["admin:reports"])
-Kind = Literal["performance", "attendance", "exam", "subscriptions"]
+Kind = Literal["performance", "attendance", "parents", "exam", "subscriptions"]
 
 
 @router.get("/group-performance", response_model=GroupPerformanceOut)
@@ -39,13 +40,28 @@ def subscriptions(month: str | None = None, group_id: int | None = None, _: User
     return svc.subscriptions(db, academy_id, month, group_id)
 
 
+@router.get("/parent-reports", response_model=ParentReportsOut)
+def parent_reports(group_id: int, month: str | None = None, _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    """تقرير ولي الأمر: every student of the group for the month, with WhatsApp target and opened state."""
+    return monthly_report.group_parent_reports(db, academy_id, group_id, month)
+
+
+@router.get("/parent-reports/{student_id}.pdf")
+def parent_report_pdf(student_id: int, month: str | None = None, _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    report = monthly_report.student_report(db, academy_id, get_student_or_404(db, academy_id, student_id), month)
+    content = pdf_report.build_monthly_report_pdf(report, academy_name=settings_svc.get_settings(db, academy_id).display_name, month_label=svc.month_label(report.month))
+    return Response(content=content, media_type="application/pdf", headers=_filename(f"{report.month}-{student_id}", "pdf"))
+
+
 def _table(db: Session, academy_id: int, kind: Kind, group_id: int | None, month: str | None, exam_id: int | None) -> svc.ReportTable:
-    if kind in ("performance", "attendance") and not group_id:
+    if kind in ("performance", "attendance", "parents") and not group_id:
         raise ValidationAppError(code="GROUP_REQUIRED", message="اختاري الجروب")
     if kind == "performance":
         return svc.performance_table(svc.group_performance(db, academy_id, group_id, month))  # type: ignore[arg-type]
     if kind == "attendance":
         return svc.attendance_table(svc.group_attendance(db, academy_id, group_id, month))  # type: ignore[arg-type]
+    if kind == "parents":
+        return svc.parents_table(monthly_report.group_parent_reports(db, academy_id, group_id, month))  # type: ignore[arg-type]
     if kind == "exam":
         if not exam_id:
             raise ValidationAppError(code="EXAM_REQUIRED", message="اختاري الامتحان")

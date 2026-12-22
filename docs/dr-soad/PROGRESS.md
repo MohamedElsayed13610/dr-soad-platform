@@ -28,7 +28,8 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P3 Exams: builder, exam screen, results, أخطائي | done — 5 parts; backend 345 passed (5 batches), unit 50/50, lint + build green; npm audit 0, pip-audit only the open Pillow advisory (no fix yet, not reachable) | `96012df` `b10e0a1` `4cc7e8c` `37f6924` `e5a0ec3` |
 | P4 Mocks, scaled score, تحليلاتي | done — 2 parts; backend 355 passed (5 batches), unit 59/59, lint + build green; npm audit 0 | `dc52644`, `087e575` |
 | P5 Attendance, student live, lessons | done — 3 parts | `813c570`, `01d0f08` + part 3 |
-| P6–P7 | queued | |
+| P6 Parent portal, notes, reports | done — 4 parts; backend 376 passed (5 batches), unit 79/79, lint + build green | `7ab0383` `1a17c63` `d57077e` + part 4 |
+| P7 | on hold — waiting for the user's review | |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -208,9 +209,12 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   table), الحضور والغياب grid, نتايج امتحان, الاشتراكات with renewal reminders on WhatsApp; Excel / PDF of the open
   report. 3 backend tests (374 total), unit 77/77. Browser (preview): each type at 1440, dark, 390; Excel and PDF
   downloads (PDF checked: Arabic shaped, RTL columns).
-- [ ] 4/4 monthly parent report: preview + WhatsApp per parent (with opened / not yet), monthly PDF for admin and
-  parent, the portal's التقارير tab and PDF card.
+- [x] 4/4 monthly parent report: report type تقرير ولي الأمر (preview of each student's month + one WhatsApp button
+  per guardian with the summary and portal link, اتفتح / لسه), monthly PDF for admin and parent, portal tab
+  التقارير + home card. 2 backend tests (376 total), unit 79/79. Browser (preview): admin 1440 / 390, parent 390
+  light / dark; parent opens December → admin shows اتفتح; PDFs and Excel download; no console errors.
 
-**Next: P6 part 4** (monthly parent report + the portal's التقارير tab).
+**P6 COMPLETE.** P7 is on hold until the user has reviewed P0–P6 (user's instruction, 2026-12-22); changes from that
+review (for example a different parent login method) come first.
 
 

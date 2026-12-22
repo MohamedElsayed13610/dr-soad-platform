@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { ParentReportsView } from "@/components/reports/parent-reports-view";
 import { AttendanceView, ExamView, PerformanceView, SubscriptionsView } from "@/components/reports/report-views";
 import { ErrorState } from "@/components/ui/error-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useBranding } from "@/hooks/use-branding";
 import { useExams } from "@/hooks/use-exams";
-import { useExamResults, useGroupAttendance, useGroupPerformance, useSubscriptionsReport } from "@/hooks/use-group-reports";
+import { useExamResults, useGroupAttendance, useGroupPerformance, useParentReports, useSubscriptionsReport } from "@/hooks/use-group-reports";
 import { useGroupsBoard } from "@/hooks/use-groups";
 import { api, ApiError, saveBlob } from "@/lib/api";
 import { cairoMonth, monthOptions, reportQuery, type ReportKind } from "@/lib/reports";
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils";
 const TYPES: { kind: ReportKind; name: string; hint: string }[] = [
   { kind: "performance", name: "أداء الجروب", hint: "درجات ودروس وترتيب" },
   { kind: "attendance", name: "الحضور والغياب", hint: "كل طالب في كل حصة" },
+  { kind: "parents", name: "تقرير ولي الأمر", hint: "شهري لكل طالب" },
   { kind: "exam", name: "نتايج امتحان", hint: "كل الطلبة في امتحان واحد" },
   { kind: "subscriptions", name: "الاشتراكات", hint: "اللي هيخلص الشهر ده" },
 ];
@@ -46,7 +48,8 @@ export default function AdminReportsPage() {
   const att = useGroupAttendance(groupId, month, kind === "attendance");
   const exam = useExamResults(examId, groupId, kind === "exam");
   const subs = useSubscriptionsReport(month, groupId, kind === "subscriptions");
-  const current = { performance: perf, attendance: att, exam, subscriptions: subs, parents: perf }[kind];
+  const parents = useParentReports(groupId, month, kind === "parents");
+  const current = { performance: perf, attendance: att, exam, subscriptions: subs, parents }[kind];
 
   async function download(format: "xlsx" | "pdf") {
     setDownloading(format);
@@ -143,6 +146,7 @@ export default function AdminReportsPage() {
         <>
           {kind === "performance" && perf.data ? <PerformanceView data={perf.data} /> : null}
           {kind === "attendance" && att.data ? <AttendanceView data={att.data} /> : null}
+          {kind === "parents" && parents.data ? <ParentReportsView key={`${groupId}-${month}`} data={parents.data} brand={branding?.display_name ?? ""} /> : null}
           {kind === "exam" && exam.data ? <ExamView data={exam.data} /> : null}
           {kind === "subscriptions" && subs.data ? <SubscriptionsView data={subs.data} brand={branding?.display_name ?? ""} /> : null}
           {!current.data ? <div className="mt-4 h-[260px] animate-pulse rounded-[26px] bg-surface-2" aria-busy="true" /> : null}

@@ -1,7 +1,7 @@
 // SPEC §11: wa.me links only, Egyptian numbers normalised.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { credentialsMessage, normalizeEgyptPhone, waLink, absentMessage, followUpMessage, lateMessage, sessionWhen, localPhone, portalInviteMessage, renewalReminder } from "../src/lib/whatsapp.ts";
+import { credentialsMessage, normalizeEgyptPhone, waLink, absentMessage, followUpMessage, lateMessage, sessionWhen, localPhone, portalInviteMessage, renewalReminder, monthlyReportMessage } from "../src/lib/whatsapp.ts";
 
 test("Egyptian numbers become 20…; other formats are cleaned", () => {
   assert.equal(normalizeEgyptPhone("010 2345 6789"), "201023456789");
@@ -55,4 +55,11 @@ test("renewal reminder", () => {
   assert.match(soon, /اشتراك أحمد بيخلص يوم 25 نوفمبر\./);
   assert.match(renewalReminder({ name: "أحمد", ends: "يوم 5 نوفمبر", ended: true, brand: "B" }), /اشتراك أحمد خلص يوم 5 نوفمبر\./);
   assert.equal(soon.split("\n").at(-1), "فريق B");
+});
+
+test("monthly report message", () => {
+  const base = { child: "يوسف خالد", month: "نوفمبر 2026", attendance: "7 / 8", averageLabel: "متوسط الكويزات", average: "81%", summary: "غياب حصة 22 نوفمبر.", brand: "B" };
+  const withLink = monthlyReportMessage({ ...base, link: "https://x/parent/reports" });
+  assert.match(withLink, /تقرير نوفمبر 2026 لـ يوسف خالد:\nالحضور: 7 \/ 8\nمتوسط الكويزات: 81%\nغياب حصة 22 نوفمبر\.\nالتقرير كامل في بوابة ولي الأمر: https:\/\/x\/parent\/reports\nفريق B/);
+  assert.doesNotMatch(monthlyReportMessage({ ...base, link: null }), /بوابة/);
 });

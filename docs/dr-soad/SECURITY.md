@@ -425,3 +425,10 @@ Still open, by design or for later:
   practice quizzes (owned by a student) are never listed.
 - Excel exports go through `save_workbook` (cells that look like formulas are escaped). Every report is one request
   and bounded (group performance ≤ 15 queries, tested); only the open report type loads.
+
+### P6 part 4 — monthly parent report
+- `GET /parent/report` and `/parent/report.pdf` take `child_id` and go through `child_of` (404 `CHILD_NOT_FOUND` unless
+  the child is linked to this parent; tested); only notes marked "تظهر لولي الأمر" are included (tested).
+- `/admin/reports/parent-reports` and `/parent-reports/{id}.pdf` need an admin account (students 403, tested; the
+  admin-route walk covers them). The group's list is one request with a fixed number of queries (≤ 20, tested).
+- Opening a report writes at most one audit row per parent, child and month (no growth on repeated opens).
