@@ -204,9 +204,13 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   newest shared note, subscription + renew on WhatsApp; tabs الحضور / الدرجات reuse the same data (0 requests).
   1 backend test (scoping, shared notes only, ≤ 45 queries), unit 74/74. Browser (preview): two siblings on one
   number, 390 light / dark, 1440; no console errors.
-- [ ] 3/3 reports (design Admin-Reports): group performance, attendance grid, parent monthly report (preview +
-  WhatsApp per parent), exam results, subscriptions; Excel/PDF; monthly report PDF for admin and parent.
+- [x] 3/4 reports screen (design Admin-Reports): أداء الجروب (average per quiz chart, weakest lessons, students
+  table), الحضور والغياب grid, نتايج امتحان, الاشتراكات with renewal reminders on WhatsApp; Excel / PDF of the open
+  report. 3 backend tests (374 total), unit 77/77. Browser (preview): each type at 1440, dark, 390; Excel and PDF
+  downloads (PDF checked: Arabic shaped, RTL columns).
+- [ ] 4/4 monthly parent report: preview + WhatsApp per parent (with opened / not yet), monthly PDF for admin and
+  parent, the portal's التقارير tab and PDF card.
 
-**Next: P6 part 3** (reports + monthly report PDF, the portal's التقارير tab).
+**Next: P6 part 4** (monthly parent report + the portal's التقارير tab).
 
 

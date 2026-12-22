@@ -418,3 +418,10 @@ Still open, by design or for later:
   and no answers, only scores. One request of at most 45 queries (tested).
 - The proxy sends a parent anywhere outside `/parent` (and `/change-password`) back to `/parent`; the backend refuses
   them on every other route anyway.
+
+### P6 part 3 — reports screen
+- `/admin/reports/group-performance|group-attendance|exam-results|subscriptions|export.*` need an admin account
+  (assistants included, SPEC §12); students get 403 (tested). Group and exam ids are looked up inside the academy;
+  practice quizzes (owned by a student) are never listed.
+- Excel exports go through `save_workbook` (cells that look like formulas are escaped). Every report is one request
+  and bounded (group performance ≤ 15 queries, tested); only the open report type loads.

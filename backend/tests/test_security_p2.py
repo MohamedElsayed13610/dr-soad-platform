@@ -227,9 +227,14 @@ def test_students_get_403_on_every_admin_route(client, db_session):
     _make_student(db_session, code="DS-970040")
     student = _login_student(client, "DS-970040")
     leaks = []
+    from app.core.rate_limit import rate_limiter
+
     for method, path in _api_routes():
         if not path.startswith(f"{settings.api_prefix}/admin"):
             continue
+        # The limiter runs before the role check; one student walking every export route would hit
+        # the export budget (10/min) and get 429, which would hide whether the route itself refuses.
+        rate_limiter.clear()
         response = student.request(method, _concrete(path), json={})
         if response.status_code != 403:
             leaks.append((method, path, response.status_code))

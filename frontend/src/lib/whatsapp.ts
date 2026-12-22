@@ -99,3 +99,9 @@ export function portalInviteMessage({ child, phone, code, link, brand }: { child
     : [`ضفنا ${child} لحساب حضرتك على بوابة ولي الأمر، ادخل بنفس الرقم والباسورد: ${link}`];
   return ["السلام عليكم يا فندم،", ...lines, `فريق ${brand}`].join("\n");
 }
+
+/** Reports · الاشتراكات: a renewal reminder to the guardian (SPEC §11, sent by hand). */
+export function renewalReminder({ name, ends, ended, brand }: { name: string; ends: string; ended: boolean; brand: string }): string {
+  const when = `اشتراك ${name} ${ended ? "خلص" : "بيخلص"} ${ends}.`.replace(/ \.$/, ".");
+  return ["السلام عليكم يا فندم،", when, "لو حابب تجدد، ابعتلنا هنا وإحنا نظبطها.", `فريق ${brand}`].join("\n");
+}

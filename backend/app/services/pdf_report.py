@@ -192,3 +192,37 @@ def build_student_period_pdf(report: StudentPeriodReport, *, academy_name: str, 
 
     doc.build(story, onFirstPage=_footer, onLaterPages=_footer)
     return buf.getvalue()
+
+
+def build_table_pdf(*, title: str, subtitle: str, headers: list[str], rows: list[list[object]], academy_name: str) -> bytes:
+    """Any reports-screen table (design Admin-Reports "تحميل PDF"): brand, title, month, one table.
+    Columns run right to left, like the screen; wide tables (the attendance grid) go landscape."""
+    from reportlab.lib.pagesizes import landscape
+
+    _ensure_font()
+    buf = io.BytesIO()
+    wide = len(headers) > 8
+    page = landscape(A4) if wide else A4
+    doc = SimpleDocTemplate(buf, pagesize=page, topMargin=14 * mm, bottomMargin=14 * mm, leftMargin=12 * mm, rightMargin=12 * mm)
+    story: list = [
+        _p(academy_name, size=16, bold=True, color=_PRIMARY, align=TA_CENTER),
+        _p(title, size=12, bold=True, align=TA_CENTER),
+        _p(subtitle, size=9, color=colors.grey, align=TA_CENTER),
+        Spacer(1, 5 * mm),
+    ]
+    if not rows:
+        story.append(_p("مفيش بيانات للفترة دي", size=10, color=colors.grey, align=TA_CENTER))
+    else:
+        size = 7 if wide else 9
+        table_rows = [[_p(h, size=size, bold=True, align=TA_CENTER) for h in reversed(headers)]]
+        table_rows += [[_p(v, size=size, align=TA_CENTER) for v in reversed(row)] for row in rows]
+        usable = page[0] - 24 * mm
+        first = usable * (0.2 if wide else 0.3)  # the student's name gets the widest column
+        others = (usable - first) / max(len(headers) - 1, 1)
+        widths = [others] * len(headers)
+        widths[headers.index("الطالب") if "الطالب" in headers else 0] = first
+        table = Table(table_rows, colWidths=list(reversed(widths)), repeatRows=1)
+        table.setStyle(_bordered_table_style(header=True))
+        story.append(table)
+    doc.build(story)
+    return buf.getvalue()

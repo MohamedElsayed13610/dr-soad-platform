@@ -37,11 +37,12 @@ function toQuery(filters: ExamFilters): string {
   return qs ? `?${qs}` : "";
 }
 
-export function useExams(filters: ExamFilters = {}) {
+export function useExams(filters: ExamFilters = {}, enabled = true) {
   return useQuery<Page<AdminExamRow>>({
     queryKey: ["admin", "exams", filters],
     queryFn: () => api.get<Page<AdminExamRow>>(`/admin/exams${toQuery(filters)}`),
     placeholderData: (prev) => prev,
+    enabled,
   });
 }
 

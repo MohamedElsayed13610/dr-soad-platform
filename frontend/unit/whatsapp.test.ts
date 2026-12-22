@@ -1,7 +1,7 @@
 // SPEC §11: wa.me links only, Egyptian numbers normalised.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { credentialsMessage, normalizeEgyptPhone, waLink, absentMessage, followUpMessage, lateMessage, sessionWhen, localPhone, portalInviteMessage } from "../src/lib/whatsapp.ts";
+import { credentialsMessage, normalizeEgyptPhone, waLink, absentMessage, followUpMessage, lateMessage, sessionWhen, localPhone, portalInviteMessage, renewalReminder } from "../src/lib/whatsapp.ts";
 
 test("Egyptian numbers become 20…; other formats are cleaned", () => {
   assert.equal(normalizeEgyptPhone("010 2345 6789"), "201023456789");
@@ -48,4 +48,11 @@ test("parent portal invite", () => {
   assert.match(fresh, /رقم الدخول: 01001234567\nالكود: Ab3dE9xYz1/);
   assert.equal(fresh.split("\n").at(-1), "فريق B");
   assert.match(portalInviteMessage({ child: "سارة", phone: "201001234567", code: null, link: "https://x/login", brand: "B" }), /ضفنا سارة لحساب حضرتك/);
+});
+
+test("renewal reminder", () => {
+  const soon = renewalReminder({ name: "أحمد", ends: "يوم 25 نوفمبر", ended: false, brand: "B" });
+  assert.match(soon, /اشتراك أحمد بيخلص يوم 25 نوفمبر\./);
+  assert.match(renewalReminder({ name: "أحمد", ends: "يوم 5 نوفمبر", ended: true, brand: "B" }), /اشتراك أحمد خلص يوم 5 نوفمبر\./);
+  assert.equal(soon.split("\n").at(-1), "فريق B");
 });
