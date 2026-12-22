@@ -21,12 +21,14 @@ from app.models.groups import (
 )
 from app.models.identity import AdminProfile, AuthSession, StudentProfile, User
 from app.models.live import AttendanceRecord, LiveSession
+from app.models.mistakes import StudentMistake
 from app.models.notifications import Announcement, AnnouncementRead
 
 __all__ = [
     "Academy",
     "BankChoice",
     "BankQuestion",
+    "StudentMistake",
     "AcademySettings",
     "User",
     "StudentProfile",

@@ -20,6 +20,7 @@ from app.models.exams import AttemptStatus, Exam, ExamAttempt
 from app.models.groups import GroupMembership, StudentGroup
 from app.models.live import AttendanceRecord, AttendanceStatus, LiveSession
 from app.schemas.groups import GroupCard, GroupsBoardOut
+from app.services.exam_scope import scored
 
 _FINISHED = (AttemptStatus.submitted, AttemptStatus.expired)
 
@@ -45,7 +46,7 @@ def group_cards(db: Session, groups: list[StudentGroup]) -> list[GroupCard]:
             .where(Section.course_id.in_(course_ids)).group_by(Section.course_id)
         ).all())
         exams_total = dict(db.execute(
-            select(Exam.course_id, func.count()).where(Exam.course_id.in_(course_ids), Exam.is_published.is_(True)).group_by(Exam.course_id)
+            select(Exam.course_id, func.count()).where(Exam.course_id.in_(course_ids), Exam.is_published.is_(True), scored()).group_by(Exam.course_id)
         ).all())
         in_group = (GroupMembership.group_id.in_(ids),)
         lessons_done = dict(db.execute(
@@ -66,7 +67,7 @@ def group_cards(db: Session, groups: list[StudentGroup]) -> list[GroupCard]:
                 )
                 .join(StudentGroup, StudentGroup.id == GroupMembership.group_id)
                 .join(ExamAttempt, and_(ExamAttempt.user_id == GroupMembership.user_id, ExamAttempt.status.in_(_FINISHED)))
-                .join(Exam, and_(Exam.id == ExamAttempt.exam_id, Exam.course_id == StudentGroup.course_id))
+                .join(Exam, and_(Exam.id == ExamAttempt.exam_id, Exam.course_id == StudentGroup.course_id, scored()))
                 .where(*in_group).group_by(GroupMembership.group_id)
             ).all()
         }

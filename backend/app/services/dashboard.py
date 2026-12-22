@@ -19,6 +19,7 @@ from app.services import student_exams as exams_svc
 from app.services.access import effective_subscription_status, load_student_access, subscription_allows_access
 from app.schemas.dashboard import AccessBlockedOut, AttendanceSummaryOut, DashboardOut, DashboardStudentOut
 from app.schemas.student_exams import Result, StudentExamCard
+from app.services.exam_scope import scored
 
 _STATUS_URGENCY = {"in_progress": 0, "available": 1, "upcoming": 2, "submitted": 3, "completed": 4, "expired": 5}
 
@@ -44,7 +45,7 @@ def _next_exam(cards: list[StudentExamCard]) -> StudentExamCard | None:
 def _recent_results(db: Session, user_id: int) -> list[Result]:
     rows = db.execute(
         select(ExamAttempt, Exam.title).join(Exam, Exam.id == ExamAttempt.exam_id)
-        .where(ExamAttempt.user_id == user_id, ExamAttempt.status.in_((AttemptStatus.submitted, AttemptStatus.expired)))
+        .where(ExamAttempt.user_id == user_id, ExamAttempt.status.in_((AttemptStatus.submitted, AttemptStatus.expired)), scored())
         .order_by(ExamAttempt.submitted_at.desc()).limit(3)
     ).all()
     return [

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, House, LogOut, PlayCircle, Radio, ScrollText, UserRound } from "lucide-react";
+import { Bell, BookX, House, LogOut, PlayCircle, Radio, ScrollText, UserRound } from "lucide-react";
 import { type ComponentType } from "react";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -11,13 +11,14 @@ import { useCachedDashboard } from "@/hooks/use-dashboard";
 
 type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>; also?: string[] };
 
-// The design's floating dock (design/Student-Home.dc.html and the other student screens). "أخطائي"
-// (P3) and "تحليلاتي" (P4) join it when their pages exist (DECISIONS P1-20).
+// The design's floating dock (design/Student-Home.dc.html and the other student screens). "تحليلاتي"
+// (P4) joins it when its page exists (DECISIONS P1-20).
 const dock: NavItem[] = [
   { href: "/dashboard", label: "الرئيسية", icon: House },
   { href: "/courses", label: "الدروس", icon: PlayCircle },
   { href: "/live", label: "اللايف", icon: Radio, also: ["/lessons"] },
   { href: "/exams", label: "الامتحانات", icon: ScrollText },
+  { href: "/mistakes", label: "أخطائي", icon: BookX },
   { href: "/profile", label: "حسابي", icon: UserRound },
 ];
 

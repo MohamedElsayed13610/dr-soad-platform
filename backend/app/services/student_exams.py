@@ -26,12 +26,14 @@ from app.models.exams import (
     ExamAttempt,
     ExamAttemptEvent,
     ExamChoice,
+    ExamKind,
     ExamQuestion,
     SubmitSource,
 )
 from app.models.groups import StudentGroup
 from app.models.identity import User, UserRole
 from app.services import files as files_svc
+from app.services import mistakes_track
 from app.services.access import StudentAccess, course_titles_for, load_student_access
 from app.services.audit import record_audit
 from app.schemas.student_exams import (
@@ -45,6 +47,7 @@ from app.schemas.student_exams import (
     Result,
     StudentExamCard,
 )
+from app.services.exam_scope import scored
 
 VIOLATION_DEBOUNCE_SECONDS = 3
 QUESTION_IMAGE_SIGN_SECONDS = 900  # floor: 15 minutes (spec §4.4)
@@ -65,6 +68,9 @@ def _eligible(user: User, exam: Exam, access: StudentAccess) -> bool:
     same as listing one."""
     if not exam.is_published or not access.subscription_ok:
         return False
+    if exam.kind == ExamKind.practice:
+        # SPEC §7: her own review quiz, open to her only (still behind the subscription check).
+        return exam.owner_user_id == user.id
     if exam.course_id not in access.course_ids:
         return False
     if exam.group_id:
@@ -171,7 +177,8 @@ def list_my_exams(
     db: Session, academy_id: int, user: User, access: StudentAccess | None = None, known_titles: dict[int, str] | None = None,
 ) -> list[StudentExamCard]:
     access = access or load_student_access(db, user)
-    exams = db.scalars(select(Exam).where(Exam.academy_id == academy_id, Exam.is_published.is_(True))).all()
+    # Practice quizzes are opened from «أخطائي», never listed here.
+    exams = db.scalars(select(Exam).where(Exam.academy_id == academy_id, Exam.is_published.is_(True), scored())).all()
     eligible = [e for e in exams if _eligible(user, e, access)]
     if not eligible:
         return []
@@ -435,6 +442,10 @@ def record_event(db: Session, academy_id: int, user: User, attempt_id: int, even
     if was_offline:
         return AttemptEventOut(violation_count=attempt.violation_count, locked=False)
 
+    if db.scalar(select(Exam.kind).where(Exam.id == attempt.exam_id)) == ExamKind.practice:
+        # Her own review quiz (SPEC §7): nothing to guard, so leaving the tab is not counted.
+        return AttemptEventOut(violation_count=attempt.violation_count, locked=False)
+
     now = utcnow()
     if attempt.last_violation_at and (now - attempt.last_violation_at) < timedelta(seconds=VIOLATION_DEBOUNCE_SECONDS):
         return AttemptEventOut(violation_count=attempt.violation_count, locked=False)
@@ -467,6 +478,7 @@ def grade_attempt(db: Session, attempt: ExamAttempt) -> None:
 
     total_points = 0
     score_points = 0
+    graded: list[mistakes_track.Graded] = []
     for question in exam.questions:
         total_points += question.points
         correct = next((c for c in question.choices if c.is_correct), None)
@@ -477,6 +489,9 @@ def grade_attempt(db: Session, attempt: ExamAttempt) -> None:
             answer.is_correct = is_correct
             answer.awarded_points = awarded
         score_points += awarded
+        picked = next((c for c in question.choices if answer and c.id == answer.choice_id), None)
+        graded.append((question, picked.label.value if picked else None, is_correct))
+    mistakes_track.after_grading(db, attempt, exam, graded)
 
     attempt.score_points = score_points
     attempt.total_points = total_points

@@ -91,6 +91,8 @@ class Exam(Base, TimestampMixin):
     is_published: Mapped[bool] = mapped_column(Boolean, default=False)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    # SPEC §7: a practice quiz belongs to the student who made it (null for every other exam).
+    owner_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
 
     course = relationship("Course")
     group = relationship("StudentGroup")

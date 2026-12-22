@@ -37,6 +37,7 @@ from app.schemas.reports import (
     StudentReportStudentOut,
 )
 from app.schemas.students import StudentGroupSummary
+from app.services.exam_scope import scored
 
 
 def _report_student_out(user: User, profile: StudentProfile) -> StudentReportStudentOut:
@@ -94,7 +95,8 @@ def list_student_reports(
 
     exam_rows = db.execute(
         select(ExamAttempt.user_id, func.count(func.distinct(ExamAttempt.exam_id)), func.avg(ExamAttempt.percentage))
-        .where(ExamAttempt.user_id.in_(user_ids), ExamAttempt.status.in_((AttemptStatus.submitted, AttemptStatus.expired)))
+        .join(Exam, Exam.id == ExamAttempt.exam_id)
+        .where(ExamAttempt.user_id.in_(user_ids), ExamAttempt.status.in_((AttemptStatus.submitted, AttemptStatus.expired)), scored())
         .group_by(ExamAttempt.user_id)
     ).all()
     exams_taken_by_user = {row[0]: row[1] for row in exam_rows}
@@ -169,7 +171,8 @@ def student_report_detail(db: Session, academy_id: int, student_id: int) -> Stud
 
     exam_rows = db.execute(
         select(ExamAttempt.exam_id, func.max(ExamAttempt.percentage))
-        .where(ExamAttempt.user_id == student.id, ExamAttempt.status.in_((AttemptStatus.submitted, AttemptStatus.expired)))
+        .join(Exam, Exam.id == ExamAttempt.exam_id)
+        .where(ExamAttempt.user_id == student.id, ExamAttempt.status.in_((AttemptStatus.submitted, AttemptStatus.expired)), scored())
         .group_by(ExamAttempt.exam_id)
     ).all()
     exam_ids = [row[0] for row in exam_rows]
@@ -263,7 +266,7 @@ def student_period_report(db: Session, academy_id: int, student_id: int, date_fr
     attendance.pop("total", None)
 
     exam_stmt = select(ExamAttempt, Exam.title).join(Exam, Exam.id == ExamAttempt.exam_id).where(
-        ExamAttempt.user_id == student.id, ExamAttempt.status.in_((AttemptStatus.submitted, AttemptStatus.expired))
+        ExamAttempt.user_id == student.id, ExamAttempt.status.in_((AttemptStatus.submitted, AttemptStatus.expired)), scored()
     )
     if date_from is not None:
         exam_stmt = exam_stmt.where(ExamAttempt.submitted_at >= date_from)

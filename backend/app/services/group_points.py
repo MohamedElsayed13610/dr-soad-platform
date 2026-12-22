@@ -27,6 +27,7 @@ from app.models.groups import GroupMembership, GroupPoints, GroupPointsSnapshot,
 from app.models.identity import User
 from app.schemas.dashboard import LeaderboardRow, NextStickerOut, PointsCardOut, StickerOut
 from app.services.audit import record_audit
+from app.services.exam_scope import scored
 
 _SATURDAY = 5  # date.weekday(): Monday = 0
 _FINISHED = (AttemptStatus.submitted, AttemptStatus.expired)
@@ -85,7 +86,7 @@ def group_standings(db: Session, group: StudentGroup, *, with_scores: bool = Tru
                 select(ExamAttempt.user_id, func.avg(ExamAttempt.percentage))
                 .join(Exam, Exam.id == ExamAttempt.exam_id)
                 .where(
-                    Exam.course_id == group.course_id, ExamAttempt.status.in_(_FINISHED),
+                    Exam.course_id == group.course_id, scored(), ExamAttempt.status.in_(_FINISHED),
                     ExamAttempt.user_id.in_([r[1] for r in ranked]), ExamAttempt.percentage.isnot(None),
                 )
                 .group_by(ExamAttempt.user_id)
@@ -208,7 +209,7 @@ def student_points_card(db: Session, user: User, group_ids: frozenset[int]) -> P
                     ExamAttempt.status.in_((AttemptStatus.submitted, AttemptStatus.expired)),
                 ),
             )
-            .where(Exam.course_id == course.id, Exam.is_published.is_(True))
+            .where(Exam.course_id == course.id, Exam.is_published.is_(True), scored())
         ).one()
     return PointsCardOut(
         group_name=group.name, stage=course.stage.value if course else None, track=course.track.value if course else None,

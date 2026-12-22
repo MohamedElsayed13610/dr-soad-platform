@@ -52,6 +52,7 @@ from app.schemas.exams import (
     QuestionPatch,
     TextQuestionIn,
 )
+from app.services.exam_scope import scored
 
 
 # --------------------------------------------------------------------------------- helpers ----
@@ -171,7 +172,8 @@ def list_exams(db: Session, academy_id: int, q: str | None, course_id: int | Non
 # ---------------------------------------------------------------------------------- detail ----
 
 def get_exam_or_404(db: Session, academy_id: int, exam_id: int) -> Exam:
-    exam = db.scalar(select(Exam).where(Exam.id == exam_id, Exam.academy_id == academy_id))
+    # A student's practice quiz is hers alone (SPEC §7): not editable or listed by admins.
+    exam = db.scalar(select(Exam).where(Exam.id == exam_id, Exam.academy_id == academy_id, scored()))
     if not exam:
         raise NotFoundError(code="EXAM_NOT_FOUND", message="الامتحان غير موجود")
     return exam

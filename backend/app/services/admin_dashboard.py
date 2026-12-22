@@ -28,6 +28,7 @@ from app.schemas.admin_dashboard import (
     AdminDashboardStudentsOut,
     AdminWarning,
 )
+from app.services.exam_scope import scored
 
 _EFFECTIVE_STATUS = case(
     (
@@ -103,7 +104,7 @@ def _exams(db: Session, academy_id: int, now) -> AdminDashboardExamsOut:
             func.count(),
             func.count().filter(or_(Exam.starts_at.is_(None), Exam.starts_at <= now), or_(Exam.ends_at.is_(None), Exam.ends_at >= now)),
             func.count().filter(Exam.starts_at.isnot(None), Exam.starts_at >= now, Exam.starts_at <= week),
-        ).where(Exam.academy_id == academy_id, Exam.is_published.is_(True))
+        ).where(Exam.academy_id == academy_id, Exam.is_published.is_(True), scored())
     ).one()
     return AdminDashboardExamsOut(published=published, open_now=open_now, upcoming_7d=upcoming_7d)
 

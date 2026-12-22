@@ -1316,3 +1316,32 @@ export interface BasicExamInput {
   blueprint: Blueprint;
 }
 
+
+// «أخطائي» (SPEC §7, design Student-Mistakes).
+export interface MistakeLesson {
+  lesson_id: number; // 0 = questions whose lesson was removed
+  title: string;
+  open: number;
+}
+
+export interface MistakeItem {
+  id: number;
+  lesson_id: number;
+  lesson_title: string;
+  prompt_text: string | null;
+  image_url: string | null;
+  your_label: ChoiceLabel | null; // null = skipped
+  correct_label: ChoiceLabel | null;
+  source_exam_title: string | null;
+  source_position: number | null;
+  correct_streak: number;
+}
+
+export interface MistakesOut {
+  open_count: number;
+  resolved_count: number;
+  lessons: MistakeLesson[];
+  items: MistakeItem[];
+  items_capped: boolean;
+  resolve_streak: number;
+}

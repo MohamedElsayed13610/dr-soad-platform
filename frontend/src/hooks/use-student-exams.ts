@@ -81,6 +81,10 @@ export function useSubmitAttempt(attemptId: number) {
   return useMutation({
     mutationFn: ({ clientSeq, answers }: { clientSeq: number; answers: AnswerIn[] }) =>
       api.post<ExamResult>(`/me/attempts/${attemptId}/submit`, { client_seq: clientSeq, answers }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["me", "exams"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["me", "exams"] });
+      // Grading adds to «أخطائي» (or closes questions there after a review quiz).
+      queryClient.invalidateQueries({ queryKey: ["me", "mistakes"] });
+    },
   });
 }

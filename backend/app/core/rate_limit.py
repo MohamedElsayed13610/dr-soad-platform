@@ -137,6 +137,8 @@ LOGIN_PER_IP = (20, 60.0)
 LOGIN_FAILURES_PER_IDENTIFIER_IP = (5, 15 * 60.0)
 CHANGE_PASSWORD_PER_USER = (5, 15 * 60.0)
 AUTOSAVE_PER_ATTEMPT = (2, 1.0)
+# «أخطائي» review quizzes a student can build per hour (each one writes an exam and its questions).
+PRACTICE_PER_USER = (20, 3600.0)
 
 
 # --------------------------------------------------------------- per-request policy ----

@@ -24,6 +24,7 @@ from app.schemas.students import (
 from app.services import students as students_svc
 from app.services.group_points import _member_points, _ranked
 from app.services.live_sessions import _rate
+from app.services.exam_scope import scored
 
 RECENT_SESSIONS = 34
 RECENT_EXAMS = 20
@@ -89,7 +90,7 @@ def student_overview(db: Session, student: User) -> StudentOverviewOut:
         select(Course.stage, func.avg(ExamAttempt.percentage), func.count(ExamAttempt.id))
         .join(Exam, Exam.id == ExamAttempt.exam_id)
         .join(Course, Course.id == Exam.course_id)
-        .where(ExamAttempt.user_id == student.id, ExamAttempt.status.in_(_FINISHED), Course.stage.isnot(None))
+        .where(ExamAttempt.user_id == student.id, ExamAttempt.status.in_(_FINISHED), Course.stage.isnot(None), scored())
         .group_by(Course.stage)
     ).all()
     stages = [
@@ -101,7 +102,7 @@ def student_overview(db: Session, student: User) -> StudentOverviewOut:
         select(ExamAttempt, Exam.title, Course.title, Course.stage)
         .join(Exam, Exam.id == ExamAttempt.exam_id)
         .join(Course, Course.id == Exam.course_id)
-        .where(ExamAttempt.user_id == student.id, ExamAttempt.status.in_(_FINISHED))
+        .where(ExamAttempt.user_id == student.id, ExamAttempt.status.in_(_FINISHED), scored())
         .order_by(ExamAttempt.submitted_at.desc().nulls_last(), ExamAttempt.id.desc())
         .limit(RECENT_EXAMS)
     ).all()

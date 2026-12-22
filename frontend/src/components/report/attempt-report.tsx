@@ -43,6 +43,15 @@ export function AttemptReportView({ report, brand, audience }: { report: Attempt
         </div>
       </Section>
 
+      {report.exam_kind === "practice" && audience === "student" ? (
+        <section className="mt-4">
+          <Link href="/mistakes" className="ds-press flex items-center gap-3.5 rounded-[20px] border border-accent/30 bg-primary-soft px-[18px] py-3.5">
+            <span className="flex-1 text-[15px]">كل سؤال تحله صح مرتين في المراجعة بيخرج من «أخطائي» لوحده.</span>
+            <span className="text-sm text-accent">ارجع لأخطائي ←</span>
+          </Link>
+        </section>
+      ) : null}
+
       {report.mistakes_added > 0 ? (
         <section className="mt-4">
           {audience === "student" ? (

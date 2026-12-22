@@ -347,3 +347,15 @@ Still open, by design or for later:
   `Image.open(..., formats=[fmt])` now runs only the declared PNG / JPEG / WEBP decoder (TIFF upload tested).
   `pip-audit` lists it until Pillow ships a fix; upgrade then.
 
+
+### P3 part 5 — «أخطائي»
+- `GET /me/mistakes` and `POST /me/mistakes/practice` use `require_student` (admin → 403, tested) and only read the
+  caller's own rows, joined to the academy's non-archived bank questions.
+- A review quiz is visible to its owner only: another student gets 404 on its detail, start and report (tested),
+  and the admin exam screens return 404 for it (tested). It inherits the subscription check of every exam.
+- `POST /me/mistakes/practice`: body validated (1–40 unique lessons, 1–50 questions), rate limited to 20 an hour
+  per student (each call writes an exam and its questions); nothing is created when she has no open mistakes
+  (`409 PRACTICE_EMPTY`, tested).
+- Correct answers reach the page only for questions she already finished in a graded attempt; the quiz itself is
+  served by the normal runner, whose choices carry no correctness.
+- Query count does not grow with the number of mistakes (tested 2 vs 12); images signed for 1 hour in one batch.

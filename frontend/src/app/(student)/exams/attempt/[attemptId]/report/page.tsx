@@ -15,14 +15,16 @@ export default function AttemptReportPage() {
   const attemptId = Number(params.attemptId);
   const { data, isLoading, error, refetch } = useAttemptReport(attemptId);
   const { data: brand } = useBranding();
+  // A review quiz from «أخطائي» goes back there, not to the exams list.
+  const practice = data?.exam_kind === "practice";
 
   return (
     <div className="mx-auto max-w-[1240px]">
       <div className="mb-4 flex items-center gap-3">
-        <Link href="/exams" aria-label="رجوع" className="flex size-11 items-center justify-center rounded-[14px] border border-border bg-surface">
+        <Link href={practice ? "/mistakes" : "/exams"} aria-label="رجوع" className="flex size-11 items-center justify-center rounded-[14px] border border-border bg-surface">
           <ArrowRight size={18} aria-hidden />
         </Link>
-        <span className="text-sm text-text-muted">امتحاناتي / النتيجة</span>
+        <span className="text-sm text-text-muted">{practice ? "أخطائي / المراجعة" : "امتحاناتي / النتيجة"}</span>
       </div>
       {isLoading ? (
         <Skeleton className="h-[60vh] w-full rounded-[36px]" />

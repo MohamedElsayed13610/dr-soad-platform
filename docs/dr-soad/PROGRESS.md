@@ -25,7 +25,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P-SEC | done — 5 parts; backend 279 passed (batches), unit 16/16, lint + build green; audits clean (`SECURITY.md`) | `f01d441` `ef44a23` `0c6c5e3` `310bfcc` `c669801` |
 | P1 Tracks / groups / points / students | done — 4 parts; backend 303 passed (5 batches), unit 29/29, lint + build green; pip-audit + npm audit clean | `2652a11` `bcccd1e` `f78c4f6` + part 4 |
 | P2 Question bank | done | |
-| P3 Exams: builder, exam screen, results, أخطائي | in progress — 4/5 results report done (part 4 split in two) | `96012df` `b10e0a1` `4cc7e8c` + part 4 |
+| P3 Exams: builder, exam screen, results, أخطائي | done — 5 parts; backend 345 passed (5 batches), unit 50/50, lint + build green; npm audit 0, pip-audit only the open Pillow advisory (no fix yet, not reachable) | `96012df` `b10e0a1` `4cc7e8c` `37f6924` + part 5 |
 | P4–P7 | queued | |
 
 ## P0 checklist
@@ -148,6 +148,11 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   performance summary, lessons to improve, all lesson tiles with one cell per question, answer review with
   explanation. Submit now lands on the report; exam page and admin attempt dialog link to it. 4 backend tests
   (+ TIFF upload check), unit 44/44. Browser: 1440 / 390 px, light and dark, share, admin view; no errors.
-- [ ] 5/5 أخطائي (design Student-Mistakes): `student_mistakes`, upsert on grading, practice quizzes owned by the
-  student, streak 2 → resolved. Until then the report's «راجعهم ←» link points at `/mistakes`, which 404s.
+- [x] 5/5 أخطائي (design Student-Mistakes): migration 0018 (`student_mistakes`, `exams.owner_user_id`); grading
+  (submit and auto-submit) adds wrong / skipped bank questions of basic and mock exams and reopens missed ones;
+  review quizzes (`POST /me/mistakes/practice`) are practice exams owned by the student, 2 right in a row close a
+  question; `GET /me/mistakes` (counters, lessons, cards). Practice quizzes are private and left out of every list,
+  score, report and dashboard (`services/exam_scope.py`), and leaving the tab is not counted in them. Page
+  `/mistakes` + dock item; the review report links back. 8 backend tests (+ round trip), unit 50/50. Browser:
+  dock → page → pick lesson / count → quiz → report → back with streak 1; 1440 / 390 px, light and dark; no errors.
 
