@@ -159,7 +159,7 @@ Tests: `backend/tests/test_security_p3.py` (8); upload tests now use real images
 | Attendance sheet | The roster is computed once and reused. | `services/live_sessions.attendance_sheet` |
 | Admin dashboard | Counts that share a table are one `COUNT(*) FILTER (…)` query. | `services/admin_dashboard.py` |
 | Branding | `ETag` + `Cache-Control: public, no-cache`: a repeat visit gets **304 with no body** when nothing changed. The app keeps it for the whole visit and refetches only after an Appearance/settings save. | `api/v1/public.py`, `hooks/use-branding.ts` |
-| Query defaults | Fresh for 60 s; **no refetch on tab focus**; **no retry on 4xx** (one retry on network errors and 5xx). Polling only on the student live page (30 s) and the admin live roster (15 s since P5, SPEC §10; only from 15 min before start until the end), both paused while the tab is hidden. | `src/lib/query-defaults.ts`, `providers.tsx`, live hooks |
+| Query defaults | Fresh for 60 s; **no refetch on tab focus**; **no retry on 4xx** (one retry on network errors and 5xx). Polling only on the admin live roster (15 s since P5, SPEC §10; only from 15 min before start until the end); the student live page polled every 30 s until P5 and now runs on its own clock (no polling), both paused while the tab is hidden. | `src/lib/query-defaults.ts`, `providers.tsx`, live hooks |
 | Page headers (A5) | Pages now send CSP (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri`/`form-action 'self'`, `connect-src 'self'`, frames only from Bunny / Cloudflare Stream / YouTube-nocookie / Drive), HSTS (production), nosniff, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy, COOP. Static CSP without nonces (DECISIONS SEC-15). `ALLOW_HTTP_PREVIEW=1` at build time drops the HTTPS-only headers for a local http preview. | `frontend/next.config.ts` |
 | Indexes | Checked every hot per-student filter: all foreign keys used (`user_id`, `exam_id`, `group_id`, `course_id`, `live_session_id`) are indexed; logins use the unique `(academy_id, student_code)` and partial email indexes; audit/job lookups are indexed. No new index needed. | `app/models/*` |
 | Pagination | Students, reports, exams, groups, announcements, notifications and audit log are paged. Courses (a handful), one exam's results (one row per student, same as its Excel) and live sessions (date/status filtered) stay plain lists (DECISIONS SEC-21). | — |
@@ -386,3 +386,11 @@ Still open, by design or for later:
 - The follow-up list is two bounded queries (a window over each student's last 2 ended sessions, and a month count),
   whatever the number of sessions.
 - Nothing reaches WhatsApp by itself: every message is a wa.me link the admin opens and sends herself.
+
+### P5 part 2 — student live page
+- `GET /me/live` uses `require_student` (anonymous 401, admin 403, tested) and the same visibility rule as joining:
+  active sessions of her courses, for the whole course or one of her groups; another group's or a cancelled session
+  never shows (tested). Expired subscription: empty page.
+- Bounded: at most 16 queries whatever the number of sessions (tested with 15); past sessions are capped at 10.
+- Recording links are the API's access-checked redirect (`/me/live-sessions/{id}/recording`, audited), never the
+  stored URL. The page makes one request on open and none while it stays open.

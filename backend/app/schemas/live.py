@@ -143,3 +143,39 @@ class LiveSessionCard(BaseModel):
 class JoinResponse(BaseModel):
     join_url: str
     attendance_status: AttendanceStatusL
+
+
+# ------------------------------------------------------------ student live page (design Student-Live) ----
+
+class LiveWeekItem(BaseModel):
+    kind: Literal["session", "exam"]
+    title: str
+    starts_at: datetime
+
+
+class LivePastRow(BaseModel):
+    id: int
+    title: str
+    starts_at: datetime
+    # present / late / absent / excused; unmarked = closed before she joined the group (no status shown)
+    status: str
+    minutes_late: int | None = None
+    recording_open_url: str | None = None
+
+
+class LivePageAttendance(BaseModel):
+    present: int = 0
+    late: int = 0
+    absent: int = 0
+    excused: int = 0
+
+
+class LivePageOut(BaseModel):
+    group_name: str | None = None
+    schedule_text: str = ""
+    late_threshold_minutes: int = 15
+    join_open_minutes: int = 10
+    next: LiveSessionCard | None = None
+    week: list[LiveWeekItem] = []
+    attendance: LivePageAttendance = LivePageAttendance()
+    past: list[LivePastRow] = []

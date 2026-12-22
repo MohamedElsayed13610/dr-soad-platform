@@ -27,7 +27,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P2 Question bank | done | |
 | P3 Exams: builder, exam screen, results, أخطائي | done — 5 parts; backend 345 passed (5 batches), unit 50/50, lint + build green; npm audit 0, pip-audit only the open Pillow advisory (no fix yet, not reachable) | `96012df` `b10e0a1` `4cc7e8c` `37f6924` `e5a0ec3` |
 | P4 Mocks, scaled score, تحليلاتي | done — 2 parts; backend 355 passed (5 batches), unit 59/59, lint + build green; npm audit 0 | `dc52644`, `087e575` |
-| P5 Attendance, student live, lessons | in progress — part 1 (automatic attendance + admin roster) | |
+| P5 Attendance, student live, lessons | in progress — parts 1–2 of 3 | `813c570` + part 2 |
 | P6–P7 | queued | |
 
 ## P0 checklist
@@ -178,8 +178,11 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   counts, roster (joined at, +minutes late, status, pencil), rules card with the threshold, WhatsApp card with the
   ready guardian message, follow-up list. 5 new backend tests + updated live-session tests; unit 63/63.
   Browser (preview): live session 1440 / 390 light, ended session dark; the job closed 5 sessions on startup.
-- [ ] 2/3 student live page (design Student-Live): next session + countdown, «ادخل الحصة», week strip, «حضوري» donut,
-  past sessions with recordings.
+- [x] 2/3 student live page (design Student-Live): `GET /me/live` in one request (no polling; the page's clock moves
+  countdown → «ادخل الحصة» → live); next session with countdown and glowing join button, late cut-off time, week strip
+  from today (sessions + exams), «حضوري» donut, last 10 sessions with status and recording. 4 backend tests (content,
+  far next session, roles + expired, ≤ 16 queries), unit 67/67. Browser (preview): live + already joined (light,
+  390 px), join open with ticking countdown (dark).
 - [ ] 3/3 lessons page with watermark (design Student-Lessons) + remaining WhatsApp buttons.
 
 

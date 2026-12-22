@@ -173,7 +173,7 @@ function Roster({ sheet }: { sheet: AttendanceSheet }) {
           <div className="min-w-[min(100%,320px)] flex-1">
             <PhaseChip phase={phase} />
             <h2 className="mt-2.5 text-[19px] font-semibold sm:text-[21px]">
-              <bdi>{session.group_name ?? session.course_title}</bdi>
+              <bdi dir="rtl">{session.group_name ?? session.course_title}</bdi>
               {(session.group_name ?? "").includes(weekday(session.starts_at)) ? "" : ` · ${weekday(session.starts_at)}`} · <bdi dir="ltr">{session.title}</bdi>
             </h2>
             <p className="mt-1 text-[13px] text-on-dark-muted">{sessionLine(session)}</p>

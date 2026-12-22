@@ -410,11 +410,7 @@ def list_my_sessions(
     if not access.subscription_ok or not access.course_ids:
         return []
 
-    stmt = select(LiveSession).where(
-        LiveSession.academy_id == academy_id, LiveSession.course_id.in_(access.course_ids), LiveSession.is_active.is_(True),
-        or_(LiveSession.group_id.is_(None), LiveSession.group_id.in_(access.group_ids)),
-    )
-    sessions = db.scalars(stmt.order_by(LiveSession.starts_at.asc())).all()
+    sessions = db.scalars(student_sessions_stmt(academy_id, access).order_by(LiveSession.starts_at.asc())).all()
     if not sessions:
         return []
 
@@ -428,22 +424,36 @@ def list_my_sessions(
     join_open_minutes = _join_open_minutes(db, academy_id)
 
     now = utcnow()
-    out: list[LiveSessionCard] = []
-    for s in sessions:
-        window = _status_window(now, s.starts_at, s.ends_at)
-        if status_filter and status_filter != window:
-            continue
-        join_opens_at = s.starts_at - timedelta(minutes=join_open_minutes)
-        can_join = window in ("upcoming", "live") and now >= join_opens_at and now <= s.ends_at
-        row = attendance.get(s.id)
-        out.append(LiveSessionCard(
-            id=s.id, title=s.title, course_id=s.course_id, course_title=course_titles.get(s.course_id, ""),
-            provider=s.provider, starts_at=s.starts_at, ends_at=s.ends_at,
-            recording_open_url=f"{settings.api_prefix}/me/live-sessions/{s.id}/recording" if window == "ended" and s.recording_url else None,
-            can_join=can_join, join_opens_at=join_opens_at,
-            my_attendance=MyAttendance(status=row.status.value if row else "unmarked", joined_at=row.joined_at if row else None),
-        ))
-    return out
+    return [
+        student_card(s, now, join_open_minutes, course_titles.get(s.course_id, ""), attendance.get(s.id))
+        for s in sessions if not status_filter or status_filter == _status_window(now, s.starts_at, s.ends_at)
+    ]
+
+
+def student_sessions_stmt(academy_id: int, access: StudentAccess):
+    """Active sessions of this student's courses, for the whole course or one of her groups."""
+    return select(LiveSession).where(
+        LiveSession.academy_id == academy_id, LiveSession.course_id.in_(access.course_ids), LiveSession.is_active.is_(True),
+        or_(LiveSession.group_id.is_(None), LiveSession.group_id.in_(access.group_ids)),
+    )
+
+
+def recording_open_url(s: LiveSession, now) -> str | None:
+    """The access-checked redirect for an ended session's recording, never the stored link (SECURITY.md B4)."""
+    ended = _status_window(now, s.starts_at, s.ends_at) == "ended"
+    return f"{settings.api_prefix}/me/live-sessions/{s.id}/recording" if ended and s.recording_url else None
+
+
+def student_card(s: LiveSession, now, join_open_minutes: int, course_title: str, row: AttendanceRecord | None) -> LiveSessionCard:
+    window = _status_window(now, s.starts_at, s.ends_at)
+    join_opens_at = s.starts_at - timedelta(minutes=join_open_minutes)
+    return LiveSessionCard(
+        id=s.id, title=s.title, course_id=s.course_id, course_title=course_title,
+        provider=s.provider, starts_at=s.starts_at, ends_at=s.ends_at,
+        recording_open_url=recording_open_url(s, now),
+        can_join=window in ("upcoming", "live") and join_opens_at <= now <= s.ends_at, join_opens_at=join_opens_at,
+        my_attendance=MyAttendance(status=row.status.value if row else "unmarked", joined_at=row.joined_at if row else None),
+    )
 
 
 def _join_open_minutes(db: Session, academy_id: int) -> int:

@@ -517,6 +517,34 @@ export interface LiveSessionCard {
   my_attendance: MyAttendance;
 }
 
+/** GET /me/live — design Student-Live in one request. */
+export interface LiveWeekItem {
+  kind: "session" | "exam";
+  title: string;
+  starts_at: string;
+}
+
+export interface LivePastRow {
+  id: number;
+  title: string;
+  starts_at: string;
+  /** present / late / absent / excused; unmarked = closed before she joined the group. */
+  status: AttendanceStatus;
+  minutes_late: number | null;
+  recording_open_url: string | null;
+}
+
+export interface LivePage {
+  group_name: string | null;
+  schedule_text: string;
+  late_threshold_minutes: number;
+  join_open_minutes: number;
+  next: LiveSessionCard | null;
+  week: LiveWeekItem[];
+  attendance: { present: number; late: number; absent: number; excused: number };
+  past: LivePastRow[];
+}
+
 export interface JoinResponse {
   join_url: string;
   attendance_status: "present" | "late" | "absent" | "excused";
