@@ -217,4 +217,14 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
 **P6 COMPLETE.** P7 is on hold until the user has reviewed P0–P6 (user's instruction, 2026-12-22); changes from that
 review (for example a different parent login method) come first.
 
-
+## Phase R (brief: `PHASE-R.md`; decisions: SPEC §16; designs: `design/v2/`)
+P7 stays on hold. P6 parts 3–4 (reports, monthly report, portal التقارير tab) were finished after the brief was
+written, so R4 only moves them behind the new parent login.
+- [x] R0 setup: brief, designs v2, SPEC §16, questions
+- [ ] R1 structure: stage on the group, courses hidden, no direct enrolment, move students, address
+- [ ] R2 lessons as notebooks, video-only page, watch tracking
+- [ ] R3 automatic points
+- [ ] R4 parent portal: login with child code + phone
+- [ ] R5 design system v2
+- [ ] R6 page-by-page pass (desktop and phone)
+- [ ] R7 cleanup

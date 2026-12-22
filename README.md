@@ -52,6 +52,8 @@ cd frontend && npm run lint && npm run test:unit && npm run build
 ## Rules this platform keeps
 
 - Nothing is sent to WhatsApp automatically: only `wa.me` buttons with a ready message.
-- Points are per group and set manually by the admin; there is no automatic point awarding.
+- ~~Points are per group and set manually by the admin; there is no automatic point awarding.~~ Replaced by
+  SPEC §16 D10 (automatic points + manual editing; built in phase R3).
+- Access comes only from the student's group, whose track and stage decide everything (SPEC §16 D1–D3).
 - Attendance is automatic from joining the live session on the platform (late after 15 minutes).
 - Analytics colours are fixed in every theme: green ≥ 80 %, amber 50–79 %, red < 50 %.

@@ -72,6 +72,9 @@ Design: `Admin-Appearance.dc.html`.
 
 ## 3. Tracks, courses and stages
 
+> **Replaced in part by §16 (D1–D5):** courses are internal only (four per academy), the group's track + stage
+> decide everything, and there is no direct enrolment.
+
 - `courses.track`: enum `est | sat`. `courses.stage`: enum `basics | advanced`.
   Remove the free-text defaults "American Diploma"/"General"; course form uses these enums.
 - A student is in **one stage at a time**, given by their group's course. Basics = lessons +
@@ -81,6 +84,9 @@ Design: `Admin-Appearance.dc.html`.
   to open the finished stage's history (see designs).
 
 ## 4. Groups and points
+
+> **Replaced in part by §16 (D3, D4, D10):** no "promote group"; points are earned automatically and manual
+> editing stays next to it.
 
 Design: `Admin-Groups.dc.html`, `Student-Home.dc.html`.
 
@@ -240,6 +246,9 @@ Design: `Admin-Attendance.dc.html`, `Student-Live.dc.html`.
 
 ## 12. Roles: admin, assistant, parent
 
+> **Replaced in part by §16 (D11, D12):** parents log in on their own page with the child's code + their phone,
+> no password and no generated code.
+
 - Primary admin = Dr. Soad (`admin_profiles.is_primary`). Assistants = other admin accounts:
   can manage students, groups, attendance, points, bank, exams, reports, WhatsApp buttons;
   cannot change Appearance/Settings or manage admin accounts.
@@ -255,6 +264,8 @@ Design: `Admin-Attendance.dc.html`, `Student-Live.dc.html`.
     created_at)`.
 
 ## 13. Other screens
+
+> **Replaced in part by §16 (D6–D9, D13–D15):** lessons, exams, students and groups follow `design/v2/`.
 
 - **Landing page** (`Main.dc.html`): copy exactly as in the design. Student results section
   stays as placeholders until the teacher sends real names and scores. WhatsApp number from
@@ -303,3 +314,63 @@ RTL correct, no hard-coded brand strings.
 
 - EST mock duration.
 - Logo file, a higher-resolution photo, WhatsApp number, real student results for the landing.
+
+## 16. Phase R
+
+Owner review of 2026-12-22. The full brief is `docs/dr-soad/PHASE-R.md`, the designs are in
+`docs/dr-soad/design/v2/`. **This section wins over every earlier section.** References to §R… below are to
+the brief.
+
+**Structure**
+
+- D1. This is a math-only platform. **"Courses" disappear from every screen** (admin and student).
+  Internally a course stays as the container of a stage's lessons and exams: exactly four per
+  academy — EST Basics, EST Advanced, SAT Basics, SAT Advanced.
+- D2. There are no private students. **Direct student→course enrolment is removed.** A student gets
+  access only through their group.
+- D3. **The admin picks Track (EST / SAT) and Stage (بيزكس / أدفانسد) when creating a group.** The
+  group behaves as that stage everywhere: lessons, exams, analytics, reports. A Basics group is
+  treated as Basics in everything; an Advanced group as Advanced (mocks, scaled score).
+- D4. **"رقّي الجروب للأدفانسد" is removed.** Moving students to Advanced = the admin selects
+  students, clicks "انقليهم لجروب جديد", and creates a new group (track, stage, schedule). The
+  students move with their points.
+- D5. Students in an Advanced group still see the Basics lessons of their track, read-only, under
+  the label **"مراجعة"**.
+
+**Lessons and exams (student side)**
+
+- D6. The student menu item is **"الدروس"**: one card per lesson (a notebook, see design). Clicking
+  it opens a page with **the lesson video only**, played inside the platform.
+- D7. **Exams live only in "الامتحانات".** No quiz button on the lesson page.
+- D8. The exams page has **three tabs**: **الحالية** (upcoming, available, in progress), **متأخرة**
+  (deadline passed and never submitted), **اتسلمت** (submitted / completed).
+- D9. Clicking a submitted exam opens **the full report directly** — one page with the score, all
+  analytics and every question with the right answer and its explanation. The student is never sent
+  through an intermediate page or to several pages to see the whole picture.
+
+**Points**
+
+- D10. Points are **earned automatically** from three sources: attending a live session, watching a
+  recorded lesson for the first time, and exams. **Manual editing by the admin stays** next to it.
+
+**Parents**
+
+- D11. The parent portal is a **separate portal with its own login page**. A parent logs in with
+  **the child's code (`DS-…`) + the parent's own phone number**; the system checks that this phone
+  is the guardian phone saved for that student. No password.
+- D12. Inside the portal the parent can **add another child** by entering that child's code; it is
+  accepted only if the same phone is that child's guardian phone. **Each student has one guardian
+  phone only.**
+
+**Design**
+
+- D13. The UI uses real objects (design v2): **students = folders**, **groups = file boxes on two
+  shelves (Basics shelf, Advanced shelf)**, **lessons = spiral notebooks**, **exams = clipped exam
+  papers**. Inside a group: analytics on top, then the students as a leaderboard; clicking a student
+  opens their file.
+- D14. Light and dark mode both get a real pass (§R5). Everything must work on phones (§R6).
+- D15. The student card shows name, phone, **address** and group. `StudentProfile` has no address
+  field today: add one (optional).
+- D16. When the work is finished, **clean the code of every leftover** (§R7).
+
+Not in Phase R: fixing Advanced mock exams, goal/countdown and the weekly challenge (§8, §9).

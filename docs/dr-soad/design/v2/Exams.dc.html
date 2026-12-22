@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>الامتحانات</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Playpen+Sans+Arabic:wght@600&family=Readex+Pro:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+body{margin:0}
+[data-t=dark]{--bg:#150A1B;--s1:#24132F;--s2:#33203F;--ln:#523764;--tx:#F8F1FB;--mu:#CDBAD6;--ac:#D7F171;--on:#210A28;--at:#D7F171;--rose:#FF9DB8;--sky:#8FD3FF;--lav:#C9A7FF;--sun:#FFC861;--mint:#7BE3B0;--ok:#7BE3B0;--bad:#FF9384;--rail:#1A0C22;--rtx:#F8F1FB;--rbd:#3A2247;--gr:#211129;--paper:#F1E9DC;--paper2:#D9CFC0;--wash:radial-gradient(900px 520px at 100% 0%,#2D143B 0%,transparent 70%),radial-gradient(760px 520px at 0% 100%,#1F1033 0%,transparent 70%),#150A1B;--sh:inset 0 1px 0 rgba(255,255,255,.07),0 14px 30px rgba(0,0,0,.3);--fsh:0 14px 22px rgba(0,0,0,.45);--lane1:#1E1028;--lane2:radial-gradient(ellipse at 0% 115%,rgba(215,241,113,.2) 0%,transparent 62%),#26132F;--dock:#2C1739}
+[data-t=light]{--bg:#F6F1E8;--s1:#FFFFFF;--s2:#F1E8F3;--ln:#E1D3E5;--tx:#2A0B2E;--mu:#664A6D;--ac:#D7F171;--on:#210A28;--at:#5B1F66;--rose:#F9A0B8;--sky:#85CBF5;--lav:#C6A6F7;--sun:#F7C453;--mint:#74D6A6;--ok:#1C7A4E;--bad:#B3372A;--rail:#FFFFFF;--rtx:#2A0B2E;--rbd:#E1D3E5;--gr:#EDE7DA;--paper:#FFFDF7;--paper2:#E9E2D3;--wash:radial-gradient(900px 520px at 100% 0%,#F3E2F2 0%,transparent 70%),radial-gradient(760px 520px at 0% 100%,#EEF3D2 0%,transparent 70%),#F6F1E8;--sh:0 1px 2px rgba(42,11,46,.05),0 12px 28px rgba(42,11,46,.09);--fsh:0 12px 20px rgba(42,11,46,.24);--lane1:#F1E8F3;--lane2:#EDF4CB;--dock:#FFFFFF}
+button{font:inherit;color:inherit;cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--at);outline-offset:3px}
+*{scrollbar-width:thin;scrollbar-color:var(--ln) transparent}
+@media (hover:hover){.ex:hover{transform:translateY(-6px) rotate(-.7deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.97)}}
+@keyframes rise2{from{opacity:0;transform:translateY(24px) scale(.97)}}
+@keyframes stamp{from{opacity:0;transform:rotate(-6deg) scale(1.6)}}
+@keyframes grow{from{width:0}}
+.dk-mob{display:none!important}
+@media (max-width:640px){
+.dk-desk{display:none!important}.dk-mob{display:flex!important}
+.root{padding:18px 14px 0!important;gap:16px!important}
+.h1{font-size:44px!important}
+.big{font-size:84px!important}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div data-t="{{theme}}" dir="rtl" class="root" style="min-height: 100vh; box-sizing: border-box; background: var(--wash); color: var(--tx); font-family: 'Readex Pro', system-ui, sans-serif; padding: 26px 32px 0; display: flex; flex-direction: column; gap: 22px">
+<sc-if value="{{isList}}" hint-placeholder-val="{{true}}">
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px">
+<div><h1 class="h1" style="font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; margin: 0; font-size: 60px; line-height: 1.15">الامتحانات</h1><p style="margin: 4px 0 0; font-family: 'Playpen Sans Arabic', 'Readex Pro', cursive; font-weight: 600; font-size: 18px; color: var(--mu)">{{sub}}</p></div>
+<button type="button" onClick="{{flip}}" style="min-height: 50px; padding: 0 20px; border-radius: 16px; border: 1px solid var(--ln); background: var(--s1); box-shadow: var(--sh)">{{themeLabel}}</button>
+</header>
+<div role="tablist" aria-label="حالة الامتحان" style="position: relative; align-self: flex-start; width: 100%; max-width: 520px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 6px; box-sizing: border-box; border-radius: 20px; background: var(--s1); border: 1px solid var(--ln); box-shadow: var(--sh)">
+<span aria-hidden="true" style="position: absolute; top: 6px; bottom: 6px; right: 6px; width: calc((100% - 12px) / 3); border-radius: 15px; background: var(--ac); transform: translateX({{pillX}}); transition: transform .38s cubic-bezier(.3,1.35,.5,1)"></span>
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="position: relative; min-height: 48px; border: 0; background: transparent; color: {{t.fg}}; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px">{{t.n}}<span dir="ltr" style="min-width: 24px; padding: 1px 6px; border-radius: 9px; background: {{t.cBg}}; color: {{t.cFg}}; font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700; font-size: 13px">{{t.c}}</span></button></sc-for>
+</div>
+<div role="tabpanel" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 30px 24px; padding-bottom: 8px">
+<sc-for list="{{exams}}" as="e" hint-placeholder-count="3"><article style="animation: {{e.anim}} .42s cubic-bezier(.2,.8,.2,1) {{e.delay}} backwards">
+<button type="button" class="ex" onClick="{{e.open}}" aria-label="{{e.aria}}" style="position: relative; display: block; width: 100%; border: 0; padding: 16px 0 0; background: transparent; text-align: right">
+<span aria-hidden="true" style="position: absolute; top: -8px; left: 50%; width: 34px; height: 24px; margin-left: -17px; box-sizing: border-box; border-radius: 12px 12px 0 0; border: 4px solid #B9AFC3; border-bottom: 0"></span>
+<span aria-hidden="true" style="position: absolute; top: 6px; left: 50%; z-index: 1; width: 82px; height: 28px; margin-left: -41px; border-radius: 8px 8px 5px 5px; background: linear-gradient(180deg, #6A5878 0%, #3A2B45 100%); box-shadow: 0 3px 5px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.3)"></span>
+<span style="position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 268px; box-sizing: border-box; border-radius: 14px; border-top: 12px solid {{e.c}}; background: var(--paper); color: #210A28; padding: 30px 18px 18px; box-shadow: var(--fsh), -7px 8px 0 -2px var(--paper2)">
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px"><span style="padding: 3px 12px; border-radius: 9px; background: {{e.c}}; color: #FFFFFF; font-weight: 700">{{e.kind}}</span><span style="color: #5E4666">{{e.state}}</span></span>
+<strong dir="ltr" style="text-align: right; font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; font-size: 28px; line-height: 1.25; padding-left: {{e.pad}}">{{e.title}}</strong>
+<span style="font-size: 14px; color: #5E4666">{{e.meta}}</span>
+<span style="border-top: 1px dashed #B9AAC2; padding-top: 8px; font-size: 14px; font-weight: 600">{{e.when}}</span>
+<span style="margin-top: auto; min-height: 48px; box-sizing: border-box; border-radius: 14px; border: 2px solid {{e.bd}}; background: {{e.bg}}; color: {{e.fg}}; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{e.btn}}</span>
+<sc-if value="{{e.late}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="position: absolute; top: 14px; left: 12px; padding: 1px 12px; border-radius: 10px; border: 3px solid #B3261E; background: var(--paper); color: #B3261E; font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; font-size: 19px; line-height: 1.5; transform: rotate(-6deg); animation: stamp .35s cubic-bezier(.2,.8,.2,1) .25s backwards">فات ميعاده</span></sc-if>
+<sc-if value="{{e.done}}" hint-placeholder-val="{{false}}"><span dir="ltr" style="position: absolute; top: 64px; left: 14px; width: 74px; height: 74px; border-radius: 50%; background: {{e.scBg}}; color: #210A28; display: grid; place-items: center; font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700; font-size: 22px; transform: rotate(-6deg); box-shadow: 0 3px 0 rgba(0,0,0,.18)">{{e.score}}</span></sc-if>
+</span>
+</button></article></sc-for>
+</div>
+<sc-if value="{{none}}" hint-placeholder-val="{{false}}"><p style="margin: 30px 0; text-align: center; color: var(--mu)">{{noneText}}</p></sc-if>
+<nav aria-label="القائمة" class="dk-desk" style="position: sticky; bottom: 18px; align-self: center; margin: auto 0 18px; max-width: 100%; box-sizing: border-box; display: flex; gap: 4px; padding: 9px; border-radius: 24px; background: var(--dock); border: 1px solid var(--ln); box-shadow: var(--sh); font-size: 14px"><sc-for list="{{dock}}" as="d" hint-placeholder-count="7"><button type="button" aria-pressed="{{d.on}}" style="flex: none; min-height: 50px; padding: 0 18px; border: 0; border-radius: 16px; background: {{d.bg}}; color: {{d.fg}}; font-weight: 600">{{d.n}}</button></sc-for></nav>
+<nav aria-label="القائمة" class="dk-mob" style="position: sticky; bottom: 12px; align-self: stretch; margin: auto 0 12px; box-sizing: border-box; display: flex; gap: 2px; padding: 9px; border-radius: 24px; background: var(--dock); border: 1px solid var(--ln); box-shadow: var(--sh); font-size: 14px"><sc-for list="{{dockM}}" as="d" hint-placeholder-count="5"><button type="button" aria-pressed="{{d.on}}" style="flex: 1 1 0; min-height: 50px; padding: 0 6px; border: 0; border-radius: 16px; background: {{d.bg}}; color: {{d.fg}}; font-weight: 600">{{d.n}}</button></sc-for></nav>
+</sc-if>
+
+<sc-if value="{{isReport}}" hint-placeholder-val="{{false}}">
+<div style="width: 100%; max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; padding-bottom: 30px; animation: rise .4s cubic-bezier(.2,.8,.2,1)">
+<button type="button" onClick="{{back}}" style="align-self: flex-start; min-height: 48px; padding: 0 18px; border-radius: 15px; border: 1px solid var(--ln); background: var(--s1); box-shadow: var(--sh)">→ الامتحانات</button>
+<section aria-label="{{r.title}}" style="border-radius: 18px; border-top: 14px solid {{r.c}}; background: var(--paper); color: #210A28; padding: 26px; box-shadow: var(--fsh), -8px 9px 0 -2px var(--paper2); display: flex; flex-wrap: wrap; align-items: center; gap: 22px">
+<div style="flex: 1 1 300px; min-width: 0"><span style="font-size: 14px; color: #5E4666">تقرير الامتحان · {{r.date}}</span><h1 dir="ltr" style="text-align: right; font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; margin: 4px 0 8px; font-size: 40px; line-height: 1.2">{{r.title}}</h1><p style="margin: 0 0 14px; font-family: 'Playpen Sans Arabic', 'Readex Pro', cursive; font-weight: 600; font-size: 18px; line-height: 1.8">{{r.note}}</p>
+<dl style="margin: 0; display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{r.facts}}" as="f" hint-placeholder-count="3"><div style="padding: 8px 14px; border-radius: 13px; background: #EDE3F0"><dt style="font-size: 12px; color: #5E4666">{{f.n}}</dt><dd dir="auto" style="margin: 0; font-size: 16px; font-weight: 700">{{f.v}}</dd></div></sc-for></dl></div>
+<div style="flex: none; text-align: center; margin: 0 auto"><strong dir="ltr" class="big" style="display: block; font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700; font-size: 110px; line-height: 1; letter-spacing: -4px">{{r.score}}</strong><span style="display: inline-block; margin-top: 6px; padding: 4px 16px; border-radius: 11px; background: {{r.scBg}}; font-weight: 700">{{r.level}}</span></div>
+</section>
+<section style="background: var(--s1); border: 1px solid var(--ln); border-radius: 24px; padding: 22px; box-sizing: border-box; box-shadow: var(--sh)"><h2 style="font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; margin: 0 0 12px; font-size: 24px">أهم الملاحظات</h2><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px"><sc-for list="{{r.notes}}" as="n" hint-placeholder-count="3"><div style="border-radius: 16px; background: var(--s2); padding: 14px; border-inline-start: 6px solid {{n.c}}"><strong style="display: block; font-size: 15px">{{n.t}}</strong><span style="font-size: 14px; color: var(--mu)">{{n.d}}</span></div></sc-for></div></section>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section style="flex: 1 1 320px; min-width: 0; background: var(--s1); border: 1px solid var(--ln); border-radius: 24px; padding: 22px; box-sizing: border-box; box-shadow: var(--sh)"><h2 style="font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; margin: 0 0 14px; font-size: 24px">صح وغلط</h2>
+<div role="img" aria-label="{{r.barLabel}}" style="display: flex; gap: 5px; height: 44px"><sc-for list="{{r.parts}}" as="p" hint-placeholder-count="3"><span style="flex: {{p.v}} 1 0; min-width: 0; border-radius: 12px; background: {{p.bg}}"></span></sc-for></div>
+<dl style="margin: 12px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px"><sc-for list="{{r.parts}}" as="p" hint-placeholder-count="3"><div style="border-radius: 14px; background: var(--s2); padding: 10px 6px; text-align: center"><dt style="display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; color: var(--mu)"><span aria-hidden="true" style="flex: none; width: 10px; height: 10px; border-radius: 3px; background: {{p.bg}}"></span>{{p.n}}</dt><dd dir="ltr" style="margin: 2px 0 0; font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700; font-size: 28px">{{p.v}}</dd></div></sc-for></dl>
+<h3 style="margin: 18px 0 8px; font-size: 15px; font-weight: 600; color: var(--mu)">بالصعوبة</h3><div style="display: flex; flex-direction: column; gap: 8px"><sc-for list="{{r.levels}}" as="l" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: 62px minmax(0, 1fr) 58px; align-items: center; gap: 10px; font-size: 14px"><span>{{l.n}}</span><span style="height: 10px; border-radius: 5px; background: var(--s2); overflow: hidden"><span style="display: block; height: 100%; width: {{l.w}}; border-radius: 5px; background: {{l.bg}}; animation: grow .7s cubic-bezier(.2,.8,.2,1)"></span></span><strong style="font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700; text-align: left">{{l.v}}</strong></div></sc-for></div></section>
+<section style="flex: 1.3 1 380px; min-width: 0; background: var(--s1); border: 1px solid var(--ln); border-radius: 24px; padding: 22px; box-sizing: border-box; box-shadow: var(--sh)"><h2 style="font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; margin: 0 0 4px; font-size: 24px">مستواك في أجزاء الدرس</h2><p style="margin: 0 0 12px; font-size: 13px; color: var(--mu)">أخضر 80% وأكتر، أصفر من 50%، أحمر أقل من 50%</p><div style="display: flex; flex-direction: column; gap: 12px"><sc-for list="{{r.topics}}" as="t" hint-placeholder-count="4"><div><div style="display: flex; justify-content: space-between; gap: 10px; font-size: 15px"><span dir="ltr" style="font-weight: 600">{{t.n}}</span><strong style="font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700">{{t.v}}</strong></div><div style="margin-top: 5px; height: 14px; border-radius: 7px; background: var(--s2); overflow: hidden"><div style="height: 100%; width: {{t.w}}; min-width: 14px; border-radius: 7px; background: {{t.bg}}; animation: grow .7s cubic-bezier(.2,.8,.2,1)"></div></div></div></sc-for></div></section>
+</div>
+<section style="background: var(--s1); border: 1px solid var(--ln); border-radius: 24px; padding: 22px; box-sizing: border-box; box-shadow: var(--sh)"><div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px"><h2 style="font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; margin: 0; font-size: 24px">راجع إجاباتك</h2><span style="font-size: 13px; color: var(--mu)">كل الأسئلة هنا، والغلط معاه شرحه</span></div>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px"><sc-for list="{{r.qs}}" as="q" hint-placeholder-count="5"><li style="border-radius: 16px; background: var(--s2); padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+<span dir="ltr" style="flex: none; width: 40px; height: 40px; border-radius: 12px; background: {{q.bg}}; color: #210A28; display: grid; place-items: center; font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700; font-size: 16px">{{q.i}}</span>
+<span style="flex: 1 1 160px; min-width: 0"><strong dir="ltr" style="display: block; text-align: right; font-size: 15px; font-weight: 600">{{q.t}}</strong><span style="font-size: 13px; color: var(--mu)">{{q.sub}}</span></span>
+<span style="font-size: 14px">{{q.ans}}</span>
+<span style="padding: 3px 12px; border-radius: 9px; background: {{q.bg}}; color: #210A28; font-size: 13px; font-weight: 700">{{q.st}}</span>
+<sc-if value="{{q.why}}" hint-placeholder-val="{{false}}"><p style="flex: 1 0 100%; margin: 2px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--s1); font-size: 14px; line-height: 1.7"><strong>شرح الحل: </strong>{{q.whyText}}</p></sc-if>
+</li></sc-for></ol></section>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"start":{"editor":"enum","options":["now","late","done","report"],"default":"now"},"$preview":{"width":1360,"height":900}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+const st = p.start || 'now';
+this.state = { theme: null, tab: st === 'report' ? 'done' : st, rep: st === 'report' ? 5 : null, tick: 0 };
+}
+renderVals() {
+const S = this.state, theme = S.theme || this.props.theme || 'dark', fill = (v) => v >= 80 ? '#7BE3B0' : v >= 50 ? '#FFC861' : '#FF9384';
+const Q = '#0A7C92', M = '#B02A7E';
+const X = [
+{ id: 1, tab: 'now', kind: 'Quiz', title: 'Functions', meta: '10 أسئلة · 15 دقيقة', state: 'مفتوح', when: 'لحد الخميس 24 ديسمبر، 9:00 م', btn: 'ابدأ الامتحان' },
+{ id: 2, tab: 'now', kind: 'Quiz', title: 'Ratios & Percent', meta: '10 أسئلة · 15 دقيقة', state: 'بدأته', when: 'فاضلك 6:20 دقيقة', btn: 'كمّل الامتحان' },
+{ id: 3, tab: 'now', kind: 'Mock', title: 'EST Mock 3', meta: '58 سؤال · 95 دقيقة', state: 'لسه ما فتحش', when: 'هيفتح السبت 26 ديسمبر، 5:00 م', btn: 'لسه شوية', soon: true },
+{ id: 4, tab: 'late', kind: 'Quiz', title: 'Systems of Equations', meta: '10 أسئلة · 15 دقيقة', state: 'ما اتسلمش', when: 'قفل الاثنين 21 ديسمبر، 9:00 م', btn: 'اطلب من د. سعاد تفتحه' },
+{ id: 5, tab: 'done', kind: 'Quiz', title: 'Quadratics', meta: '10 أسئلة · 15 دقيقة', state: 'اتسلم', when: 'سلّمته 16 ديسمبر', btn: 'افتح التقرير', score: 60, ok: 6, bad: 3, skip: 1 },
+{ id: 6, tab: 'done', kind: 'Quiz', title: 'Linear Equations', meta: '10 أسئلة · 15 دقيقة', state: 'اتسلم', when: 'سلّمته 16 ديسمبر', btn: 'افتح التقرير', score: 20, ok: 2, bad: 5, skip: 3 }];
+const T = [['now', 'الحالية', 'مفيش امتحانات مفتوحة دلوقتي.'], ['late', 'متأخرة', 'مفيش حاجة متأخرة. برافو.'], ['done', 'اتسلمت', 'لسه ما سلّمتش أي امتحان.']];
+const ti = T.findIndex((t) => t[0] === S.tab), list = X.filter((e) => e.tab === S.tab), r = X.find((e) => e.id === S.rep);
+const dock = ['الرئيسية', 'الدروس', 'اللايف', 'الامتحانات', 'أخطائي', 'تحليلاتي', 'حسابي'], dk = (x) => ({ n: x, on: x === 'الامتحانات', bg: x === 'الامتحانات' ? '#D7F171' : 'transparent', fg: x === 'الامتحانات' ? '#210A28' : 'var(--tx)' });
+return { theme, themeLabel: theme === 'dark' ? 'فاتح' : 'داكن', flip: () => this.setState({ theme: theme === 'dark' ? 'light' : 'dark' }),
+isList: !r, isReport: !!r, sub: 'عندك ' + X.filter((e) => e.tab === 'now' && !e.soon).length + ' امتحان مفتوح و' + X.filter((e) => e.tab === 'late').length + ' متأخر', pillX: ti * -100 + '%',
+tabs: T.map(([k, n]) => { const on = k === S.tab, c = X.filter((e) => e.tab === k).length; return { n, c, on, fg: on ? '#210A28' : 'var(--tx)', cBg: on ? '#210A28' : k === 'late' && c ? 'var(--bad)' : 'var(--s2)', cFg: on ? '#F8F1FB' : k === 'late' && c ? (theme === 'dark' ? '#210A28' : '#FFFFFF') : 'var(--tx)', pick: () => this.setState((x) => ({ tab: k, tick: x.tick + 1 })) }; }),
+exams: list.map((e, i) => { const done = e.tab === 'done', late = e.tab === 'late', quiet = late || e.soon; return { ...e, state: late ? '' : e.state, pad: done ? '84px' : '0px', c: e.kind === 'Mock' ? M : Q, late, done, score: done ? e.score + '%' : '', scBg: done ? fill(e.score) : 'transparent', anim: S.tick % 2 ? 'rise2' : 'rise', delay: i * 0.06 + 's', bg: quiet ? 'transparent' : done ? '#210A28' : '#D7F171', fg: quiet ? '#5E4666' : done ? '#F8F1FB' : '#210A28', bd: quiet ? '#B9AAC2' : done ? '#210A28' : '#D7F171', aria: e.btn + ': ' + e.kind + ' ' + e.title, open: done ? () => { window.scrollTo(0, 0); this.setState({ rep: e.id }); } : () => {} }; }),
+none: !list.length, noneText: T[ti][2], dock: dock.map(dk), dockM: ['الرئيسية', 'الدروس', 'اللايف', 'الامتحانات', 'المزيد'].map(dk),
+back: () => this.setState({ rep: null }),
+r: r ? { title: r.kind + ' · ' + r.title, c: r.kind === 'Mock' ? M : Q, date: r.when, score: r.score + '%', scBg: fill(r.score), level: r.score >= 80 ? 'متفوق' : r.score >= 50 ? 'ماشي كويس' : 'محتاج مراجعة', note: r.score >= 80 ? 'شغل عالي، كمّل كده.' : r.score >= 50 ? 'قريب. راجع الغلطات وهتعدّي الـ 80.' : 'محتاجة قعدة مراجعة، ابدأ بالأخطاء.',
+facts: [['وقتك', r.score >= 50 ? '11:40 من 15 دقيقة' : '14:55 من 15 دقيقة'], ['ترتيبك في الجروب', r.score >= 50 ? '4 من 6' : '6 من 6'], ['متوسط الجروب', r.score >= 50 ? '72%' : '62%']].map(([n, v]) => ({ n, v })),
+barLabel: r.ok + ' صح، ' + r.bad + ' غلط، ' + r.skip + ' من غير إجابة', parts: [['صح', r.ok, '#7BE3B0'], ['غلط', r.bad, '#FF9384'], ['من غير إجابة', r.skip, '#FFC861']].map(([n, v, bg]) => ({ n, v, bg })),
+...(() => { const QS = (r.score >= 50 ? [['Factoring', 'سهل', 'B', 'B'], ['Factoring', 'سهل', 'D', 'D'], ['Factoring', 'متوسط', 'A', 'A'], ['Quadratic formula', 'سهل', 'C', 'C'], ['Quadratic formula', 'متوسط', 'B', 'B'], ['Quadratic formula', 'صعب', 'A', 'C', 'عوّض في القانون بإشارة b الصح: هنا b = -5 مش 5.'], ['Vertex form', 'متوسط', 'D', 'D'], ['Vertex form', 'متوسط', 'B', 'A', 'كمّل المربع الأول، وبعدين الرأس هو (h, k).'], ['Word problems', 'صعب', 'C', 'D', 'اكتب المعادلة من الكلام الأول: المساحة = الطول × العرض.'], ['Word problems', 'صعب', '', 'B', 'سؤال متساب. ابدأ برسم بسيط للمسألة.']] : [['Slope', 'سهل', 'A', 'A'], ['Slope', 'متوسط', 'B', 'C', 'الميل = فرق y على فرق x، مش العكس.'], ['Solving for x', 'سهل', 'D', 'D'], ['Solving for x', 'متوسط', 'A', 'B', 'انقل الحدود بإشارتها المعكوسة.'], ['Solving for x', 'صعب', '', 'C', 'سؤال متساب.'], ['Intercepts', 'سهل', 'C', 'A', 'عند محور y خلّي x = 0.'], ['Intercepts', 'متوسط', 'B', 'D', 'عند محور x خلّي y = 0.'], ['Word problems', 'متوسط', '', 'A', 'سؤال متساب.'], ['Word problems', 'صعب', 'D', 'B', 'حدّد المجهول الأول واكتب المعادلة.'], ['Word problems', 'صعب', '', 'C', 'سؤال متساب.']]).map(([t, lv, me, ok, why], i) => ({ i: i + 1, t, lv, me, ok, why, good: me === ok }));
+const grp = (key, names) => names.map((n) => { const a = QS.filter((q) => q[key] === n), g = a.filter((q) => q.good).length, p = a.length ? Math.round(g / a.length * 100) : 0; return { n, v: g + ' من ' + a.length, w: p + '%', bg: fill(p), p }; });
+const topics = grp('t', [...new Set(QS.map((q) => q.t))]), best = [...topics].sort((x, y) => y.p - x.p)[0], worst = [...topics].sort((x, y) => x.p - y.p)[0];
+return { topics, levels: grp('lv', ['سهل', 'متوسط', 'صعب']), notes: [['أقوى جزء', best.v + ' في ' + best.n, '#7BE3B0'], ['محتاج مراجعة', worst.v + ' في ' + worst.n, '#FF9384'], ['أسئلة متسابة', r.skip + '، جاوب حتى لو مش متأكد', '#FFC861']].map(([t, d, c]) => ({ t, d, c })),
+qs: QS.map((q) => ({ i: q.i, t: q.t, sub: 'سؤال ' + q.lv, ans: q.me ? (q.good ? 'إجابتك ' + q.me : 'إجابتك ' + q.me + ' · الصح ' + q.ok) : 'الصح ' + q.ok, st: q.good ? 'صح' : q.me ? 'غلط' : 'متساب', bg: q.good ? '#7BE3B0' : q.me ? '#FF9384' : '#FFC861', why: !q.good, whyText: q.why || '' })) }; })() } : { parts: [], facts: [], notes: [], topics: [], levels: [], qs: [] } };
+}
+}
+</script>
+</body>
+</html>

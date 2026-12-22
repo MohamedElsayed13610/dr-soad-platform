@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>الدروس</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Playpen+Sans+Arabic:wght@600&family=Readex+Pro:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+body{margin:0}
+[data-t=dark]{--bg:#150A1B;--s1:#24132F;--s2:#33203F;--ln:#523764;--tx:#F8F1FB;--mu:#CDBAD6;--ac:#D7F171;--on:#210A28;--at:#D7F171;--rose:#FF9DB8;--sky:#8FD3FF;--lav:#C9A7FF;--sun:#FFC861;--mint:#7BE3B0;--ok:#7BE3B0;--bad:#FF9384;--rail:#1A0C22;--rtx:#F8F1FB;--rbd:#3A2247;--gr:#211129;--paper:#F1E9DC;--paper2:#D9CFC0;--wash:radial-gradient(900px 520px at 100% 0%,#2D143B 0%,transparent 70%),radial-gradient(760px 520px at 0% 100%,#1F1033 0%,transparent 70%),#150A1B;--sh:inset 0 1px 0 rgba(255,255,255,.07),0 14px 30px rgba(0,0,0,.3);--fsh:0 14px 22px rgba(0,0,0,.45);--lane1:#1E1028;--lane2:linear-gradient(180deg,rgba(215,241,113,.13),rgba(215,241,113,0) 150px),#24122E;--dock:#2C1739}
+[data-t=light]{--bg:#F6F1E8;--s1:#FFFFFF;--s2:#F1E8F3;--ln:#E1D3E5;--tx:#2A0B2E;--mu:#664A6D;--ac:#D7F171;--on:#210A28;--at:#5B1F66;--rose:#F9A0B8;--sky:#85CBF5;--lav:#C6A6F7;--sun:#F7C453;--mint:#74D6A6;--ok:#1C7A4E;--bad:#B3372A;--rail:#FFFFFF;--rtx:#2A0B2E;--rbd:#E1D3E5;--gr:#EDE7DA;--paper:#FFFDF7;--paper2:#E9E2D3;--wash:radial-gradient(900px 520px at 100% 0%,#F3E2F2 0%,transparent 70%),radial-gradient(760px 520px at 0% 100%,#EEF3D2 0%,transparent 70%),#F6F1E8;--sh:0 1px 2px rgba(42,11,46,.05),0 12px 28px rgba(42,11,46,.09);--fsh:0 12px 20px rgba(42,11,46,.24);--lane1:#F1E8F3;--lane2:#EDF4CB;--dock:#FFFFFF}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--at);outline-offset:3px}
+.nb{transition:transform .3s cubic-bezier(.2,.8,.2,1)}.nb:hover,.nb:focus-visible{transform:translateY(-6px)}
+.nb .cv{transition:transform .55s cubic-bezier(.2,.8,.2,1);transform-origin:100% 50%}.nb:hover .cv,.nb:focus-visible .cv{transform:perspective(2000px) rotateY(50deg)}
+.nb .rb{transition:transform .4s cubic-bezier(.3,1.3,.5,1);transform-origin:50% 0}.nb:hover .rb{transform:scaleY(1.25)}
+.sk{background:linear-gradient(100deg,var(--s1) 35%,var(--s2) 50%,var(--s1) 65%) 0 0/300% 100%;animation:shine 1s linear infinite}
+@keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes load{from{width:0}}
+@keyframes rise{from{opacity:0;transform:translateY(26px) scale(.97)}}
+@keyframes burst{0%{transform:scale(0) rotate(-120deg)}70%{transform:scale(1.12) rotate(8deg)}}
+*{scrollbar-width:thin;scrollbar-color:var(--ln) transparent}
+.dk-mob{display:none!important}
+@media (max-width:640px){
+.dk-desk{display:none!important}.dk-mob{display:flex!important}
+.lroot{padding:18px 14px 0!important;gap:18px!important}
+.h1{font-size:44px!important}
+.vhead{flex-direction:column;align-items:flex-start!important;gap:10px!important}
+.vt{font-size:28px!important}
+.vsec{min-height:230px!important;border-radius:22px!important}
+.vbar{padding:10px 12px!important;gap:10px!important}.vbar button{min-width:64px!important}.vbar span{font-size:13px!important}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div data-t="{{theme}}" dir="rtl" style="min-height: 100vh; box-sizing: border-box; background: var(--wash); color: var(--tx); font-family: 'Readex Pro', system-ui, sans-serif; padding: 26px 32px 0; display: flex; flex-direction: column; gap: 24px; position: relative" class="lroot">
+<sc-if value="{{loading}}" hint-placeholder-val="{{false}}"><div aria-hidden="true" style="position: absolute; top: 0; right: 0; height: 5px; width: 100%; background: var(--ac); animation: load .45s ease-out"></div></sc-if>
+<sc-if value="{{isList}}" hint-placeholder-val="{{true}}">
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div><h1 style="font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; margin: 0; font-size: 60px; line-height: 1.15" class="h1">الدروس</h1><p style="margin: 4px 0 0; font-family: 'Playpen Sans Arabic', 'Readex Pro', cursive; font-weight: 600; font-size: 18px; color: var(--mu)">{{seen}}</p></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><div style="min-height: 54px; padding: 0 22px; border-radius: 17px; background: radial-gradient(ellipse at 4% 125%, #0A4F6B 0%, #0A4F6B 34%, transparent 82%), #0C8060; color: #FFFFFF; display: flex; align-items: center; gap: 10px; box-shadow: var(--sh)"><strong style="font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700; font-size: 26px">{{pts}}</strong><span style="font-size: 15px">نقطة</span></div><button type="button" onClick="{{flip}}" style="min-height: 54px; padding: 0 20px; border-radius: 17px; border: 1px solid var(--ln); background: var(--s1); box-shadow: var(--sh)">{{themeLabel}}</button></div>
+</header>
+<sc-if value="{{loading}}" hint-placeholder-val="{{false}}"><div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 34px 26px"><sc-for list="{{bones}}" as="b" hint-placeholder-count="8"><div class="sk" style="height: 352px; border-radius: 16px 6px 6px 16px"></div></sc-for></div></sc-if>
+<sc-if value="{{ready}}" hint-placeholder-val="{{true}}">
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 34px 26px; padding-bottom: 8px"><sc-for list="{{lessons}}" as="l" hint-placeholder-count="8">
+<article style="animation: rise .42s cubic-bezier(.2,.8,.2,1) {{l.delay}} backwards; display: flex; justify-content: center"><button type="button" class="nb" onClick="{{l.open}}" aria-label="{{l.btnAria}}" style="position: relative; display: block; width: 100%; max-width: 330px; height: 352px; border: 0; padding: 0; background: transparent; text-align: right">
+<sc-if value="{{l.mid}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" class="rb" style="position: absolute; bottom: -20px; left: 46px; width: 22px; height: 60px; background: #D7F171; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)"></span></sc-if>
+<span aria-hidden="true" style="position: absolute; top: 10px; right: 16px; bottom: 0; left: 0; border-radius: 16px 6px 6px 16px; background: var(--paper2); box-shadow: var(--fsh)"></span>
+<span aria-hidden="true" style="position: absolute; top: 6px; right: 16px; bottom: 5px; left: 5px; box-sizing: border-box; border-radius: 15px 6px 6px 15px; background: repeating-linear-gradient(to bottom, transparent 0 27px, rgba(91,31,102,.16) 27px 28px), var(--paper); color: #210A28; padding: 0 0 0 16px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 8px"><span style="width: 58px; height: 58px; border-radius: 50%; background: #210A28; color: #D7F171; display: grid; place-items: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M8 4.500v15l12-7.500z"></path></svg></span><span style="width: 58px; text-align: center; font-size: 12px; font-weight: 600">{{l.mins}}</span></span>
+<span class="cv" style="position: absolute; top: 0; right: 16px; bottom: 10px; left: 10px; box-sizing: border-box; border-radius: 16px 6px 6px 16px; background: {{l.duo}}; color: #FFFFFF; padding: 16px 34px 16px 16px; display: flex; flex-direction: column; align-items: stretch; overflow: hidden; box-shadow: inset 0 2px 0 rgba(255,255,255,.26), inset -16px 0 18px -12px rgba(0,0,0,.4)">
+<span aria-hidden="true" style="position: absolute; left: 14px; top: -10px; font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700; font-size: 150px; line-height: 1; color: rgba(255,255,255,.2)">{{l.i}}</span>
+<span aria-hidden="true" style="position: absolute; top: 18px; bottom: 18px; right: 8px; width: 10px; background: radial-gradient(circle at 50% 12px, rgba(0,0,0,.55) 3.500px, transparent 4px) 0 0 / 10px 24px repeat-y"></span>
+<span style="position: relative; align-self: flex-start; min-height: 34px; padding: 0 12px; border-radius: 11px; border: 2px {{l.tagBd}}; background: {{l.tagBg}}; color: {{l.tagFg}}; display: flex; align-items: center; font-size: 14px; font-weight: 700; transform: rotate({{l.tagRot}})">{{l.tag}}</span>
+<span style="position: relative; margin-top: auto; border-radius: 10px; background: var(--paper); color: #210A28; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 5px; box-shadow: 0 3px 0 rgba(0,0,0,.2); transform: rotate(-1.200deg)">
+<span dir="ltr" style="text-align: right; font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; font-size: 30px; line-height: 1.2">{{l.name}}</span>
+<span dir="ltr" style="text-align: right; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.topic}}</span>
+<span style="display: flex; justify-content: space-between; gap: 8px; border-top: 1px dashed #B9AAC2; padding-top: 6px; font-size: 13px; color: #5E4666"><span>{{l.mins}}</span><span>{{l.state}}</span></span>
+<span role="img" aria-label="{{l.aria}}" style="display: block; height: 6px; border-radius: 3px; background: #E4DCEB; overflow: hidden"><span style="display: block; height: 100%; width: {{l.w}}; border-radius: 3px; background: #5B1F66"></span></span>
+</span>
+<span style="position: relative; margin-top: 12px; min-height: 48px; box-sizing: border-box; border-radius: 14px; border: 2px solid {{l.bd}}; background: {{l.bg}}; color: {{l.fg}}; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{l.btn}}</span>
+</span>
+<span aria-hidden="true" style="position: absolute; top: 18px; bottom: 28px; right: 3px; width: 28px; border-radius: 4px; background: repeating-linear-gradient(to bottom, transparent 0 9px, #F6F2FA 9px 11px, #A99DB6 11px 15px, transparent 15px 24px)"></span>
+</button></article></sc-for></div>
+</sc-if>
+<sc-if value="{{more}}" hint-placeholder-val="{{false}}"><div class="dk-mob" role="menu" aria-label="باقي القائمة" style="position: sticky; bottom: 84px; z-index: 3; align-self: stretch; margin-bottom: -6px; padding: 8px; border-radius: 22px; background: var(--dock); border: 1px solid var(--ln); box-shadow: var(--sh); display: flex; flex-direction: column; gap: 2px; animation: rise .22s ease-out"><sc-for list="{{moreItems}}" as="m" hint-placeholder-count="3"><button type="button" role="menuitem" style="min-height: 50px; padding: 0 16px; border: 0; border-radius: 15px; background: transparent; color: var(--tx); text-align: right; font-size: 16px; font-weight: 600">{{m.n}}</button></sc-for></div></sc-if>
+<nav aria-label="القائمة" class="dk-desk" style="position: sticky; bottom: 18px; align-self: center; margin: auto 0 18px; max-width: 100%; box-sizing: border-box; display: flex; overflow-x: auto; gap: 4px; padding: 9px; border-radius: 24px; background: var(--dock); border: 1px solid var(--ln); box-shadow: var(--sh); color: var(--tx); font-size: 14px; font-weight: 500"><sc-for list="{{dock}}" as="d" hint-placeholder-count="7"><button type="button" aria-pressed="{{d.on}}" style="flex: none; min-height: 50px; padding: 0 18px; border: 0; border-radius: 16px; background: {{d.bg}}; color: {{d.fg}}; font-weight: 600">{{d.n}}</button></sc-for></nav>
+<nav aria-label="القائمة" class="dk-mob" style="position: sticky; bottom: 12px; align-self: stretch; margin: auto 0 18px; max-width: 100%; box-sizing: border-box; display: flex; gap: 2px; width: 100%; padding: 9px; border-radius: 24px; background: var(--dock); border: 1px solid var(--ln); box-shadow: var(--sh); color: var(--tx); font-size: 14px; font-weight: 500"><sc-for list="{{dockM}}" as="d" hint-placeholder-count="7"><button type="button" onClick="{{d.tap}}" aria-pressed="{{d.on}}" style="flex: 1 1 0; min-height: 50px; padding: 0 6px; border: 0; border-radius: 16px; background: {{d.bg}}; color: {{d.fg}}; font-weight: 600">{{d.n}}</button></sc-for></nav>
+</sc-if>
+
+<sc-if value="{{isVideo}}" hint-placeholder-val="{{false}}">
+<div style="width: 100%; max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; padding-bottom: 30px">
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px"><div class="vhead" style="display: flex; align-items: center; gap: 18px"><button type="button" onClick="{{back}}" style="min-height: 48px; padding: 0 18px; border-radius: 15px; border: 1px solid var(--ln); background: var(--s1); box-shadow: var(--sh)">→ الدروس</button><h1 style="font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; margin: 0; font-size: 42px; line-height: 1.2" class="vt">{{v.name}}</h1></div><span style="min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--s2); display: flex; align-items: center; font-size: 15px; font-weight: 600">{{v.prize}}</span></header>
+<section ref="{{hero}}" class="vsec" aria-label="فيديو الدرس" style="position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 300px; border-radius: 30px; overflow: hidden; background: {{v.duo}}; color: #FFFFFF; box-shadow: var(--fsh)">
+<span aria-hidden="true" style="position: absolute; left: 5%; top: -4%; font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700; font-size: min(46vw, 520px); line-height: 1; color: rgba(255,255,255,.13)">{{v.i}}</span>
+<sc-if value="{{v.idle}}" hint-placeholder-val="{{true}}"><button type="button" aria-label="{{v.playLabel}}" onClick="{{toggle}}" style="position: absolute; inset: 0; margin: auto; width: 116px; height: 116px; border: 0; border-radius: 50%; background: #FFFFFF; color: #210A28; display: grid; place-items: center"><svg aria-hidden="true" width="50" height="50" viewBox="0 0 24 24" fill="currentColor"><path d="M8 4.500v15l12-7.500z"></path></svg></button></sc-if>
+<div class="vbar" style="position: absolute; inset: auto 0 0 0; padding: 18px 24px; background: rgba(10,4,14,.6); display: flex; align-items: center; gap: 16px" dir="ltr"><button type="button" onClick="{{toggle}}" style="min-width: 84px; min-height: 46px; border: 0; border-radius: 14px; background: #FFFFFF; color: #210A28; font-weight: 700; font-size: 15px">{{v.btn}}</button><input type="range" min="0" max="100" value="{{v.pos}}" onChange="{{seek}}" aria-label="مكانك في الفيديو" style="flex: 1; min-width: 0; height: 30px; accent-color: #D7F171"><span style="font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700; font-size: 16px; white-space: nowrap">{{v.time}}</span></div>
+<sc-if value="{{v.won}}" hint-placeholder-val="{{false}}">
+<div role="status" style="position: absolute; inset: 0; background: rgba(16,6,22,.86); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 20px; box-sizing: border-box">
+<div style="position: relative; width: 210px; height: 210px; animation: burst .7s cubic-bezier(.2,.8,.2,1)"><svg aria-hidden="true" viewBox="0 0 100 100" width="210" height="210"><path d="M50 3l11 13 16-6 4 17 17 4-6 16 6 16-17 4-4 17-16-6-11 13-11-13-16 6-4-17-17-4 6-16-6-16 17-4 4-17 16 6z" fill="#D7F171"></path></svg><strong dir="ltr" style="position: absolute; inset: 0; display: grid; place-items: center; font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700; font-size: 56px; color: #210A28">+50</strong></div>
+<h2 style="font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; margin: 0; font-size: 42px; line-height: 1.25">{{v.cheer}}</h2><p style="margin: 0; font-size: 17px">{{v.total}}</p>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px"><sc-if value="{{v.hasNext}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{next}}" style="min-height: 54px; padding: 0 24px; border: 0; border-radius: 16px; background: #D7F171; color: #210A28; font-weight: 700; font-size: 17px">الدرس اللي بعده</button></sc-if><button type="button" onClick="{{back}}" style="min-height: 54px; padding: 0 24px; border: 2px solid rgba(255,255,255,.7); border-radius: 16px; background: transparent; font-weight: 600; font-size: 17px">كل الدروس</button></div>
+</div></sc-if>
+</section>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"start":{"editor":null,"default":"list"},"$preview":{"width":1360,"height":1080}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+const st = p.start || 'list', won = st === 'won';
+this.state = { more: false, theme: null, screen: st === 'list' ? 'list' : 'video', cur: 2, pts: won ? 2030 : 1980, loading: false, play: false, won, les: [{ far: 100, done: true }, { far: 100, done: true }, { far: won ? 100 : 35, done: won }, { far: 0 }, { far: 0 }, { far: 0 }, { far: 0 }, { far: 0 }], pos: won ? 100 : 35 };
+this.hero = (el) => { if (!el || !this.rect) return; const r = this.rect; this.rect = null; window.scrollTo(0, 0); const h = el.getBoundingClientRect(); if (this.calm() || !h.width) return; el.style.transformOrigin = '0 0'; el.animate([{ transform: `translate(${r.left - h.left}px,${r.top - h.top}px) scale(${r.width / h.width},${r.height / h.height})` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
+}
+calm() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+componentWillUnmount() { clearInterval(this.iv); clearTimeout(this.t); }
+stop() { clearInterval(this.iv); this.iv = null; }
+step() {
+this.setState((x) => {
+const pos = Math.min(100, x.pos + 1), old = x.les[x.cur], far = Math.max(old.far, pos), win = !old.done && far >= 90;
+const les = x.les.map((l, i) => i === x.cur ? { far: win ? 100 : far, done: l.done || win } : l), end = win || pos >= 100;
+if (end) this.stop();
+return { pos, les, won: win || x.won, pts: x.pts + (win ? 50 : 0), play: !end };
+});
+}
+toggle() { if (this.iv) { this.stop(); this.setState({ play: false }); return; } this.setState((x) => ({ play: true, pos: x.pos >= 100 ? 0 : x.pos })); this.iv = setInterval(() => this.step(), 90); }
+go(i, e) { this.stop(); const c = e && e.currentTarget.closest('article'); if (c) this.rect = c.getBoundingClientRect(); this.setState((x) => ({ screen: 'video', cur: i, won: false, play: false, pos: x.les[i].done ? 0 : x.les[i].far })); }
+back() { this.stop(); window.scrollTo(0, 0); this.setState({ screen: 'list', loading: true, play: false, won: false }); this.t = setTimeout(() => this.setState({ loading: false }), this.calm() ? 0 : 450); }
+renderVals() {
+const T = ['Linear Equations', 'Quadratics', 'Ratios & Percent', 'Functions', 'Systems of Equations', 'Exponents & Roots', 'Geometry', 'Statistics'], K = [['#0C8060', '#0A4F6B'], ['#2A52D9', '#3A1D9A'], ['#B02A7E', '#5F1C8A'], ['#C2510A', '#8E1838'], ['#0A7C92', '#123E82'], ['#6A41D4', '#3F2196'], ['#C22D4B', '#7C1A5A'], ['#2F7A2A', '#1F5A3A']], duo = (i) => `radial-gradient(ellipse at 4% 125%, ${K[i % 8][1]} 0%, ${K[i % 8][1]} 34%, transparent 82%), ${K[i % 8][0]}`;
+const S = this.state, N = S.les.length, theme = S.theme || this.props.theme || 'dark', n = S.les.filter((l) => l.done).length, c = S.les[S.cur], mm = (p) => { const s = Math.round(p * 12); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+return { theme, themeLabel: theme === 'dark' ? 'فاتح' : 'داكن', flip: () => this.setState({ theme: theme === 'dark' ? 'light' : 'dark' }), loading: S.loading, isList: S.screen === 'list', isVideo: S.screen === 'video', ready: !S.loading, bones: S.les.map((l, i) => i),
+pts: S.pts.toLocaleString('en-US'), seen: n === N ? 'خلصت كل الدروس' : 'شفت ' + n + ' من ' + N + '، وكل درس جديد بـ 50 نقطة',
+lessons: S.les.map((l, i) => { const mid = !l.done && l.far > 0; return { i: i + 1, name: 'Lesson ' + (i + 1), topic: T[i % 8], mins: '20 دقيقة', mid, delay: i * 0.05 + 's', duo: duo(i), w: l.far + '%', aria: 'شفت ' + l.far + '%', state: l.done ? 'اتشاف' : mid ? 'واقف عند ' + mm(l.far) : 'جديد', tag: l.done ? 'خدت الـ 50 ✓' : '+50 نقطة', tagBg: l.done ? 'transparent' : '#D7F171', tagFg: l.done ? '#FFFFFF' : '#210A28', tagBd: l.done ? 'dashed rgba(255,255,255,.9)' : 'solid #D7F171', tagRot: l.done ? '-6deg' : '0deg', btn: l.done ? 'شوفه تاني' : mid ? 'كمّل الدرس' : 'شوف الدرس', btnAria: (l.done ? 'شوفه تاني: ' : mid ? 'كمّل الدرس: ' : 'شوف الدرس: ') + 'Lesson ' + (i + 1) + '، ' + T[i % 8], bg: l.done ? 'transparent' : '#D7F171', fg: l.done ? '#FFFFFF' : '#210A28', bd: l.done ? 'rgba(255,255,255,.8)' : '#D7F171', open: (e) => this.go(i, e) }; }),
+dock: ['الرئيسية', 'الدروس', 'اللايف', 'الامتحانات', 'أخطائي', 'تحليلاتي', 'حسابي'].map((x) => ({ n: x, on: x === 'الدروس', bg: x === 'الدروس' ? '#D7F171' : 'transparent', fg: x === 'الدروس' ? '#210A28' : 'var(--tx)' })),
+dockM: ['الرئيسية', 'الدروس', 'اللايف', 'الامتحانات', 'المزيد'].map((x) => ({ n: x, on: x === 'الدروس' || (x === 'المزيد' && S.more), bg: x === 'الدروس' ? '#D7F171' : x === 'المزيد' && S.more ? 'var(--s2)' : 'transparent', fg: x === 'الدروس' ? '#210A28' : 'var(--tx)', tap: x === 'المزيد' ? () => this.setState((z) => ({ more: !z.more })) : () => this.setState({ more: false }) })), more: S.more, moreItems: ['أخطائي', 'تحليلاتي', 'حسابي'].map((n) => ({ n })),
+hero: this.hero, back: () => this.back(), toggle: () => this.toggle(), next: () => this.go(S.cur + 1), seek: (e) => { const v = +e.target.value; this.setState((x) => ({ pos: x.les[x.cur].done ? v : Math.min(v, x.les[x.cur].far) })); },
+v: { i: S.cur + 1, duo: duo(S.cur), name: 'Lesson ' + (S.cur + 1) + ' · ' + T[S.cur % 8], pos: S.pos, time: mm(S.pos) + ' / 20:00', idle: !S.play && !S.won, btn: S.play ? 'وقّف' : 'شغّل', playLabel: 'شغّل الدرس', prize: c.done ? 'نقط الدرس ده معاك' : 'شوفه للآخر وخد 50 نقطة', won: S.won, hasNext: S.cur < N - 1, cheer: S.pts >= 2000 && S.pts < 2050 ? 'فتحت ستيكر «أسطورة الماث»' : 'عاش! خلصت Lesson ' + (S.cur + 1), total: 'معاك دلوقتي ' + S.pts.toLocaleString('en-US') + ' نقطة' } };
+}
+}
+</script>
+</body>
+</html>

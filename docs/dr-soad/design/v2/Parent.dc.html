@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>بوابة ولي الأمر</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Playpen+Sans+Arabic:wght@600&family=Readex+Pro:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+body{margin:0;background:#FBFAF4}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+button:active{transform:scale(.97)}
+button:disabled{cursor:not-allowed;opacity:.55}
+:focus-visible{outline:3px solid #5B1F66;outline-offset:3px}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+@keyframes rise2{from{opacity:0;transform:translateY(22px)}}
+@keyframes sheetUp{from{transform:translateY(100%)}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@keyframes shake2{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@keyframes grow{from{width:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div dir="rtl" style="min-height: 100vh; box-sizing: border-box; background: #FBFAF4; color: #2A0B2E; font-family: 'Readex Pro', system-ui, sans-serif; display: flex; justify-content: center">
+<div style="width: 100%; max-width: 480px; box-sizing: border-box; display: flex; flex-direction: column">
+
+<sc-if value="{{isLogin}}" hint-placeholder-val="{{true}}">
+<main style="flex: 1; padding: 32px 22px 28px; display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; align-items: center; gap: 12px"><div style="width: 48px; height: 48px; border-radius: 15px; background: #D7F171; color: #210A28; display: grid; place-items: center; font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700; font-size: 24px">S</div><div><div style="font-weight: 700; font-size: 17px" dir="ltr">Dr. Soad Hassan</div><div style="font-size: 13px; color: #6F5276">EST · SAT Math</div></div></div>
+<div style="margin-top: 14px"><div style="display: inline-block; padding: 8px 20px; border-radius: 14px 14px 0 0; background: #5E1238; color: #FFFFFF; font-size: 13px; font-weight: 600">لأولياء الأمور بس</div>
+<div style="border-radius: 24px 0 24px 24px; background: radial-gradient(ellipse at 4% 125%, #5E1238 0%, #5E1238 34%, transparent 82%), #A84C08; color: #FFFFFF; padding: 24px 22px"><h1 style="font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; margin: 0; font-size: 44px; line-height: 1.2">بوابة ولي الأمر</h1><p style="margin: 6px 0 0; font-size: 16px; line-height: 1.7">تابع الحضور والدرجات وملاحظات د. سعاد أول بأول.</p></div></div>
+<div style="display: flex; flex-direction: column; gap: 16px; animation: {{shake}} .4s">
+<label style="display: flex; flex-direction: column; gap: 7px; font-size: 15px; font-weight: 600">كود ابنك أو بنتك<input value="{{code}}" onChange="{{setCode}}" onKeyDown="{{enter}}" dir="ltr" autocomplete="off" autocapitalize="characters" placeholder="DS-000005" style="width: 100%; min-height: 56px; box-sizing: border-box; border: 2px solid #DDD0E2; border-radius: 16px; background: #FFFFFF; padding: 0 16px; font-size: 18px; color: #2A0B2E; text-align: right; font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700"></label>
+<label style="display: flex; flex-direction: column; gap: 7px; font-size: 15px; font-weight: 600">رقم موبايلك<input value="{{phone}}" onChange="{{setPhone}}" onKeyDown="{{enter}}" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="01001234567" style="width: 100%; min-height: 56px; box-sizing: border-box; border: 2px solid #DDD0E2; border-radius: 16px; background: #FFFFFF; padding: 0 16px; font-size: 18px; color: #2A0B2E; text-align: right; font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700"><span style="font-size: 13px; font-weight: 400; color: #6F5276">نفس الرقم المتسجل عند د. سعاد. من غير باسورد.</span></label>
+<p role="alert" style="margin: 0; min-height: 44px; font-size: 14px; line-height: 1.6; color: #B3261E">{{err}}</p>
+<button type="button" onClick="{{login}}" disabled="{{locked}}" style="min-height: 58px; border: 0; border-radius: 18px; background: #2A0B2E; color: #FFFFFF; font-size: 18px; font-weight: 700">دخول</button>
+</div>
+<div style="margin-top: auto; background: #FFFFFF; border: 1px solid #E6DAEA; border-radius: 22px; padding: 18px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.7"><span>مش عارف الكود؟ هتلاقيه في حساب ابنك، أو اسأل د. سعاد.</span><a href="https://wa.me/" style="min-height: 46px; border-radius: 14px; border: 2px solid #2A0B2E; display: grid; place-items: center; font-weight: 600; color: #2A0B2E; text-decoration: none">كلّم د. سعاد على واتساب</a></div>
+<a href="Main.dc.html" style="align-self: center; min-height: 44px; display: grid; place-items: center; font-size: 14px; color: #5B1F66">طالب؟ الدخول بتاعك من صفحة تانية</a>
+</main>
+</sc-if>
+
+<sc-if value="{{isHome}}" hint-placeholder-val="{{false}}">
+<main style="flex: 1; padding: 20px 18px 104px; display: flex; flex-direction: column; gap: 16px">
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><div><div style="font-size: 13px; color: #6F5276">بوابة ولي الأمر</div><div style="font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; font-size: 28px; line-height: 1.25">أهلاً بحضرتك</div></div><button type="button" onClick="{{logout}}" style="min-height: 44px; padding: 0 16px; border-radius: 14px; border: 1px solid #DDD0E2; background: #FFFFFF; font-size: 14px">خروج</button></header>
+<div role="group" aria-label="أولادك" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{kids}}" as="c" hint-placeholder-count="1"><button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="min-height: 46px; padding: 0 16px; border-radius: 15px; border: 2px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 15px; font-weight: 600">{{c.name}}</button></sc-for><button type="button" onClick="{{openSheet}}" style="min-height: 46px; padding: 0 16px; border-radius: 15px; border: 2px dashed #8A6A92; background: transparent; font-size: 15px; font-weight: 600">+ ابن تاني</button></div>
+
+<div style="animation: {{k.anim}} .4s cubic-bezier(.2,.8,.2,1)"><div style="display: inline-block; padding: 8px 20px; border-radius: 14px 14px 0 0; background: {{k.deepB}}; color: #FFFFFF; font-size: 13px; font-weight: 600" dir="ltr">{{k.code}}</div>
+<section aria-label="{{k.name}}" style="border-radius: 24px 0 24px 24px; background: {{k.duo}}; color: #FFFFFF; padding: 20px"><h1 style="font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; margin: 0; font-size: 38px; line-height: 1.2">{{k.name}}</h1><p style="margin: 2px 0 16px; font-size: 15px">{{k.group}}</p>
+<ol style="margin: 0; padding: 0; list-style: none; display: flex; gap: 6px"><sc-for list="{{k.steps}}" as="t" hint-placeholder-count="3"><li style="flex: 1; text-align: center; font-size: 13px; font-weight: 600"><span style="display: block; height: 8px; border-radius: 4px; background: {{t.bg}}; margin-bottom: 6px"></span>{{t.n}}</li></sc-for></ol></section></div>
+
+<sc-if value="{{k.hasAlert}}" hint-placeholder-val="{{true}}"><div role="status" style="border-radius: 20px; background: #FFE2DC; border: 2px solid #B3261E; padding: 14px 16px"><strong style="display: block; font-size: 16px; color: #7A1410">{{k.alertTitle}}</strong><span style="font-size: 14px; color: #7A1410">{{k.alertBody}}</span></div></sc-if>
+
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px"><sc-for list="{{k.stats}}" as="t" hint-placeholder-count="3"><div style="background: #FFFFFF; border: 1px solid #E6DAEA; border-radius: 22px; padding: 18px; box-sizing: border-box; padding: 14px 12px; text-align: center"><dt style="font-size: 13px; color: #6F5276">{{t.n}}</dt><dd dir="ltr" style="margin: 2px 0; font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700; font-size: 28px">{{t.v}}</dd><dd style="margin: 0; font-size: 12px; color: #6F5276">{{t.d}}</dd></div></sc-for></dl>
+
+<section style="background: #FFFFFF; border: 1px solid #E6DAEA; border-radius: 22px; padding: 18px; box-sizing: border-box"><h2 style="font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; margin: 0 0 10px; font-size: 22px">آخر الامتحانات</h2><div style="display: flex; flex-direction: column"><sc-for list="{{k.exams}}" as="e" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #EEE5F1"><span dir="ltr" style="flex: none; min-width: 54px; text-align: center; padding: 5px 8px; border-radius: 10px; background: {{e.bg}}; color: #210A28; font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700; font-size: 15px">{{e.v}}</span><span style="flex: 1; min-width: 0"><strong dir="auto" style="display: block; font-size: 15px; font-weight: 600">{{e.n}}</strong><span style="font-size: 13px; color: #6F5276">{{e.d}}</span></span></div></sc-for></div><sc-if value="{{k.noExams}}" hint-placeholder-val="{{false}}"><p style="margin: 0; font-size: 14px; color: #6F5276">لسه ما امتحنش.</p></sc-if></section>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><section style="background: #FFFFFF; border: 1px solid #E6DAEA; border-radius: 22px; padding: 18px; box-sizing: border-box; background: #E3F6EC; border-color: #1C7A4E"><h2 style="margin: 0 0 8px; font-size: 15px; font-weight: 700; color: #0F5132">شاطر في</h2><sc-for list="{{k.good}}" as="x" hint-placeholder-count="1"><div dir="ltr" style="text-align: right; font-size: 15px; color: #0F5132">{{x.n}}</div></sc-for></section><section style="background: #FFFFFF; border: 1px solid #E6DAEA; border-radius: 22px; padding: 18px; box-sizing: border-box; background: #FFF1D6; border-color: #8A5A00"><h2 style="margin: 0 0 8px; font-size: 15px; font-weight: 700; color: #6B4500">محتاج يراجع</h2><sc-for list="{{k.weak}}" as="x" hint-placeholder-count="2"><div dir="ltr" style="text-align: right; font-size: 15px; color: #6B4500">{{x.n}}</div></sc-for></section></div>
+
+<section style="background: #FFFFFF; border: 1px solid #E6DAEA; border-radius: 22px; padding: 18px; box-sizing: border-box; background: #FFFBEA"><h2 style="margin: 0 0 6px; font-size: 14px; font-weight: 600; color: #6F5276">ملاحظة من د. سعاد</h2><p style="margin: 0; font-family: 'Playpen Sans Arabic', 'Readex Pro', cursive; font-weight: 600; font-size: 18px; line-height: 1.8">{{k.note}}</p></section>
+
+<section style="background: #FFFFFF; border: 1px solid #E6DAEA; border-radius: 22px; padding: 18px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px"><div><h2 style="margin: 0; font-size: 14px; font-weight: 600; color: #6F5276">الاشتراك</h2><div style="font-size: 16px; font-weight: 600">{{k.sub}}</div></div><a href="https://wa.me/" style="min-height: 46px; padding: 0 16px; border-radius: 14px; background: #2A0B2E; color: #FFFFFF; display: grid; place-items: center; font-size: 15px; font-weight: 600; text-decoration: none">جدّد على واتساب</a></section>
+</main>
+<nav aria-label="القائمة" style="position: sticky; bottom: 14px; margin: -90px 18px 14px; display: flex; gap: 4px; padding: 8px; border-radius: 22px; background: #2A0B2E; color: #F8F1FB"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button type="button" aria-pressed="{{t.on}}" style="flex: 1; min-height: 48px; border: 0; border-radius: 15px; background: {{t.bg}}; color: {{t.fg}}; font-size: 14px; font-weight: 600">{{t.n}}</button></sc-for></nav>
+</sc-if>
+
+<sc-if value="{{sheet}}" hint-placeholder-val="{{false}}">
+<div onKeyDown="{{sheetKeys}}" style="position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center">
+<button type="button" aria-label="اقفل" onClick="{{closeSheet}}" style="position: absolute; inset: 0; border: 0; background: rgba(20,8,26,.6)"></button>
+<section role="dialog" aria-modal="true" aria-label="إضافة ابن تاني" style="position: relative; width: 100%; max-width: 480px; box-sizing: border-box; border-radius: 28px 28px 0 0; background: #FBFAF4; padding: 24px 22px 28px; display: flex; flex-direction: column; gap: 14px; animation: sheetUp .32s cubic-bezier(.2,.8,.2,1)">
+<h2 style="font-family: Lalezar, 'Readex Pro', sans-serif; font-weight: 400; margin: 0; font-size: 30px; line-height: 1.25">ضيف ابن تاني</h2>
+<p style="margin: 0; font-size: 14px; line-height: 1.7; color: #6F5276">اكتب كوده بس. لازم يكون رقمك هو المتسجل عنده برضه.</p>
+<label style="display: flex; flex-direction: column; gap: 7px; font-size: 15px; font-weight: 600">كود الابن التاني<input value="{{code2}}" onChange="{{setCode2}}" onKeyDown="{{enter2}}" dir="ltr" autocomplete="off" placeholder="DS-000021" style="width: 100%; min-height: 56px; box-sizing: border-box; border: 2px solid #DDD0E2; border-radius: 16px; background: #FFFFFF; padding: 0 16px; font-size: 18px; color: #2A0B2E; text-align: right; font-family: 'Space Grotesk', 'Readex Pro', sans-serif; font-weight: 700"></label>
+<p role="alert" style="margin: 0; min-height: 22px; font-size: 14px; line-height: 1.6; color: #B3261E">{{err2}}</p>
+<div style="display: flex; gap: 10px"><button type="button" onClick="{{addKid}}" style="flex: 1; min-height: 56px; border: 0; border-radius: 17px; background: #D7F171; color: #210A28; font-size: 17px; font-weight: 700">ضيفه</button><button type="button" onClick="{{closeSheet}}" style="min-height: 56px; padding: 0 22px; border-radius: 17px; border: 1px solid #DDD0E2; background: #FFFFFF; font-size: 16px">إلغاء</button></div>
+</section>
+</div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["login","home","add"],"default":"login"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+const st = p.start || 'login', inside = st !== 'login';
+this.state = { screen: inside ? 'home' : 'login', code: '', phone: inside ? '01001234567' : '', err: '', tries: 0, shake: 0, kids: inside ? ['DS-000005'] : [], cur: 'DS-000005', sheet: st === 'add', code2: st === 'add' ? 'DS-000021' : '', err2: '', tick: 0 };
+}
+data() {
+return {
+'DS-000005': { name: 'يوسف خالد', parent: '01001234567', group: 'EST السبت · أدفانسد', c: ['#0C8060', '#0A4F6B'], stage: 1, att: '75%', attD: '9 من 12 حصة', avg: '40%', avgD: 'محتاج متابعة', rank: '3', rankD: 'من 6 بالنقط', alert: ['غاب 3 حصص الشهر ده', 'آخر غياب: الثلاثاء 15 ديسمبر'], exams: [['Quiz · Linear Equations', '16 ديسمبر', 20], ['Quiz · Quadratics', '16 ديسمبر', 60]], good: ['Lesson 1'], weak: ['Lesson 3', 'Lesson 2'], note: 'يوسف محتاج يراجع أخطاءه قبل الموك الجاي.', sub: 'نشط لحد 31 يناير 2027' },
+'DS-000021': { name: 'ملك خالد', parent: '01001234567', group: 'SAT بيزكس', c: ['#0A7C92', '#123E82'], stage: 0, att: '100%', attD: '8 من 8 حصص', avg: '86%', avgD: 'متفوقة', rank: '1', rankD: 'من 4 بالنقط', alert: null, exams: [['Quiz · Ratios', '18 ديسمبر', 90], ['Quiz · Linear Equations', '11 ديسمبر', 82]], good: ['Lesson 1', 'Lesson 2'], weak: ['Lesson 4'], note: 'ملك ماشية ممتاز، كمّلي كده.', sub: 'نشط لحد 31 يناير 2027' },
+'DS-000009': { name: 'نور أحمد', parent: '01007654321', group: 'EST السبت · أدفانسد', c: ['#0C8060', '#0A4F6B'], stage: 1, att: '100%', attD: '12 من 12 حصة', avg: '89%', avgD: 'متفوقة', rank: '1', rankD: 'من 6 بالنقط', alert: null, exams: [], good: [], weak: [], note: '', sub: 'نشط' }
+};
+}
+digits(t) { return t.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').replace(/^(00)?20(?=1\d{9}$)/, '0'); }
+norm(t) { return t.trim().toUpperCase().replace(/\s+/g, ''); }
+login() {
+const S = this.state, D = this.data(), kid = D[this.norm(S.code)];
+if (S.tries >= 5) return;
+if (kid && kid.parent === this.digits(S.phone)) { this.setState({ screen: 'home', kids: [this.norm(S.code)], cur: this.norm(S.code), err: '', tries: 0, phone: this.digits(S.phone) }); return; }
+const tries = S.tries + 1;
+this.setState({ tries, shake: S.shake + 1, err: tries >= 5 ? 'جربت كتير. جرّب تاني بعد 15 دقيقة، أو كلّم د. سعاد.' : 'البيانات مش مطابقة. راجع كود ابنك ورقم موبايلك المتسجل عند د. سعاد.' });
+}
+addKid() {
+const S = this.state, D = this.data(), code = this.norm(S.code2), kid = D[code];
+if (S.kids.includes(code)) return this.setState({ err2: 'الابن ده مضاف عندك فعلاً.' });
+if (!kid || kid.parent !== S.phone) return this.setState({ err2: 'الكود ده مش مربوط برقمك. كلّم د. سعاد لو فيه غلط.' });
+this.setState((x) => ({ kids: [...x.kids, code], cur: code, sheet: false, code2: '', err2: '', tick: x.tick + 1 }));
+}
+renderVals() {
+const S = this.state, D = this.data(), k = D[S.cur], fill = (v) => v >= 80 ? '#7BE3B0' : v >= 50 ? '#FFC861' : '#FF9384';
+return { isLogin: S.screen === 'login', isHome: S.screen === 'home', code: S.code, phone: S.screen === 'login' ? S.phone : '', err: S.err, locked: S.tries >= 5, shake: S.shake ? (S.shake % 2 ? 'shake' : 'shake2') : 'none',
+setCode: (e) => this.setState({ code: e.target.value, err: S.tries >= 5 ? S.err : '' }), setPhone: (e) => this.setState({ phone: e.target.value, err: S.tries >= 5 ? S.err : '' }), enter: (e) => { if (e.key === 'Enter') this.login(); }, login: () => this.login(),
+logout: () => this.setState({ screen: 'login', code: '', phone: '', kids: [], err: '', tries: 0 }),
+kids: S.kids.map((c) => ({ name: D[c].name.split(' ')[0], on: c === S.cur, bg: c === S.cur ? '#2A0B2E' : '#FFFFFF', fg: c === S.cur ? '#FFFFFF' : '#2A0B2E', bd: c === S.cur ? '#2A0B2E' : '#DDD0E2', pick: () => this.setState((x) => ({ cur: c, tick: x.tick + 1 })) })),
+openSheet: () => this.setState({ sheet: true, err2: '' }), closeSheet: () => this.setState({ sheet: false }), sheetKeys: (e) => { if (e.key === 'Escape') this.setState({ sheet: false }); }, sheet: S.sheet,
+code2: S.code2, err2: S.err2, setCode2: (e) => this.setState({ code2: e.target.value, err2: '' }), enter2: (e) => { if (e.key === 'Enter') this.addKid(); }, addKid: () => this.addKid(),
+tabs: ['الرئيسية', 'الحضور', 'الدرجات', 'التقارير'].map((n, i) => ({ n, on: !i, bg: i ? 'transparent' : '#D7F171', fg: i ? '#F8F1FB' : '#210A28' })),
+k: { code: S.cur, name: k.name, group: k.group, anim: S.tick % 2 ? 'rise' : 'rise2', deepB: k.c[1], duo: `radial-gradient(ellipse at 4% 125%, ${k.c[1]} 0%, ${k.c[1]} 34%, transparent 82%), ${k.c[0]}`,
+steps: ['البيزكس', 'الأدفانسد', 'الامتحان'].map((n, i) => ({ n, bg: i <= k.stage ? '#FFFFFF' : 'rgba(255,255,255,.32)' })),
+hasAlert: !!k.alert, alertTitle: k.alert ? k.alert[0] : '', alertBody: k.alert ? k.alert[1] : '',
+stats: [['حضور الشهر', k.att, k.attD], ['المتوسط', k.avg, k.avgD], ['الترتيب', k.rank, k.rankD]].map(([n, v, d]) => ({ n, v, d })),
+exams: k.exams.map(([n, d, v]) => ({ n, d, v: v + '%', bg: fill(v) })), noExams: !k.exams.length, good: k.good.map((n) => ({ n })), weak: k.weak.map((n) => ({ n })), note: k.note, sub: k.sub } };
+}
+}
+</script>
+</body>
+</html>
