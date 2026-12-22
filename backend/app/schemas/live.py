@@ -80,12 +80,27 @@ class AttendanceRow(BaseModel):
     source: str | None
     joined_at: datetime | None
     note: str
+    # For the WhatsApp buttons (SPEC §11); empty when not on file.
+    phone: str = ""
+    guardian_phone: str = ""
+
+
+class FollowUpRow(BaseModel):
+    """SPEC §10 "محتاجين متابعة": two absences in a row, or 4+ lates this (Cairo) month."""
+
+    student_id: int
+    full_name: str
+    reason: Literal["absent_streak", "late_month"]
+    count: int
+    guardian_phone: str = ""
 
 
 class AttendanceSheetOut(BaseModel):
     session: AdminLiveSessionOut
     counts: AttendanceSummary
     students: list[AttendanceRow]
+    late_threshold_minutes: int = 15
+    follow_up: list[FollowUpRow] = []
 
 
 class AttendanceUpdateIn(BaseModel):

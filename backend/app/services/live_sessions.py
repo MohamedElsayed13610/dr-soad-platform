@@ -14,9 +14,9 @@ from openpyxl import Workbook
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.errors import ConflictError, GoneError, NotFoundError, ValidationAppError
+from app.core.errors import ConflictError, GoneError, NotFoundError
 from app.core.themes import DEFAULT_DISPLAY_NAME
-from app.core.time import utcnow
+from app.core.time import to_cairo, utcnow
 from app.models.courses import Course
 from app.models.groups import GroupMembership, StudentGroup
 from app.models.identity import User
@@ -30,6 +30,7 @@ from app.schemas.live import (
     AttendanceRow,
     AttendanceSheetOut,
     AttendanceSummary,
+    FollowUpRow,
     JoinResponse,
     LiveSessionCard,
     LiveSessionIn,
@@ -225,10 +226,12 @@ def attendance_sheet(db: Session, academy_id: int, session: LiveSession) -> Atte
     audience = audience_ids(db, session.course_id, session.group_id)
     # Students and their grade in one query; the summary below reuses audience + records (P-SEC).
     student_rows = db.execute(
-        select(User, StudentProfile.grade_level).outerjoin(StudentProfile, StudentProfile.user_id == User.id).where(User.id.in_(audience))
+        select(User, StudentProfile.grade_level, StudentProfile.phone, StudentProfile.guardian_phone)
+        .outerjoin(StudentProfile, StudentProfile.user_id == User.id).where(User.id.in_(audience))
     ).all() if audience else []
-    students = [user for user, _ in student_rows]
-    grades = {user.id: grade for user, grade in student_rows}
+    students = [user for user, *_ in student_rows]
+    grades = {user.id: grade for user, grade, *_ in student_rows}
+    phones = {user.id: (phone or "", guardian or "") for user, _, phone, guardian in student_rows}
     records = db.scalars(select(AttendanceRecord).where(AttendanceRecord.live_session_id == session.id)).all()
     rows_by_student = {r.user_id: r for r in records}
 
@@ -243,8 +246,53 @@ def attendance_sheet(db: Session, academy_id: int, session: LiveSession) -> Atte
             student_id=student.id, full_name=student.full_name, student_code=student.student_code,
             grade_level=grade.value if grade else None, status=status, source=row.source.value if row else None,
             joined_at=row.joined_at if row else None, note=row.note if row else "",
+            phone=phones.get(student.id, ("", ""))[0], guardian_phone=phones.get(student.id, ("", ""))[1],
         ))
-    return AttendanceSheetOut(session=_to_admin_out(db, session, audience=audience, rows=list(records)), counts=counts, students=out_rows)
+    names = {s.id: s.full_name for s in students}
+    return AttendanceSheetOut(
+        session=_to_admin_out(db, session, audience=audience, rows=list(records)), counts=counts, students=out_rows,
+        late_threshold_minutes=_late_threshold_minutes(db, academy_id),
+        follow_up=follow_up(db, names, {uid: g for uid, (_, g) in phones.items()}),
+    )
+
+
+ABSENT_STREAK = 2
+LATE_MONTH = 4
+
+
+def follow_up(db: Session, names: dict[int, str], guardian_phones: dict[int, str]) -> list[FollowUpRow]:
+    """SPEC §10 "محتاجين متابعة" among these students: absent in their last two finished sessions,
+    or late 4+ times this Cairo month. Two queries, whatever the number of students."""
+    if not names:
+        return []
+    now = utcnow()
+    ranked = (
+        select(
+            AttendanceRecord.user_id, AttendanceRecord.status,
+            func.row_number().over(partition_by=AttendanceRecord.user_id, order_by=LiveSession.starts_at.desc()).label("n"),
+        )
+        .join(LiveSession, LiveSession.id == AttendanceRecord.live_session_id)
+        .where(AttendanceRecord.user_id.in_(names), LiveSession.ends_at <= now)
+        .subquery()
+    )
+    last_two: dict[int, list[AttendanceStatus]] = {}
+    for uid, status, _ in db.execute(select(ranked).where(ranked.c.n <= ABSENT_STREAK)).all():
+        last_two.setdefault(uid, []).append(status)
+    month_start = to_cairo(now).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    lates = dict(db.execute(
+        select(AttendanceRecord.user_id, func.count())
+        .join(LiveSession, LiveSession.id == AttendanceRecord.live_session_id)
+        .where(AttendanceRecord.user_id.in_(names), AttendanceRecord.status == AttendanceStatus.late, LiveSession.starts_at >= month_start)
+        .group_by(AttendanceRecord.user_id)
+    ).all())
+    out: list[FollowUpRow] = []
+    for uid, name in sorted(names.items(), key=lambda kv: kv[1]):
+        statuses = last_two.get(uid, [])
+        if len(statuses) == ABSENT_STREAK and all(s == AttendanceStatus.absent for s in statuses):
+            out.append(FollowUpRow(student_id=uid, full_name=name, reason="absent_streak", count=ABSENT_STREAK, guardian_phone=guardian_phones.get(uid, "")))
+        if lates.get(uid, 0) >= LATE_MONTH:
+            out.append(FollowUpRow(student_id=uid, full_name=name, reason="late_month", count=lates[uid], guardian_phone=guardian_phones.get(uid, "")))
+    return out
 
 
 def _apply_attendance(db: Session, session: LiveSession, student_id: int, status: str, note: str | None, actor: User) -> None:
@@ -300,26 +348,29 @@ def bulk_update(db: Session, academy_id: int, session: LiveSession, records: lis
     return attendance_sheet(db, academy_id, session)
 
 
-def finalize(db: Session, academy_id: int, session: LiveSession, actor: User, request: Request | None) -> AttendanceSheetOut:
-    """اعتماد الحضور والغياب (Scope C): every audience member must already have an explicit status
-    -- present/absent/late/excused -- before this can run; nothing is auto-marked absent on their
-    behalf anymore. Idempotent: calling it again on an already-finalized session is a safe no-op
-    (same response, no duplicate audit entry, no timestamp churn), so a retried/double-clicked
-    request can never fail or re-trigger anything."""
-    if session.attendance_finalized_at is not None:
-        return attendance_sheet(db, academy_id, session)
-
+def close_attendance(db: Session, session: LiveSession) -> int:
+    """SPEC §10: whoever never joined is absent. Marks every audience member without a row as absent
+    (source `finalize`) and stamps the session; returns how many were marked. No commit."""
     audience = audience_ids(db, session.course_id, session.group_id)
     marked = set(db.scalars(select(AttendanceRecord.user_id).where(AttendanceRecord.live_session_id == session.id)).all())
-    unmarked_count = len(audience - marked)
-    if unmarked_count > 0:
-        raise ValidationAppError(
-            code="ATTENDANCE_INCOMPLETE",
-            message=f"لازم تحدد حالة كل الطلاب قبل اعتماد الحضور والغياب ({unmarked_count} بدون حالة)",
-        )
-
+    missing = sorted(audience - marked)
+    for user_id in missing:
+        db.add(AttendanceRecord(live_session_id=session.id, user_id=user_id, status=AttendanceStatus.absent, source=AttendanceSource.finalize))
     session.attendance_finalized_at = utcnow()
-    record_audit(db, academy_id=academy_id, actor=actor, action="attendance.finalize", entity_type="live_session", entity_id=str(session.id), request=request)
+    db.flush()
+    return len(missing)
+
+
+def finalize(db: Session, academy_id: int, session: LiveSession, actor: User, request: Request | None) -> AttendanceSheetOut:
+    """Close attendance now (the scheduler does the same after `ends_at`): students who never joined
+    become absent. Idempotent: a repeated click returns the same sheet with no new audit entry."""
+    if session.attendance_finalized_at is not None:
+        return attendance_sheet(db, academy_id, session)
+    absent = close_attendance(db, session)
+    record_audit(
+        db, academy_id=academy_id, actor=actor, action="attendance.finalize", entity_type="live_session",
+        entity_id=str(session.id), summary={"marked_absent": absent}, request=request,
+    )
     db.commit()
     return attendance_sheet(db, academy_id, session)
 
@@ -399,14 +450,14 @@ def _join_open_minutes(db: Session, academy_id: int) -> int:
     from app.models.academy import AcademySettings
 
     row = db.get(AcademySettings, academy_id)
-    return row.join_open_minutes_before if row else 15
+    return row.join_open_minutes_before if row else 10
 
 
 def _late_threshold_minutes(db: Session, academy_id: int) -> int:
     from app.models.academy import AcademySettings
 
     row = db.get(AcademySettings, academy_id)
-    return row.late_threshold_minutes if row else 10
+    return row.late_threshold_minutes if row else 15
 
 
 def recording_redirect_url(db: Session, academy_id: int, user: User, session_id: int, request: Request | None) -> str:

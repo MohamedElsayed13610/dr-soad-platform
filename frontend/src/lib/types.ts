@@ -476,12 +476,25 @@ export interface AttendanceRow {
   source: string | null;
   joined_at: string | null;
   note: string;
+  phone: string;
+  guardian_phone: string;
+}
+
+/** SPEC §10 "محتاجين متابعة". */
+export interface FollowUpRow {
+  student_id: number;
+  full_name: string;
+  reason: "absent_streak" | "late_month";
+  count: number;
+  guardian_phone: string;
 }
 
 export interface AttendanceSheet {
   session: AdminLiveSession;
   counts: AttendanceSummary;
   students: AttendanceRow[];
+  late_threshold_minutes: number;
+  follow_up: FollowUpRow[];
 }
 
 export interface MyAttendance {

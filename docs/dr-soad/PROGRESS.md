@@ -26,8 +26,9 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P1 Tracks / groups / points / students | done — 4 parts; backend 303 passed (5 batches), unit 29/29, lint + build green; pip-audit + npm audit clean | `2652a11` `bcccd1e` `f78c4f6` + part 4 |
 | P2 Question bank | done | |
 | P3 Exams: builder, exam screen, results, أخطائي | done — 5 parts; backend 345 passed (5 batches), unit 50/50, lint + build green; npm audit 0, pip-audit only the open Pillow advisory (no fix yet, not reachable) | `96012df` `b10e0a1` `4cc7e8c` `37f6924` `e5a0ec3` |
-| P4 Mocks, scaled score, تحليلاتي | done — 2 parts; backend 355 passed (5 batches), unit 59/59, lint + build green; npm audit 0 | `dc52644` + part 2 |
-| P5–P7 | queued | |
+| P4 Mocks, scaled score, تحليلاتي | done — 2 parts; backend 355 passed (5 batches), unit 59/59, lint + build green; npm audit 0 | `dc52644`, `087e575` |
+| P5 Attendance, student live, lessons | in progress — part 1 (automatic attendance + admin roster) | |
+| P6–P7 | queued | |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -170,5 +171,15 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   unit 59/59. Browser: basics student and a promoted student (advanced default, finished basics tab), 1440 / 390,
   light and dark. Admin student profile: "متوسط الموك" and mock rows now show scaled scores (closes P1-27's note).
 
-**Next: P5** (attendance from joining, student live page, lesson watermark, WhatsApp buttons).
+## P5 plan (SPEC §10, §11, §13; designs Admin-Attendance, Student-Live, Student-Lessons)
+- [x] 1/3 automatic attendance: migration 0020 (late after 15 min, join opens 10 min before); job every 5 min marks
+  who never joined as غايب when a session ends (replaces the admin approve step); "محتاجين متابعة" (2 absences in a
+  row, 4+ lates this month); roster polls every 15 s. Admin screen per the design: session pills, live header with
+  counts, roster (joined at, +minutes late, status, pencil), rules card with the threshold, WhatsApp card with the
+  ready guardian message, follow-up list. 5 new backend tests + updated live-session tests; unit 63/63.
+  Browser (preview): live session 1440 / 390 light, ended session dark; the job closed 5 sessions on startup.
+- [ ] 2/3 student live page (design Student-Live): next session + countdown, «ادخل الحصة», week strip, «حضوري» donut,
+  past sessions with recordings.
+- [ ] 3/3 lessons page with watermark (design Student-Lessons) + remaining WhatsApp buttons.
+
 

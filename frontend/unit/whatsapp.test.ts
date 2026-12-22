@@ -1,7 +1,7 @@
 // SPEC §11: wa.me links only, Egyptian numbers normalised.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { credentialsMessage, normalizeEgyptPhone, waLink } from "../src/lib/whatsapp.ts";
+import { credentialsMessage, normalizeEgyptPhone, waLink, absentMessage, followUpMessage, lateMessage, sessionWhen } from "../src/lib/whatsapp.ts";
 
 test("Egyptian numbers become 20…; other formats are cleaned", () => {
   assert.equal(normalizeEgyptPhone("010 2345 6789"), "201023456789");
@@ -24,4 +24,19 @@ test("credentials message has the code, the password and the link", () => {
   assert.match(text, /^أهلاً يوسف/);
   for (const part of ["DS-000123", "pk7-92m", "https://example.test/login", "Brand"]) assert.ok(text.includes(part), part);
   assert.ok(!credentialsMessage({ name: "x", code: "DS-1", password: null, link: "l", brand: "b" }).includes("كلمة السر المؤقتة"));
+});
+
+test("attendance messages for the guardian", () => {
+  const now = new Date("2026-12-12T16:00:00Z"); // Saturday 12 Dec, 18:00 Cairo
+  const startsAt = "2026-12-12T15:00:00Z"; // 17:00 Cairo
+  assert.match(sessionWhen(startsAt, now), /^النهارده، السبت 12 ديسمبر الساعة 5:00 م$/);
+  assert.match(sessionWhen("2026-12-09T15:00:00Z", now), /^يوم الأربعاء 9 ديسمبر الساعة/);
+  const absent = absentMessage({ name: "كريم محمود", startsAt, brand: "Dr. Soad Hassan", now });
+  assert.equal(absent.split("\n")[0], "السلام عليكم يا فندم،");
+  assert.match(absent, /إن كريم محمود مدخلش حصة الماث النهارده، السبت/);
+  assert.equal(absent.split("\n").at(-1), "فريق Dr. Soad Hassan");
+  const late = lateMessage({ name: "نور أحمد", startsAt, joinedAt: "2026-12-12T15:22:00Z", brand: "B", now });
+  assert.match(late, /إن نور أحمد دخل حصة الماث النهارده، السبت 12 ديسمبر متأخر \(5:22 م\)\./);
+  assert.match(followUpMessage({ name: "زياد", reason: "absent_streak", count: 2, brand: "B" }), /غاب آخر حصتين ورا بعض/);
+  assert.match(followUpMessage({ name: "نور", reason: "late_month", count: 4, brand: "B" }), /اتأخر 4 مرات الشهر ده/);
 });

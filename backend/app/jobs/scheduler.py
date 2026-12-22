@@ -27,6 +27,7 @@ LOCK_KEYS: dict[str, int] = {
     "orphan_sweep": 1003,
     "backup": 1004,
     "session_prune": 1005,
+    "attendance_finalize": 1006,
 }
 
 # Africa/Cairo has used a fixed UTC+2 offset year-round (no DST) since 2016, so "03:00 Cairo" is
@@ -80,6 +81,7 @@ def run_locked(job_name: str, fn: Callable[[], str]) -> None:
 
 
 def start() -> None:
+    from app.jobs.attendance_finalize import run as run_attendance_finalize
     from app.jobs.auto_submit import run as run_auto_submit
     from app.jobs.backup import run as run_backup
     from app.jobs.file_cleanup import run as run_file_cleanup
@@ -96,6 +98,11 @@ def start() -> None:
         # Every 30s per ARCHITECTURE.md §8 -- expired in-progress attempts must resolve promptly
         # even if the student never comes back to the tab.
         scheduler.add_job(lambda: run_locked("auto_submit", run_auto_submit), "interval", seconds=30, id="auto_submit", next_run_time=datetime.now(timezone.utc), misfire_grace_time=None)
+        # SPEC §10: sessions that ended get their absentees marked within ~5 minutes.
+        scheduler.add_job(
+            lambda: run_locked("attendance_finalize", run_attendance_finalize), "interval", minutes=5,
+            id="attendance_finalize", next_run_time=datetime.now(timezone.utc), misfire_grace_time=None,
+        )
         # Every 3 days at 03:00 Africa/Cairo (01:00 UTC) -- Scope E. start_date anchors the first
         # run to that wall-clock time (not "3 days after process start"), and every run after it
         # lands on the same hour since the interval is a whole number of days.

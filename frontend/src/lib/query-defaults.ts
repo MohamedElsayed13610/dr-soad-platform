@@ -9,6 +9,8 @@
  */
 export const QUERY_STALE_MS = 60_000;
 export const LIVE_POLL_MS = 30_000;
+/** SPEC §10: the admin live roster updates every 15 s while its session runs. */
+export const ROSTER_POLL_MS = 15_000;
 
 type HttpishError = { status?: number } | null | undefined;
 
@@ -23,5 +25,5 @@ export function livePollInterval(startsAt: string | undefined, endsAt: string | 
   if (!startsAt || !endsAt) return false;
   const start = Date.parse(startsAt) - 15 * 60_000; // join opens up to 15 min early
   const end = Date.parse(endsAt);
-  return now >= start && now <= end ? LIVE_POLL_MS : false;
+  return now >= start && now <= end ? ROSTER_POLL_MS : false;
 }

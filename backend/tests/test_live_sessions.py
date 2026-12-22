@@ -166,8 +166,8 @@ def test_bulk_update_and_finalize(admin_client, db_session):
     assert body["session"]["attendance_finalized_at"] is not None
 
 
-def test_finalize_blocked_while_any_student_unmarked(admin_client, db_session):
-    """Scope C #3: no auto-marking-absent anymore -- every student needs an explicit status."""
+def test_finalize_marks_students_who_never_joined_absent(admin_client, db_session):
+    """SPEC §10 (P5): attendance is automatic -- closing it marks whoever has no row as absent."""
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060032")
     s2 = _make_student(db_session, "TA-060033")
@@ -179,11 +179,11 @@ def test_finalize_blocked_while_any_student_unmarked(admin_client, db_session):
     admin_client.put(f"/api/v1/admin/live-sessions/{session['id']}/attendance/{s1.id}", json={"status": "present"})
     # s2 left unmarked
     finalized = admin_client.post(f"/api/v1/admin/live-sessions/{session['id']}/attendance/finalize")
-    assert finalized.status_code == 422
-    assert finalized.json()["error"]["code"] == "ATTENDANCE_INCOMPLETE"
-
-    unfinalized = admin_client.get(f"/api/v1/admin/live-sessions/{session['id']}/attendance").json()
-    assert unfinalized["session"]["attendance_finalized_at"] is None
+    assert finalized.status_code == 200
+    body = finalized.json()
+    assert (body["counts"]["present"], body["counts"]["absent"], body["counts"]["unmarked"]) == (1, 1, 0)
+    assert {r["student_id"]: (r["status"], r["source"]) for r in body["students"]}[s2.id] == ("absent", "finalize")
+    assert body["session"]["attendance_finalized_at"] is not None
 
 
 def test_finalize_is_idempotent_against_repeated_clicks(admin_client, db_session):
@@ -321,12 +321,12 @@ def test_join_on_time_is_present_and_after_the_threshold_is_late(client, db_sess
     academy_id = get_default_academy_id(db_session)
     from app.models.live import LiveSession
 
-    # starts 1 minute ago (well within the 10-minute late threshold) -> "on time" join.
+    # starts 1 minute ago (well within the 15-minute late threshold) -> "on time" join.
     on_time_session = LiveSession(
         academy_id=academy_id, course_id=course.id, title="OnTime", join_url="https://zoom.us/j/1",
         starts_at=utcnow() - timedelta(minutes=1), ends_at=utcnow() + timedelta(hours=1),
     )
-    # starts 20 minutes ago (past the 10-minute late threshold) -> "late" join.
+    # starts 20 minutes ago (past the 15-minute late threshold) -> "late" join.
     late_session = LiveSession(
         academy_id=academy_id, course_id=course.id, title="Late", join_url="https://zoom.us/j/2",
         starts_at=utcnow() - timedelta(minutes=20), ends_at=utcnow() + timedelta(hours=1),

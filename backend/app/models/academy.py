@@ -42,9 +42,10 @@ class AcademySettings(Base):
     custom_primary: Mapped[str | None] = mapped_column(String(9), nullable=True)
     custom_accent: Mapped[str | None] = mapped_column(String(9), nullable=True)
     whatsapp_url: Mapped[str] = mapped_column(String(500), default="")
-    late_threshold_minutes: Mapped[int] = mapped_column(Integer, default=10)
+    # SPEC §10: late after the first 15 minutes; the join button opens 10 minutes before (0020).
+    late_threshold_minutes: Mapped[int] = mapped_column(Integer, default=15, server_default="15")
     violation_limit: Mapped[int] = mapped_column(Integer, default=2)
-    join_open_minutes_before: Mapped[int] = mapped_column(Integer, default=15)
+    join_open_minutes_before: Mapped[int] = mapped_column(Integer, default=10, server_default="10")
     exam_submit_grace_seconds: Mapped[int] = mapped_column(Integer, default=30)
     # SPEC §6.2: EST mock duration (to confirm with the teacher, §15) and the scaled score
     # correct × scaled_per_correct + scaled_base, capped at 800.

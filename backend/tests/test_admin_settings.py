@@ -36,19 +36,19 @@ def test_get_settings_returns_defaults(admin_client):
     body = response.json()
     assert body["display_name"]
     assert "point_values" not in body  # automatic points were removed (P0.5)
-    assert body["late_threshold_minutes"] == 10
+    assert body["late_threshold_minutes"] == 15  # SPEC §10 (migration 0020)
 
 
 def test_update_settings_persists_and_audits(admin_client, db_session):
     response = admin_client.put(
         "/api/v1/admin/settings",
-        json={"display_name": "New Academy Name", "whatsapp_url": "https://wa.me/1234567890", "late_threshold_minutes": 15},
+        json={"display_name": "New Academy Name", "whatsapp_url": "https://wa.me/1234567890", "late_threshold_minutes": 20},
     )
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["display_name"] == "New Academy Name"
     assert body["whatsapp_url"] == "https://wa.me/1234567890"
-    assert body["late_threshold_minutes"] == 15
+    assert body["late_threshold_minutes"] == 20
     assert body["updated_by_name"] == "Dr. Soad Hassan"
 
     again = admin_client.get("/api/v1/admin/settings")

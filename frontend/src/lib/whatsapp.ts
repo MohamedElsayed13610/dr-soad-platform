@@ -37,3 +37,45 @@ export function greetingMessage(name: string, brand: string): string {
   const first = name.trim().split(/\s+/)[0] ?? name;
   return `أهلاً، معاكم فريق ${brand} بخصوص ${first}.`;
 }
+
+// Western digits, like the rest of the app (lib/cairo-time.ts).
+const AR = "ar-EG-u-nu-latn";
+const AR_DAY = new Intl.DateTimeFormat(AR, { timeZone: "Africa/Cairo", weekday: "long", day: "numeric", month: "long" });
+const AR_TIME = new Intl.DateTimeFormat(AR, { timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit" });
+const CAIRO_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" });
+
+/** "السبت 13 ديسمبر" (Intl puts a comma after the weekday; the design doesn't). */
+function dayLabel(at: Date): string {
+  return AR_DAY.format(at).replace("،", "").replace(/\s+/g, " ");
+}
+
+/** "النهارده، السبت 13 ديسمبر الساعة 5:00 م" or "يوم السبت 13 ديسمبر الساعة 5:00 م" (Cairo). */
+export function sessionWhen(startsAt: string, now: Date = new Date()): string {
+  const at = new Date(startsAt);
+  const today = CAIRO_DATE.format(at) === CAIRO_DATE.format(now);
+  return `${today ? "النهارده، " : "يوم "}${dayLabel(at)} الساعة ${AR_TIME.format(at)}`;
+}
+
+function guardianNote(lines: string[], brand: string): string {
+  return ["السلام عليكم يا فندم،", ...lines, `فريق ${brand}`].join("\n");
+}
+
+/** Design Admin-Attendance: the guardian of a student who never joined. */
+export function absentMessage({ name, startsAt, brand, now }: { name: string; startsAt: string; brand: string; now?: Date }): string {
+  return guardianNote([`بنبلّغ حضرتك إن ${name} مدخلش حصة الماث ${sessionWhen(startsAt, now)}.`, "لو فيه عذر ياريت تبلّغنا."], brand);
+}
+
+/** Design Admin-Attendance: the guardian of a student who joined late. */
+export function lateMessage({ name, startsAt, joinedAt, brand, now }: { name: string; startsAt: string; joinedAt: string | null; brand: string; now?: Date }): string {
+  const when = sessionWhen(startsAt, now).split(" الساعة ")[0] ?? "";
+  const time = joinedAt ? ` (${AR_TIME.format(new Date(joinedAt))})` : "";
+  return guardianNote([`بنبلّغ حضرتك إن ${name} دخل حصة الماث ${when} متأخر${time}.`, "لو فيه عذر ياريت تبلّغنا."], brand);
+}
+
+/** "محتاجين متابعة": two absences in a row, or many lates this month. */
+export function followUpMessage({ name, reason, count, brand }: { name: string; reason: "absent_streak" | "late_month"; count: number; brand: string }): string {
+  const line = reason === "absent_streak"
+    ? `بنبلّغ حضرتك إن ${name} غاب آخر ${count === 2 ? "حصتين" : `${count} حصص`} ورا بعض.`
+    : `بنبلّغ حضرتك إن ${name} اتأخر ${count} مرات الشهر ده في حصص الماث.`;
+  return guardianNote([line, "ياريت نتابع مع بعض عشان ميفوتهوش شرح."], brand);
+}
