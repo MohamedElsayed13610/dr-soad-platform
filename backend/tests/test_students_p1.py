@@ -101,11 +101,15 @@ def test_overview_has_group_rank_attendance_and_results(admin_client, db_session
     assert [c["title"] for c in att["recent"]] == ["Live 0", "Live 1", "Live 2", "Live 3", "Live 4"]  # oldest first
     assert att["recent"][1]["status"] == "absent"
 
-    assert body["stages"] == [{"stage": "basics", "average": 70, "count": 2}, {"stage": "advanced", "average": 70, "count": 1}]
+    # "Mock 1" is a plain exam on the advanced course, not a mock (kind), so no scaled score.
+    assert body["stages"] == [
+        {"stage": "basics", "average": 70, "count": 2, "average_scaled": None, "mocks": 0},
+        {"stage": "advanced", "average": 70, "count": 1, "average_scaled": None, "mocks": 0},
+    ]
     assert [e["exam_title"] for e in body["exams"]] == ["Mock 1", "Quiz 1", "Quiz 1"]  # newest first, finished only
     assert body["exams"][0] | {"attempt_id": 0, "submitted_at": None} == {
         "attempt_id": 0, "exam_title": "Mock 1", "course_title": "EST Advanced", "stage": "advanced",
-        "score_points": 7, "total_points": 10, "percentage": 70, "passed": True, "submitted_at": None,
+        "score_points": 7, "total_points": 10, "percentage": 70, "passed": True, "submitted_at": None, "scaled": None,
     }
 
 

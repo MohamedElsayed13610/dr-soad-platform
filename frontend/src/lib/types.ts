@@ -127,7 +127,7 @@ export interface StudentOverview {
     /** Oldest first, at most 34. */
     recent: { session_id: number; title: string; starts_at: string; status: "present" | "late" | "absent" | "excused"; stage: CourseStage | null }[];
   };
-  stages: { stage: CourseStage; average: number | null; count: number }[];
+  stages: { stage: CourseStage; average: number | null; count: number; average_scaled: number | null; mocks: number }[];
   /** Newest first, at most 20. */
   exams: {
     attempt_id: number;
@@ -139,6 +139,8 @@ export interface StudentOverview {
     percentage: number;
     passed: boolean;
     submitted_at: string | null;
+    /** Mocks only: the scaled score (SPEC §6.2). */
+    scaled: number | null;
   }[];
 }
 
@@ -1382,4 +1384,31 @@ export interface SaveToBankOut {
   already_in_bank: number;
   without_lesson: number[];
   exam: AdminExamDetail;
+}
+
+// «تحليلاتي» (SPEC §13, design Analytics) — GET /me/analytics?stage=
+export type AnalyticsStage = "basics" | "advanced";
+export interface AnalyticsLesson { lesson_id: number; title: string; correct: number; total: number; percentage: number }
+export interface AnalyticsWeek { week_start: string; answered: number }
+export interface AnalyticsPoint { exam_id: number; attempt_id: number; title: string; value: number; submitted_at: string }
+export interface AnalyticsSection { id: number; title: string; done: number; total: number }
+export interface AnalyticsMock { exam_id: number; title: string; attempt_id: number | null; scaled: number | null; starts_at: string | null }
+export interface AnalyticsOut {
+  stage: AnalyticsStage;
+  current_stage: AnalyticsStage | null;
+  track: "est" | "sat" | null;
+  stages: AnalyticsStage[];
+  attendance: { rate: number | null; total: number; absent: number; late: number };
+  points: { group_name: string; points: number; rank: number; of: number } | null;
+  trend: AnalyticsPoint[];
+  lessons: AnalyticsLesson[];
+  weeks: AnalyticsWeek[];
+  basics: {
+    quizzes_total: number; quizzes_done: number; avg_points: number | null; avg_total: number | null; avg_percentage: number | null;
+    lessons_total: number; lessons_done: number; sections: AnalyticsSection[];
+  } | null;
+  advanced: {
+    mocks_total: number; mocks_done: number; avg_scaled: number | null; best_scaled: number | null; best_title: string | null;
+    next_mock_at: string | null; scaled_max: number; mocks: AnalyticsMock[];
+  } | null;
 }

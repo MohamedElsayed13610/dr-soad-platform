@@ -17,6 +17,7 @@ from app.api.v1 import (
     me_courses,
     me_dashboard,
     me_exams,
+    me_analytics,
     me_mistakes,
     me_live,
     me_notifications,
@@ -44,6 +45,7 @@ router.include_router(exams.questions_router)
 router.include_router(exams.attempts_router)
 router.include_router(me_exams.router)
 router.include_router(me_mistakes.router)
+router.include_router(me_analytics.router)
 router.include_router(me_dashboard.router)
 router.include_router(me_notifications.router)
 router.include_router(admin_announcements.router)

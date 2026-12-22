@@ -1,6 +1,6 @@
 """Admin student profile (design Admin-Student, SPEC §13): the screen's data in one request —
-the student, their group and rank, attendance history, results per stage. Lesson levels (P3),
-mock scaled scores (P4) and teacher notes (P6) join in their phases."""
+the student, their group and rank, attendance history, results per stage (mocks as scaled scores,
+SPEC §6.2). Teacher notes (P6) join in their phase."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.courses import Course
-from app.models.exams import AttemptStatus, Exam, ExamAttempt
+from app.models.exams import AttemptStatus, Exam, ExamAttempt, ExamKind
 from app.models.identity import User
 from app.models.live import AttendanceRecord, AttendanceStatus, LiveSession
 from app.schemas.students import (
@@ -24,7 +24,9 @@ from app.schemas.students import (
 from app.services import students as students_svc
 from app.services.group_points import _member_points, _ranked
 from app.services.live_sessions import _rate
+from app.services.analytics import correct_counts
 from app.services.exam_scope import scored
+from app.services.scaled import load_scale
 
 RECENT_SESSIONS = 34
 RECENT_EXAMS = 20
@@ -98,6 +100,24 @@ def student_overview(db: Session, student: User) -> StudentOverviewOut:
         for stage, avg, count in sorted(stage_rows, key=lambda r: r[0].value != "basics")
     ]
 
+    # Mocks as scaled scores: every finished mock attempt, right answers against the current key.
+    mock_ids = db.scalars(
+        select(ExamAttempt.id).join(Exam, Exam.id == ExamAttempt.exam_id)
+        .where(ExamAttempt.user_id == student.id, ExamAttempt.status.in_(_FINISHED), Exam.kind == ExamKind.mock)
+    ).all()
+    scaled: dict[int, int] = {}
+    if mock_ids:
+        scale = load_scale(db, student.academy_id)
+        right = correct_counts(db, list(mock_ids))
+        scaled = {aid: scale.score(right.get(aid, 0)) for aid in mock_ids}
+    if scaled:
+        advanced = next((s for s in stages if s.stage == "advanced"), None)
+        if advanced is None:
+            advanced = OverviewStageScoreOut(stage="advanced", average=None, count=0)
+            stages.append(advanced)
+        advanced.average_scaled = round(sum(scaled.values()) / len(scaled))
+        advanced.mocks = len(scaled)
+
     exam_rows = db.execute(
         select(ExamAttempt, Exam.title, Course.title, Course.stage)
         .join(Exam, Exam.id == ExamAttempt.exam_id)
@@ -110,7 +130,7 @@ def student_overview(db: Session, student: User) -> StudentOverviewOut:
         OverviewExamOut(
             attempt_id=a.id, exam_title=exam_title, course_title=course_title, stage=stage.value if stage else None,
             score_points=a.score_points, total_points=a.total_points, percentage=a.percentage, passed=a.passed,
-            submitted_at=a.submitted_at,
+            submitted_at=a.submitted_at, scaled=scaled.get(a.id),
         )
         for a, exam_title, course_title, stage in exam_rows
     ]

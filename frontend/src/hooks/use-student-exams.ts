@@ -85,6 +85,7 @@ export function useSubmitAttempt(attemptId: number) {
       queryClient.invalidateQueries({ queryKey: ["me", "exams"] });
       // Grading adds to «أخطائي» (or closes questions there after a review quiz).
       queryClient.invalidateQueries({ queryKey: ["me", "mistakes"] });
+      queryClient.invalidateQueries({ queryKey: ["me", "analytics"] });
     },
   });
 }

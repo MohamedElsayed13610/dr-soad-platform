@@ -218,6 +218,9 @@ class OverviewStageScoreOut(BaseModel):
     stage: Literal["basics", "advanced"]
     average: int | None  # average percentage of finished attempts in that stage's courses
     count: int
+    # Advanced: mean scaled score of the finished mocks (SPEC §6.2, settings formula), and how many.
+    average_scaled: int | None = None
+    mocks: int = 0
 
 
 class OverviewExamOut(BaseModel):
@@ -230,6 +233,7 @@ class OverviewExamOut(BaseModel):
     percentage: int
     passed: bool
     submitted_at: datetime | None
+    scaled: int | None = None  # mocks only
 
 
 class StudentOverviewOut(BaseModel):

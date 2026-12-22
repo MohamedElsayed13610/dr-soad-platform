@@ -26,7 +26,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P1 Tracks / groups / points / students | done — 4 parts; backend 303 passed (5 batches), unit 29/29, lint + build green; pip-audit + npm audit clean | `2652a11` `bcccd1e` `f78c4f6` + part 4 |
 | P2 Question bank | done | |
 | P3 Exams: builder, exam screen, results, أخطائي | done — 5 parts; backend 345 passed (5 batches), unit 50/50, lint + build green; npm audit 0, pip-audit only the open Pillow advisory (no fix yet, not reachable) | `96012df` `b10e0a1` `4cc7e8c` `37f6924` `e5a0ec3` |
-| P4 Mocks, scaled score, تحليلاتي | in progress — 1/2 mock exams done | part 1 |
+| P4 Mocks, scaled score, تحليلاتي | done — 2 parts; backend 355 passed (5 batches), unit 59/59, lint + build green; npm audit 0 | `dc52644` + part 2 |
 | P5–P7 | queued | |
 
 ## P0 checklist
@@ -164,6 +164,11 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   settings. Screens: `/admin/exams/new-mock`, `/admin/exams/{id}/mock` (images or PDF pages, key, lessons, bank,
   then the builder's schedule step), "الموك والسكور" in settings. 6 backend tests (+ round trip), unit 55/55.
   Browser: 48 images + 2-page PDF → 50, key, ranges, bank (45 saved, 5 untagged), publish; 1440 / 390, light and dark.
-- [ ] 2/2 «تحليلاتي» (design Analytics): per stage KPIs, trend, sections / mocks, lesson map, top / low 3, weekly
-  activity; dock item.
+- [x] 2/2 «تحليلاتي» (design Analytics): `GET /me/analytics?stage=` (one request per tab, the current stage by
+  default, the other tab cached after it); KPIs, trend chart, sections / my mocks, lesson map, top / low 3, weekly
+  activity; dock item "تحليلاتي". 4 backend tests (both stages, scaled from settings, isolation, roles, ≤ 16 queries),
+  unit 59/59. Browser: basics student and a promoted student (advanced default, finished basics tab), 1440 / 390,
+  light and dark. Admin student profile: "متوسط الموك" and mock rows now show scaled scores (closes P1-27's note).
+
+**Next: P5** (attendance from joining, student live page, lesson watermark, WhatsApp buttons).
 

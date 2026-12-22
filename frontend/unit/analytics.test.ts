@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { absentText, chartDomain, kpis, nextMockText, sideNote, topAndLow, trendNote, weekBars } from "../src/lib/analytics.ts";
+import type { AnalyticsOut } from "../src/lib/types.ts";
+
+const base: AnalyticsOut = {
+  stage: "basics", current_stage: "basics", track: "est", stages: ["basics"],
+  attendance: { rate: 92, total: 12, absent: 1, late: 2 },
+  points: { group_name: "G", points: 1240, rank: 4, of: 20 },
+  trend: [], lessons: [], weeks: [],
+  basics: { quizzes_total: 17, quizzes_done: 14, avg_points: 39.2, avg_total: 50, avg_percentage: 78, lessons_total: 17, lessons_done: 14, sections: [] },
+  advanced: null,
+};
+
+test("basics KPIs read like the design", () => {
+  const k = kpis(base);
+  assert.deepEqual(k.map((x) => [x.label, x.value, x.unit ?? "", x.note]), [
+    ["متوسط الكويزات", "39", " / 50", "78% في المتوسط"],
+    ["كويزات اتحلت", "14", "", "من 17 كويز في الكورس"],
+    ["دروس خلصتها", "14", " / 17", "فاضل 3 دروس"],
+    ["الحضور", "92", "%", "غبت حصة واحدة"],
+    ["نقطك", "1,240", "", "الترتيب 4 في الجروب"],
+  ]);
+  const empty = kpis({ ...base, attendance: { rate: null, total: 0, absent: 0, late: 0 }, points: null, basics: { ...base.basics!, avg_points: null, avg_total: null, avg_percentage: null } });
+  assert.deepEqual(empty.map((x) => x.value), ["—", "14", "14", "—", "—"]);
+});
+
+test("advanced KPIs, next mock and side note", () => {
+  const now = new Date("2026-12-22T10:00:00Z");
+  const adv: AnalyticsOut = {
+    ...base, stage: "advanced", current_stage: "advanced", basics: null,
+    trend: [620, 690, 760].map((value, i) => ({ exam_id: i, attempt_id: i, title: `M${i}`, value, submitted_at: "2026-12-01T00:00:00Z" })),
+    advanced: { mocks_total: 8, mocks_done: 3, avg_scaled: 690, best_scaled: 760, best_title: "Dec EST Camp Mock", next_mock_at: "2026-12-26T15:00:00Z", scaled_max: 800, mocks: [] },
+    attendance: { rate: 100, total: 9, absent: 0, late: 0 },
+  };
+  const k = kpis(adv, now);
+  assert.deepEqual(k.map((x) => [x.value, x.unit ?? "", x.note]), [
+    ["690", " / 800", "من 3 موك"], ["760", "", "Dec EST Camp Mock"], ["3", " / 8", "الجاي السبت"], ["100", "%", "مغبتش ولا مرة"], ["1,240", "", "الترتيب 4 في الجروب"],
+  ]);
+  assert.equal(trendNote(adv)?.text, "↑ 140 نقطة من أول موك");
+  assert.equal(sideNote(adv), "زوّدت 140 نقطة من أول موك");
+  assert.match(nextMockText("2027-01-20T15:00:00Z", now), /^الجاي \S+ يناير$/);
+  assert.equal(nextMockText(null, now), "");
+});
+
+test("trend note for quizzes and the finished stage note", () => {
+  const t = (values: number[]) => values.map((value, i) => ({ exam_id: i, attempt_id: i, title: "q", value, submitted_at: "" }));
+  assert.equal(trendNote({ ...base, trend: t([58, 84]) })?.text, "↑ 26% من أول كويز");
+  assert.deepEqual(trendNote({ ...base, trend: t([80, 70]) }), { text: "↓ 10% من أول كويز", up: false });
+  assert.equal(trendNote({ ...base, trend: t([80]) }), null);
+  assert.equal(sideNote(base), "لما تخلص البيزكس، الدكتورة بتنقلك لكورس الأدفانسد");
+  assert.match(sideNote({ ...base, current_stage: "advanced" }), /^خلصت البيزكس/);
+});
+
+test("absences, top/low lessons, chart range and week bars", () => {
+  assert.deepEqual([0, 1, 2, 5, 12].map(absentText), ["مغبتش ولا مرة", "غبت حصة واحدة", "غبت حصتين", "غبت 5 حصص", "غبت 12 حصة"]);
+  const lesson = (title: string, percentage: number) => ({ lesson_id: percentage, title, correct: 0, total: 1, percentage });
+  const { top, low } = topAndLow([lesson("A", 90), lesson("B", 40), lesson("C", 70), lesson("D", 55), lesson("E", 95)]);
+  assert.deepEqual([top.map((l) => l.title), low.map((l) => l.title)], [["E", "A", "C"], ["B", "D"]]);
+  assert.deepEqual(topAndLow([lesson("A", 90)]), { top: [lesson("A", 90)], low: [] });
+  assert.deepEqual(chartDomain("basics", [58, 84], 800), [25, 100]);
+  assert.deepEqual(chartDomain("basics", [10], 800), [0, 100]);
+  assert.deepEqual(chartDomain("advanced", [620, 760], 800), [500, 800]);
+  assert.deepEqual(chartDomain("advanced", [420], 800), [400, 800]);
+  assert.deepEqual(weekBars([{ week_start: "", answered: 0 }, { week_start: "", answered: 30 }, { week_start: "", answered: 60 }]), [4, 50, 100]);
+  assert.deepEqual(weekBars([{ week_start: "", answered: 0 }]), [4]);
+});

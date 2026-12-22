@@ -173,13 +173,18 @@ def _cards(db: Session, user: User, exams: list[Exam], course_titles: dict[int, 
     return cards
 
 
+def eligible_exams(db: Session, academy_id: int, user: User, access: StudentAccess) -> list[Exam]:
+    """Published, scored exams this student may open (one query). Practice quizzes are opened from
+    «أخطائي», never listed."""
+    exams = db.scalars(select(Exam).where(Exam.academy_id == academy_id, Exam.is_published.is_(True), scored())).all()
+    return [e for e in exams if _eligible(user, e, access)]
+
+
 def list_my_exams(
     db: Session, academy_id: int, user: User, access: StudentAccess | None = None, known_titles: dict[int, str] | None = None,
 ) -> list[StudentExamCard]:
     access = access or load_student_access(db, user)
-    # Practice quizzes are opened from «أخطائي», never listed here.
-    exams = db.scalars(select(Exam).where(Exam.academy_id == academy_id, Exam.is_published.is_(True), scored())).all()
-    eligible = [e for e in exams if _eligible(user, e, access)]
+    eligible = eligible_exams(db, academy_id, user, access)
     if not eligible:
         return []
     course_titles = course_titles_for(db, {e.course_id for e in eligible}, known_titles)

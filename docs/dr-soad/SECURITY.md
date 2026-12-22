@@ -369,3 +369,10 @@ Still open, by design or for later:
 - PDFs are rendered to images in the admin's browser (pdf.js); the server still accepts only sniffed PNG / JPEG /
   WebP images, re-encoded, so no PDF reaches the server. `pdfjs-dist` added: npm audit 0.
 - Bank copies share the mock's image files; the cleanup job keeps a file while anything references it.
+
+### P4 part 2 — «تحليلاتي»
+- `GET /me/analytics` uses `require_student` (anonymous → 401, admin → 403, tested). Every number comes from the
+  caller's own attempts, progress, attendance and membership; exams go through the same eligibility check as the
+  exam list, so a student never sees another group's or course's exams (tested with two students).
+- Expired subscription: the page opens with empty data (no courses, exams or results), like the home screen (tested).
+- One request per tab and a bounded number of queries (≤ 16, tested), independent of the number of exams.

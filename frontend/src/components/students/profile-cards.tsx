@@ -61,7 +61,12 @@ export function KpiTiles({ data }: { data: StudentOverview }) {
         hint={att.total ? `غاب ${att.absent} من ${att.total} حصة` : "لسه مفيش حصص"}
       />
       <Kpi label="متوسط البيزكس" value={basics?.average != null ? `${basics.average}%` : "—"} hint={basics ? `${basics.count} كويز` : "لسه مفيش كويزات"} />
-      <Kpi label="متوسط الموك" tone="dark" value={advanced?.average != null ? `${advanced.average}%` : "—"} hint={advanced ? `${advanced.count} موك` : "لسه مفيش موك"} />
+      <Kpi
+        label="متوسط الموك"
+        tone="dark"
+        value={advanced?.average_scaled != null ? String(advanced.average_scaled) : "—"}
+        hint={advanced?.mocks ? `${advanced.mocks} موك · من 800` : "لسه مفيش موك"}
+      />
       <Kpi
         label="النقط"
         tone="pink"
@@ -308,7 +313,7 @@ export function ExamsCard({ data }: { data: StudentOverview }) {
                 <span className="hidden text-xs text-text-muted sm:block">{examKind(e.stage) ?? e.course_title}</span>
                 <span className="hidden text-xs text-text-muted sm:block">{e.submitted_at ? dayMonth(e.submitted_at) : ""}</span>
                 <strong className={cn("rounded-[10px] py-[5px] text-center font-num", TONE_CHIP[tone])} dir="ltr">
-                  {e.score_points} / {e.total_points}
+                  {e.scaled != null ? e.scaled : `${e.score_points} / ${e.total_points}`}
                 </strong>
               </li>
             );
