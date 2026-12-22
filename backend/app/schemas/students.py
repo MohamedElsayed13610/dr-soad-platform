@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
+from app.schemas.parents import NoteOut, ParentPortalOut
+
 Grade = Literal["G10", "G11", "G12"]
 SubscriptionL = Literal["active", "pending", "expired", "suspended"]
 
@@ -27,6 +29,8 @@ class StudentCreate(BaseModel):
     password: str | None = Field(default=None, min_length=8, max_length=128)
     course_ids: list[int] = Field(default_factory=list)
     group_ids: list[int] = Field(default_factory=list)
+    # "فعّل بوابة ولي الأمر" (SPEC §12): a parent account on guardian_phone, linked to this student.
+    parent_portal: bool = False
 
 
 class StudentUpdate(BaseModel):
@@ -87,6 +91,9 @@ class StudentDetail(StudentRow):
 class StudentCreateResponse(BaseModel):
     student: StudentDetail
     generated_password: str | None = None
+    # The parent's login code when the portal was switched on with a new account (shown once).
+    parent_code: str | None = None
+    parent_phone: str | None = None
 
 
 class ResetPasswordRequest(BaseModel):
@@ -243,3 +250,5 @@ class StudentOverviewOut(BaseModel):
     attendance: OverviewAttendanceOut
     stages: list[OverviewStageScoreOut]
     exams: list[OverviewExamOut]  # newest first, at most 20
+    parent_portal: ParentPortalOut = ParentPortalOut(enabled=False)  # SPEC §12
+    notes: list[NoteOut] = []  # teacher notes, newest first

@@ -135,6 +135,9 @@ def student_overview(db: Session, student: User) -> StudentOverviewOut:
         for a, exam_title, course_title, stage in exam_rows
     ]
 
+    from app.services import parents as parents_svc
+
     return StudentOverviewOut(
         student=detail, group=group_out, points=points_out, attendance=_attendance(db, student.id), stages=stages, exams=exams,
+        parent_portal=parents_svc.portal_status(db, student.id), notes=parents_svc.list_notes(db, student.id, limit=20),
     )

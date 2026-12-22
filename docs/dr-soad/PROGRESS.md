@@ -191,6 +191,19 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
 - Leftover for a later pass: the landing page, login and `components/brand.tsx` fallback still contain the teacher's
   name as fixed text (marketing copy from the design); the home hero says "د. سعاد بتقولك".
 
-**Next: P6** (assistant permissions, parent portal + invite, teacher notes, monthly reports + WhatsApp per parent).
+## P6 plan (SPEC §12, §13; designs Parent-Portal, Admin-Student, Admin-AddStudent, Admin-Reports)
+- [x] Assistant permissions: already complete since P1/P2 (DECISIONS P6-7).
+- [x] 1/3 parent accounts + teacher notes: migration 0021 (`parent` role, `parent_profiles`, `parent_links`,
+  `student_notes`); phone login; first code must be changed; one account per number (siblings linked); add-student
+  toggle + portal invite on WhatsApp; profile portal status/panel (turn on, new code, turn off); notes list with
+  "تظهر لولي الأمر"; proxy/login route parents to `/parent` (a simple children list until part 2). 5 backend tests
+  (370 total), unit 70/70. Browser (preview): add-student with portal, profile notes + panel, parent phone login →
+  change password → `/parent` at 390 px.
+- [ ] 2/3 parent portal (design Parent-Portal, mobile first): child switcher, stage journey, absence alert, month
+  attendance, averages + rank, last exams, strong / needs-review lessons, shared notes, subscription; one request.
+- [ ] 3/3 reports (design Admin-Reports): group performance, attendance grid, parent monthly report (preview +
+  WhatsApp per parent), exam results, subscriptions; Excel/PDF; monthly report PDF for admin and parent.
+
+**Next: P6 part 2** (parent portal screen).
 
 

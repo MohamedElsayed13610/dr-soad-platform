@@ -1,6 +1,6 @@
 import type { CourseStage, CourseTrack } from "@/lib/courses";
 
-export type Role = "admin" | "student";
+export type Role = "admin" | "student" | "parent";
 
 export interface Me {
   id: number;
@@ -95,6 +95,8 @@ export interface StudentCreateInput {
   password?: string | null;
   course_ids?: number[];
   group_ids?: number[];
+  /** "فعّل بوابة ولي الأمر" (SPEC §12): a parent account on guardian_phone. */
+  parent_portal?: boolean;
 }
 
 export type StudentUpdateInput = Partial<Omit<StudentCreateInput, "password" | "course_ids" | "group_ids">> & {
@@ -142,11 +144,41 @@ export interface StudentOverview {
     /** Mocks only: the scaled score (SPEC §6.2). */
     scaled: number | null;
   }[];
+  parent_portal: ParentPortal;
+  /** Teacher notes, newest first (SPEC §12). */
+  notes: StudentNote[];
 }
 
 export interface StudentCreateResponse {
   student: StudentDetail;
   generated_password: string | null;
+  /** The parent's login code when the portal made a new account (shown once); null for a sibling. */
+  parent_code: string | null;
+  parent_phone: string | null;
+}
+
+/** SPEC §12: the student's parent account, as the admin sees it. */
+export interface ParentPortal {
+  enabled: boolean;
+  parent_id: number | null;
+  name: string;
+  phone: string;
+  relation: string;
+  has_logged_in: boolean;
+  siblings: number;
+}
+
+export interface ParentPortalCreated {
+  portal: ParentPortal;
+  generated_code: string | null;
+}
+
+export interface StudentNote {
+  id: number;
+  body: string;
+  visible_to_parent: boolean;
+  created_at: string;
+  created_by_name: string;
 }
 
 export type StudentBulkActionType = "activate" | "deactivate" | "add_to_group" | "remove_from_group" | "enroll" | "unenroll" | "delete";

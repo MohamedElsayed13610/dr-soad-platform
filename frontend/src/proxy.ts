@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 /**
  * Route guard only (docs/ARCHITECTURE.md §6.1). Redirects anonymous users to /login, admins to
- * /admin, students to /dashboard. The backend enforces every real permission itself on every
+ * /admin, parents to /parent (SPEC §12), students to /dashboard. The backend enforces every real permission itself on every
  * request — this never grants access, it only avoids a flash of the wrong shell.
  *
  * The access-token JWT is read without verifying its signature (this runs on the edge and never
@@ -11,12 +11,12 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const PUBLIC_PATHS = ["/", "/login"];
 
-function decodeRole(token: string): "admin" | "student" | null {
+function decodeRole(token: string): "admin" | "student" | "parent" | null {
   try {
     const [, payload] = token.split(".");
     if (!payload) return null;
     const json = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
-    return json.role === "admin" || json.role === "student" ? json.role : null;
+    return json.role === "admin" || json.role === "student" || json.role === "parent" ? json.role : null;
   } catch {
     return null;
   }
@@ -38,7 +38,10 @@ export function proxy(request: NextRequest) {
   if (role === "admin" && !pathname.startsWith("/admin") && pathname !== "/change-password") {
     return NextResponse.redirect(new URL("/admin", request.url));
   }
-  if (role === "student" && pathname.startsWith("/admin")) {
+  if (role === "parent" && !pathname.startsWith("/parent") && pathname !== "/change-password") {
+    return NextResponse.redirect(new URL("/parent", request.url));
+  }
+  if (role === "student" && (pathname.startsWith("/admin") || pathname.startsWith("/parent"))) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
   return NextResponse.next();

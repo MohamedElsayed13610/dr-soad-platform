@@ -12,7 +12,8 @@ import { ApiError } from "@/lib/api";
 import type { CourseStage, CourseTrack } from "@/lib/courses";
 import type { Grade, GroupCard, StudentDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { credentialsMessage, waLink } from "@/lib/whatsapp";
+import { credentialsMessage, localPhone, portalInviteMessage, waLink } from "@/lib/whatsapp";
+import { Switch } from "@/components/ui/switch";
 
 const GRADES: { value: Grade; label: string }[] = [
   { value: "G10", label: "Grade 10" },
@@ -92,7 +93,9 @@ export function AddStudentForm() {
   const [stage, setStage] = useState<CourseStage>("basics");
   const [groupId, setGroupId] = useState<number | null>(null);
   const [endsOn, setEndsOn] = useState("");
-  const [saved, setSaved] = useState<{ student: StudentDetail; password: string | null } | null>(null);
+  const [saved, setSaved] = useState<{ student: StudentDetail; password: string | null; parentCode: string | null; parentPhone: string | null } | null>(null);
+  // "فعّل بوابة ولي الأمر" (SPEC §12); it only applies once there is a guardian number.
+  const [portal, setPortal] = useState(true);
   const [done, setDone] = useState(false);
 
   const allGroups = useMemo(() => (board ? [...board.basics, ...board.advanced, ...board.no_course] : []), [board]);
@@ -133,8 +136,9 @@ export function AddStudentForm() {
         subscription_status: "active",
         subscription_expires_at: endsOn ? new Date(`${endsOn}T23:59:59`).toISOString() : null,
         group_ids: groupId ? [groupId] : [],
+        parent_portal: portal && form.guardianPhone.trim() !== "",
       });
-      setSaved({ student: result.student, password: result.generated_password });
+      setSaved({ student: result.student, password: result.generated_password, parentCode: result.parent_code, parentPhone: result.parent_phone });
       toast.success(`اتحفظ ${result.student.full_name}`);
       if (another) setForm(EMPTY);
       else setDone(true);
@@ -154,7 +158,11 @@ export function AddStudentForm() {
     ? credentialsMessage({ name: saved.student.full_name, code: saved.student.student_code ?? "", password: saved.password, link, brand })
     : "";
   const toStudent = saved ? waLink(saved.student.phone, message) : null;
-  const toGuardian = saved ? waLink(saved.student.guardian_phone, message) : null;
+  // With the portal on, the guardian gets the portal invite instead of the student's login.
+  const guardianMessage = saved?.parentPhone
+    ? portalInviteMessage({ child: saved.student.full_name, phone: saved.parentPhone, code: saved.parentCode, link, brand })
+    : message;
+  const toGuardian = saved ? waLink(saved.student.guardian_phone, guardianMessage) : null;
   const showSaved = saved && done;
 
   return (
@@ -240,6 +248,15 @@ export function AddStudentForm() {
                 <input className={inputClass} value={form.guardianRelation} onChange={set("guardianRelation")} maxLength={40} placeholder="الأب" />
               </Field>
             </div>
+            <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-2xl bg-surface p-3.5">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">فعّل بوابة ولي الأمر</span>
+                <span className="block text-xs text-text-muted">
+                  {portal && !form.guardianPhone.trim() ? "اكتبي رقم ولي الأمر عشان البوابة تشتغل" : "يشوف الحضور والدرجات والتقارير الشهرية من موبايله"}
+                </span>
+              </span>
+              <Switch checked={portal} onCheckedChange={setPortal} aria-label="فعّل بوابة ولي الأمر" />
+            </label>
           </Section>
 
           <Section step={4} title="الاشتراك">
@@ -282,6 +299,15 @@ export function AddStudentForm() {
                 <div className="font-num text-xl font-bold tracking-[1px]" dir="ltr">{showSaved ? saved.password ?? "—" : "—"}</div>
               </div>
             </div>
+            {showSaved && saved.parentPhone ? (
+              <div className="relative mt-2.5 rounded-[14px] bg-on-dark-tint px-3 py-2.5">
+                <div className="text-[11px] text-on-dark-accent">بوابة ولي الأمر</div>
+                <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-2 font-num" dir="ltr">
+                  <span className="text-sm">{localPhone(saved.parentPhone)}</span>
+                  <span className="text-lg font-bold tracking-[1px]">{saved.parentCode ?? "نفس الحساب"}</span>
+                </div>
+              </div>
+            ) : null}
             <div className="relative mt-3.5 rounded-xl bg-on-dark-tint px-3 py-2.5 text-xs leading-[1.7] text-on-dark-muted">
               {showSaved ? "الكود وكلمة السر بيظهروا مرة واحدة بس، ابعتيهم دلوقتي." : "الكود وكلمة السر بيتولّدوا لما تحفظي."} بيدخل الحصص اللايف من المنصة، وحضوره بيتسجّل لوحده
             </div>
@@ -316,7 +342,7 @@ export function AddStudentForm() {
                 : "بعد الحفظ، الزرار بيفتح الشات والرسالة جاهزة فيها الكود وكلمة السر ولينك المنصة"}
             </div>
             <WaButton href={toStudent} label="للطالب" tone="soft" missing={saved ? "مفيش رقم موبايل للطالب" : null} />
-            <WaButton href={toGuardian} label="لولي الأمر" tone="solid" missing={saved ? "مفيش رقم لولي الأمر" : null} />
+            <WaButton href={toGuardian} label={saved?.parentPhone ? "لولي الأمر · لينك البوابة" : "لولي الأمر"} tone="solid" missing={saved ? "مفيش رقم لولي الأمر" : null} />
           </div>
 
           {done ? (

@@ -251,9 +251,18 @@ def _assert_unique_code_and_email(db: Session, academy_id: int, code: str, email
             raise ConflictError(code="EMAIL_TAKEN", message="البريد الإلكتروني مستخدم بالفعل")
 
 
-def create_student(db: Session, academy_id: int, payload: StudentCreate, actor: User, request: Request | None) -> tuple[User, str | None]:
+def create_student(
+    db: Session, academy_id: int, payload: StudentCreate, actor: User, request: Request | None,
+) -> tuple[User, str | None, str | None]:
+    """Returns (student, generated password, parent code). The parent code is set when the portal
+    toggle made a new parent account (an existing one for a sibling keeps its own code)."""
+    from app.core.phone import normalize_phone
+    from app.services import parents as parents_svc
+
     # The generated code is unique by construction (student_code_seq), so only email needs the
     # pre-flight check here -- unlike update_student, which lets an admin retype a code by hand.
+    if payload.parent_portal and not normalize_phone(payload.guardian_phone):
+        raise ValidationAppError(code="PHONE_INVALID", message="اكتب رقم موبايل ولي الأمر صح عشان نفعّل البوابة")
     email = payload.email.lower().strip() if payload.email else None
     if email and db.scalar(select(User.id).where(User.academy_id == academy_id, func.lower(User.email) == email)):
         raise ConflictError(code="EMAIL_TAKEN", message="البريد الإلكتروني مستخدم بالفعل")
@@ -304,9 +313,15 @@ def create_student(db: Session, academy_id: int, payload: StudentCreate, actor: 
         group_points.place_in_group(db, student.id, group, actor)
 
     record_audit(db, academy_id=academy_id, actor=actor, action="student.create", entity_type="user", entity_id=str(student.id), summary={"student_code": code}, request=request)
+    parent_code = None
+    if payload.parent_portal:
+        parent_code = parents_svc.enable_portal(
+            db, academy_id, student, name=payload.guardian_name, phone=payload.guardian_phone,
+            relation=payload.guardian_relation, actor=actor, request=request, commit=False,
+        )
     db.commit()
     db.refresh(student)
-    return student, generated
+    return student, generated, parent_code
 
 
 def update_student(db: Session, academy_id: int, student: User, payload: StudentUpdate, actor: User, request: Request | None) -> User:

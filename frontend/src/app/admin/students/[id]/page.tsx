@@ -6,6 +6,7 @@ import { FileText, KeyRound, MessageCircle, Pencil, Trash2 } from "lucide-react"
 import { useState } from "react";
 import { toast } from "sonner";
 import { AccessCard, AttendanceCard, ExamsCard, KpiTiles, NotesCard, ScoresCard } from "@/components/students/profile-cards";
+import { PortalChip } from "@/components/students/parent-portal";
 import { StudentFormDrawer } from "@/components/students/student-form";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -148,6 +149,7 @@ export default function StudentProfilePage() {
               </span>
             ) : null}
             {student.school ? <span>{student.school}</span> : null}
+            <PortalChip data={data} brand={brand} />
           </div>
         </div>
         <div className="relative flex flex-wrap gap-2">
@@ -177,7 +179,7 @@ export default function StudentProfilePage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <ScoresCard data={data} />
-        <NotesCard key={student.admin_notes} data={data} />
+        <NotesCard data={data} />
         <AttendanceCard data={data} />
         <AccessCard data={data} />
       </div>

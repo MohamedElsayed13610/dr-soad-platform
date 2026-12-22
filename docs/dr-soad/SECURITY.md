@@ -401,3 +401,13 @@ Still open, by design or for later:
 - The watermark stays on top of the embedded player (pointer-events none) and shows the student code and name from
   `/auth/me`; the player still never receives the stored recording link (embed URL or access-checked redirect).
 - The hard-coded brand fallback on the old player bar is gone.
+
+### P6 part 1 — parent accounts and teacher notes
+- New role `parent` (migration 0021, downgrade rebuilds the enum and deletes parent users). Every `/parent` route uses
+  `require_parent`: other roles get 403, and a parent with the first code gets 403 until the password is changed.
+  Parents get 403 on student (`/me/*`) and admin routes (tested).
+- A parent sees only linked children (`parent_links`); `child_of` answers the same 404 for a missing id and another
+  family's child. Notes reach a parent only with `visible_to_parent` (the parent overview comes in part 2).
+- Phone login: digits only, normalised like WhatsApp links, unique per account. The code is shown once and never
+  stored in plain text; "كود جديد" and switching the portal off revoke the parent's sessions. Portal actions and notes
+  are audited (`parent.portal.*`, `student.note.*`).

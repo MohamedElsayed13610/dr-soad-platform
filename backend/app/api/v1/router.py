@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.api.v1 import (
     admin_announcements,
     admin_dashboard,
+    admin_parents,
     admin_reports,
     admin_settings,
     auth,
@@ -21,6 +22,7 @@ from app.api.v1 import (
     me_mistakes,
     me_live,
     me_notifications,
+    parent,
     public,
     students,
 )
@@ -40,6 +42,8 @@ router.include_router(me_courses.router)
 router.include_router(live_sessions.router)
 router.include_router(me_live.router)
 router.include_router(me_live.page_router)
+router.include_router(admin_parents.router)
+router.include_router(parent.router)
 router.include_router(bank.router)
 router.include_router(exams.router)
 router.include_router(exams.questions_router)

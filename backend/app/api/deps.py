@@ -59,5 +59,15 @@ def require_student(user: User = Depends(get_current_user)) -> User:
     return user
 
 
+def require_parent(user: User = Depends(get_current_user)) -> User:
+    """SPEC §12: parents read only, and must replace the generated code before anything else
+    (/auth/me and /auth/change-password stay open to them)."""
+    if user.role != UserRole.parent:
+        raise ForbiddenError(code="PARENT_REQUIRED", message="الصفحة دي لأولياء الأمور بس")
+    if user.must_change_password:
+        raise ForbiddenError(code="PASSWORD_CHANGE_REQUIRED", message="غيّر الباسورد الأول")
+    return user
+
+
 def current_academy_id(db: Session = Depends(get_db)) -> int:
     return get_default_academy_id(db)

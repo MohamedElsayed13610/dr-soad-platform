@@ -1,7 +1,7 @@
 // SPEC §11: wa.me links only, Egyptian numbers normalised.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { credentialsMessage, normalizeEgyptPhone, waLink, absentMessage, followUpMessage, lateMessage, sessionWhen } from "../src/lib/whatsapp.ts";
+import { credentialsMessage, normalizeEgyptPhone, waLink, absentMessage, followUpMessage, lateMessage, sessionWhen, localPhone, portalInviteMessage } from "../src/lib/whatsapp.ts";
 
 test("Egyptian numbers become 20…; other formats are cleaned", () => {
   assert.equal(normalizeEgyptPhone("010 2345 6789"), "201023456789");
@@ -39,4 +39,13 @@ test("attendance messages for the guardian", () => {
   assert.match(late, /إن نور أحمد دخل حصة الماث النهارده، السبت 12 ديسمبر متأخر \(5:22 م\)\./);
   assert.match(followUpMessage({ name: "زياد", reason: "absent_streak", count: 2, brand: "B" }), /غاب آخر حصتين ورا بعض/);
   assert.match(followUpMessage({ name: "نور", reason: "late_month", count: 4, brand: "B" }), /اتأخر 4 مرات الشهر ده/);
+});
+
+test("parent portal invite", () => {
+  assert.equal(localPhone("201001234567"), "01001234567");
+  assert.equal(localPhone("97455551234"), "97455551234");
+  const fresh = portalInviteMessage({ child: "يوسف", phone: "201001234567", code: "Ab3dE9xYz1", link: "https://x/login", brand: "B" });
+  assert.match(fresh, /رقم الدخول: 01001234567\nالكود: Ab3dE9xYz1/);
+  assert.equal(fresh.split("\n").at(-1), "فريق B");
+  assert.match(portalInviteMessage({ child: "سارة", phone: "201001234567", code: null, link: "https://x/login", brand: "B" }), /ضفنا سارة لحساب حضرتك/);
 });

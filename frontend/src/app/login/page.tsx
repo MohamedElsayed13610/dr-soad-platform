@@ -38,11 +38,11 @@ export default function LoginPage() {
         <div className="mx-auto w-full max-w-sm">
           <span className="text-overline text-primary">STUDENT PORTAL</span>
           <h1 className="mt-2 text-h1">أهلًا بيك من جديد 👋</h1>
-          <p className="mt-2 text-body-sm text-text-muted">الطالب يدخل بالـ Student ID، والأدمن يقدر يدخل بإيميل الإدارة.</p>
+          <p className="mt-2 text-body-sm text-text-muted">الطالب يدخل بكود الطالب، وولي الأمر برقم موبايله، والأدمن بإيميل الإدارة.</p>
 
           <form onSubmit={submit} className="mt-8 flex flex-col gap-5">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="identifier">Student ID / Admin Email</Label>
+              <Label htmlFor="identifier">كود الطالب أو رقم الموبايل أو الإيميل</Label>
               <div className="relative">
                 <IdCard size={18} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-text-subtle" />
                 <Input

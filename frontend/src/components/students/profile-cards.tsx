@@ -1,11 +1,12 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
+import { Eye, EyeOff, Plus, Trash2, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCourses } from "@/hooks/use-courses";
-import { useEnrollStudent, useRemoveEnrollment, useUpdateStudent } from "@/hooks/use-students";
+import { useNoteActions } from "@/hooks/use-parent-admin";
+import { useEnrollStudent, useRemoveEnrollment } from "@/hooks/use-students";
 import type { CourseStage } from "@/lib/courses";
 import { scoreTone } from "@/lib/stickers";
 import {
@@ -172,15 +173,20 @@ export function AttendanceCard({ data }: { data: StudentOverview }) {
   );
 }
 
-/** ملاحظات الدكتورة: until the notes list of P6, the account's internal note. */
+const NOTE_DAY = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
+
+/** ملاحظات الدكتورة (design Admin-Student, SPEC §12): newest first; "تظهر لولي الأمر" puts one in the
+ * parent portal, "داخلية" keeps it here. */
 export function NotesCard({ data }: { data: StudentOverview }) {
-  const update = useUpdateStudent(data.student.id);
-  const [text, setText] = useState(data.student.admin_notes);
-  const changed = text.trim() !== data.student.admin_notes.trim();
-  async function save() {
+  const notes = useNoteActions(data.student.id);
+  const [text, setText] = useState("");
+  const [forParent, setForParent] = useState(false);
+  async function add() {
+    if (!text.trim()) return;
     try {
-      await update.mutateAsync({ admin_notes: text.trim() });
-      toast.success("اتحفظت الملاحظة");
+      await notes.add.mutateAsync({ body: text.trim(), visible_to_parent: forParent });
+      setText("");
+      setForParent(false);
     } catch {
       toast.error("تعذر حفظ الملاحظة");
     }
@@ -188,28 +194,64 @@ export function NotesCard({ data }: { data: StudentOverview }) {
   return (
     <section aria-label="ملاحظات الدكتورة" className="ds-rise rounded-[26px] bg-primary-soft p-[22px] lg:col-span-5">
       <h2 className="text-[17px] font-semibold">ملاحظات الدكتورة</h2>
-      <label className="mt-3 block">
-        <span className="sr-only">ملاحظة</span>
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          maxLength={5000}
-          rows={5}
-          placeholder="اكتبي ملاحظة جديدة"
-          className="w-full resize-y rounded-2xl border border-border bg-surface px-3.5 py-3 text-sm leading-[1.7] outline-none focus:border-accent"
-        />
-      </label>
-      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-text-muted">
-        <span>داخلية · مش بتظهر للطالب</span>
-        <button
-          type="button"
-          disabled={!changed || update.isPending}
-          onClick={save}
-          className="ds-press rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-fg disabled:opacity-40"
-        >
-          احفظ
-        </button>
-      </div>
+      <ul className="mt-3 flex max-h-[300px] flex-col gap-2 overflow-y-auto">
+        {data.notes.map((n) => (
+          <li key={n.id} className="group rounded-2xl bg-surface p-3">
+            <p className="whitespace-pre-line text-sm leading-[1.7]">{n.body}</p>
+            <div className="mt-1.5 flex items-center gap-2 text-[11px] text-text-muted">
+              <span>{NOTE_DAY.format(new Date(n.created_at))} · {n.visible_to_parent ? "تظهر لولي الأمر" : "داخلية"}</span>
+              <span className="ms-auto flex gap-1">
+                <button
+                  type="button"
+                  onClick={() => notes.update.mutate({ id: n.id, visible_to_parent: !n.visible_to_parent })}
+                  aria-label={n.visible_to_parent ? "خليها داخلية" : "خليها تظهر لولي الأمر"}
+                  title={n.visible_to_parent ? "خليها داخلية" : "خليها تظهر لولي الأمر"}
+                  className="flex size-7 items-center justify-center rounded-full hover:bg-primary-soft hover:text-text"
+                >
+                  {n.visible_to_parent ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => notes.remove.mutate(n.id)}
+                  aria-label="امسح الملاحظة"
+                  className="flex size-7 items-center justify-center rounded-full hover:bg-danger-soft hover:text-danger-fg"
+                >
+                  <Trash2 size={14} aria-hidden />
+                </button>
+              </span>
+            </div>
+          </li>
+        ))}
+        {data.notes.length === 0 ? <li className="text-[13px] text-text-muted">لسه مفيش ملاحظات.</li> : null}
+      </ul>
+      <form
+        className="mt-3 flex flex-col gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add();
+        }}
+      >
+        <label className="block">
+          <span className="sr-only">ملاحظة جديدة</span>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={2000}
+            rows={2}
+            placeholder="اكتبي ملاحظة جديدة"
+            className="w-full resize-y rounded-2xl border border-border bg-surface px-3.5 py-2.5 text-sm leading-[1.7] outline-none focus:border-accent"
+          />
+        </label>
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <label className="flex cursor-pointer items-center gap-2 text-text-muted">
+            <input type="checkbox" checked={forParent} onChange={(e) => setForParent(e.target.checked)} className="size-4 accent-[var(--accent)]" />
+            تظهر لولي الأمر
+          </label>
+          <button type="submit" disabled={!text.trim() || notes.add.isPending} className="ds-press rounded-xl bg-primary px-4 py-2 font-semibold text-primary-fg disabled:opacity-40">
+            ضيفي
+          </button>
+        </div>
+      </form>
     </section>
   );
 }

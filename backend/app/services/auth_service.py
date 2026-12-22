@@ -78,9 +78,16 @@ class SessionTokens:
 
 
 def find_user_by_identifier(db: Session, identifier: str) -> User | None:
+    """Email (admins), student code (students) or phone number (parents, SPEC §12)."""
+    from app.core.phone import normalize_phone
+    from app.models.parents import ParentProfile
+
     identifier = identifier.strip()
     if "@" in identifier:
         return db.scalar(select(User).where(func.lower(User.email) == identifier.lower()))
+    phone = normalize_phone(identifier) if not any(c.isalpha() for c in identifier) else None
+    if phone:
+        return db.scalar(select(User).join(ParentProfile, ParentProfile.user_id == User.id).where(ParentProfile.phone == phone))
     return db.scalar(select(User).where(func.upper(User.student_code) == identifier.upper()))
 
 

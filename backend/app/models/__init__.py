@@ -23,8 +23,12 @@ from app.models.identity import AdminProfile, AuthSession, StudentProfile, User
 from app.models.live import AttendanceRecord, LiveSession
 from app.models.mistakes import StudentMistake
 from app.models.notifications import Announcement, AnnouncementRead
+from app.models.parents import ParentLink, ParentProfile, StudentNote
 
 __all__ = [
+    "ParentLink",
+    "ParentProfile",
+    "StudentNote",
     "Academy",
     "BankChoice",
     "BankQuestion",

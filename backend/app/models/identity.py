@@ -17,8 +17,8 @@ if TYPE_CHECKING:
 class UserRole(str, Enum):
     admin = "admin"
     student = "student"
-    # teacher / parent are added later as enum values with their own profile tables
-    # (ARCHITECTURE.md §2.1) — no restructuring needed.
+    # SPEC §12 parent portal (migration 0021): profile in parent_profiles, children in parent_links.
+    parent = "parent"
 
 
 class GradeLevel(str, Enum):

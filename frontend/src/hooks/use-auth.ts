@@ -21,9 +21,11 @@ export function useLogin() {
     mutationFn: (payload) => api.post<LoginResponse>("/auth/login", payload),
     onSuccess: (data) => {
       queryClient.setQueryData(["auth", "me"], data.user);
-      // must_change_password is informational only (not enforced) — every account goes straight
-      // to its usual destination regardless of it. Changing the password is optional, from Profile.
-      router.push(data.user.role === "admin" ? "/admin" : "/dashboard");
+      // must_change_password is informational for admins and students (optional, from Profile).
+      // A parent's first login uses a code the assistant sent, so it must be replaced first (SPEC §12;
+      // the backend enforces it on every /parent route).
+      if (data.user.role === "parent") router.push(data.user.must_change_password ? "/change-password" : "/parent");
+      else router.push(data.user.role === "admin" ? "/admin" : "/dashboard");
     },
   });
 }

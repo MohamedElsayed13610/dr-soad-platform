@@ -79,3 +79,23 @@ export function followUpMessage({ name, reason, count, brand }: { name: string; 
     : `بنبلّغ حضرتك إن ${name} اتأخر ${count} مرات الشهر ده في حصص الماث.`;
   return guardianNote([line, "ياريت نتابع مع بعض عشان ميفوتهوش شرح."], brand);
 }
+
+/** "01001234567" for a stored "201001234567" (how a parent types it to log in). */
+export function localPhone(normalized: string): string {
+  return /^20\d{10}$/.test(normalized) ? `0${normalized.slice(2)}` : normalized;
+}
+
+/** SPEC §11 parent-portal invite: the link, the number to log in with and the code (or, for a
+ * sibling on an existing account, that the child was added to it). */
+export function portalInviteMessage({ child, phone, code, link, brand }: { child: string; phone: string; code: string | null; link: string; brand: string }): string {
+  const lines = code
+    ? [
+        `ده حساب حضرتك على بوابة ولي الأمر، تتابع منه حضور ${child} ودرجاته والتقارير الشهرية:`,
+        `اللينك: ${link}`,
+        `رقم الدخول: ${localPhone(phone)}`,
+        `الكود: ${code}`,
+        "أول ما تدخل هتختار باسورد جديد.",
+      ]
+    : [`ضفنا ${child} لحساب حضرتك على بوابة ولي الأمر، ادخل بنفس الرقم والباسورد: ${link}`];
+  return ["السلام عليكم يا فندم،", ...lines, `فريق ${brand}`].join("\n");
+}

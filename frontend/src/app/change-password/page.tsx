@@ -13,8 +13,8 @@ import { useMe } from "@/hooks/use-auth";
 import { api, ApiError } from "@/lib/api";
 import type { LoginResponse } from "@/lib/types";
 
-// Optional, self-service page — reachable from Profile (student) or the account menu (admin).
-// Nothing redirects here automatically; must_change_password is informational only, not enforced.
+// Self-service page, reachable from Profile (student) or the account menu (admin). Optional for
+// them; a parent is sent here on first login and must change the code first (SPEC §12).
 export default function ChangePasswordPage() {
   const router = useRouter();
   const { data: me } = useMe();
@@ -23,13 +23,15 @@ export default function ChangePasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [mismatchError, setMismatchError] = useState("");
 
-  const backHref = me?.role === "admin" ? "/admin" : "/profile";
+  const home = (role: string | undefined) => (role === "admin" ? "/admin" : role === "parent" ? "/parent" : "/profile");
+  const backHref = home(me?.role);
+  const firstParentLogin = me?.role === "parent" && me.must_change_password;
 
   const mutation = useMutation<LoginResponse, ApiError>({
     mutationFn: () => api.post<LoginResponse>("/auth/change-password", { current_password: currentPassword, new_password: newPassword }),
     onSuccess: (data) => {
       toast.success("تم تغيير كلمة المرور بنجاح");
-      router.push(data.user.role === "admin" ? "/admin" : "/profile");
+      router.push(home(data.user.role));
     },
   });
 
@@ -59,11 +61,13 @@ export default function ChangePasswordPage() {
             <KeyRound size={20} />
           </span>
           <h1 className="mt-4 text-h2">تغيير كلمة المرور</h1>
-          <p className="mt-1 text-body-sm text-text-muted">اختياري — غيّر كلمة مرورك في أي وقت تحب.</p>
+          <p className="mt-1 text-body-sm text-text-muted">
+            {firstParentLogin ? "أول مرة تدخل؟ اختار باسورد جديد بدل الكود اللي وصلك على واتساب." : "اختياري — غيّر كلمة مرورك في أي وقت تحب."}
+          </p>
 
           <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="current">كلمة المرور الحالية</Label>
+              <Label htmlFor="current">{firstParentLogin ? "الكود اللي وصلك" : "كلمة المرور الحالية"}</Label>
               <Input id="current" dir="ltr" type="password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
             </div>
             <div className="flex flex-col gap-1.5">
