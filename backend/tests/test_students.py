@@ -206,7 +206,7 @@ def test_delete_preview_and_cascade_delete(admin_client, db_session):
 def test_bulk_add_to_group_and_enroll(admin_client, db_session):
     s1 = _make_student(db_session, code="TA-000900")
     s2 = _make_student(db_session, code="TA-000901")
-    group = admin_client.post("/api/v1/admin/groups", json={"name": "Bulk Group"}).json()
+    group = admin_client.post("/api/v1/admin/groups", json={"name": "Bulk Group", "track": "est", "stage": "basics"}).json()
 
     result = admin_client.post("/api/v1/admin/students/bulk", json={
         "student_ids": [s1.id, s2.id], "action": "add_to_group", "group_id": group["id"],
@@ -237,7 +237,8 @@ def test_reset_password_revokes_sessions_and_sets_must_change_password(admin_cli
     assert student.must_change_password is True
 
 
-def test_enrollment_put_and_delete(admin_client, db_session):
+def test_direct_enrolment_is_gone(admin_client, db_session):
+    """SPEC §16 D2: a student gets a course only through their group."""
     student = _make_student(db_session, code="TA-001100")
     from app.models.courses import Course, CourseAccent
 
@@ -246,13 +247,13 @@ def test_enrollment_put_and_delete(admin_client, db_session):
     db_session.add(course)
     db_session.commit()
 
-    put = admin_client.put(f"/api/v1/admin/students/{student.id}/enrollments/{course.id}", json={})
-    assert put.status_code == 200
-    assert any(e["course_id"] == course.id for e in put.json()["enrollments"])
-
-    delete = admin_client.delete(f"/api/v1/admin/students/{student.id}/enrollments/{course.id}")
-    assert delete.status_code == 204
-    assert db_session.query(Enrollment).filter(Enrollment.user_id == student.id).count() == 0
+    assert admin_client.put(f"/api/v1/admin/students/{student.id}/enrollments/{course.id}", json={}).status_code in (404, 405)
+    bulk = admin_client.post("/api/v1/admin/students/bulk", json={"student_ids": [student.id], "action": "enroll", "course_id": course.id})
+    assert bulk.status_code == 422
+    created = admin_client.post("/api/v1/admin/students", json={"full_name": "بلا كورس", "course_ids": [course.id]})
+    assert created.status_code == 201, created.text
+    assert db_session.query(Enrollment).count() == 0
+    assert created.json()["student"]["courses_count"] == 0
 
 
 def test_bulk_action_with_empty_student_ids_returns_standard_error_envelope(admin_client):

@@ -36,6 +36,7 @@ from app.services import attempt_report as report_svc
 from app.services import exam_builder as builder
 from app.services import exams as svc
 from app.services import mock_builder as mocks
+from app.services import stages
 from app.services.storage_r2 import ALLOWED_BY_PURPOSE
 
 router = APIRouter(prefix="/admin/exams", tags=["admin:exams"])
@@ -54,18 +55,21 @@ def list_exams(
 
 @router.post("", response_model=AdminExamDetail, status_code=201)
 def create_exam(payload: ExamIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    stages.fill_course_id(db, academy_id, payload, required=True)
     return svc.create_exam(db, academy_id, payload, admin, request)
 
 
 @router.post("/basic", response_model=AdminExamDetail, status_code=201)
 def build_basic_exam(payload: BasicExamIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     """Basics builder step 1 (SPEC §6.1): saves a draft and draws its questions from the bank."""
+    stages.fill_course_id(db, academy_id, payload, required=True)
     return builder.create_basic_exam(db, academy_id, payload, admin, request)
 
 
 @router.post("/mock", response_model=AdminExamDetail, status_code=201)
 def create_mock_exam(payload: MockExamIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     """SPEC §6.2: an empty mock from a template; images and key go through the usual exam endpoints."""
+    stages.fill_course_id(db, academy_id, payload, required=True)
     return mocks.create_mock(db, academy_id, payload, admin, request)
 
 
@@ -104,6 +108,7 @@ def get_exam(exam_id: int, _: User = Depends(require_admin), academy_id: int = D
 @router.patch("/{exam_id}", response_model=AdminExamDetail)
 def update_exam(exam_id: int, payload: ExamPatch, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     exam = svc.get_exam_or_404(db, academy_id, exam_id)
+    stages.fill_course_id(db, academy_id, payload, required=False)
     return svc.update_exam(db, academy_id, exam, payload, admin, request)
 
 

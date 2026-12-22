@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.core.themes import DEFAULT_DISPLAY_NAME
 from app.models.courses import Course, Lesson, LessonProgress, Section
 from app.models.exams import AttemptStatus, Exam, ExamAttempt
-from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership
+from app.models.groups import GroupCourseEnrollment, GroupMembership
 from app.models.identity import StudentProfile, User
 from app.services import live_sessions as live_svc
 from app.services.access import accessible_course_ids, effective_subscription_status
@@ -64,15 +64,14 @@ def list_student_reports(
     users = {r.User.id: r.User for r in rows}
     user_ids = list(users.keys())
 
-    # -- accessible course ids per student (direct + group), for lesson-progress totals below --
-    direct_pairs = db.execute(select(Enrollment.user_id, Enrollment.course_id).where(Enrollment.user_id.in_(user_ids))).all()
+    # -- accessible course ids per student (through the group), for lesson-progress totals below --
     group_pairs = db.execute(
         select(GroupMembership.user_id, GroupCourseEnrollment.course_id)
         .join(GroupCourseEnrollment, GroupCourseEnrollment.group_id == GroupMembership.group_id)
         .where(GroupMembership.user_id.in_(user_ids))
     ).all()
     course_ids_by_user: dict[int, set[int]] = {}
-    for uid, cid in [*direct_pairs, *group_pairs]:
+    for uid, cid in group_pairs:
         course_ids_by_user.setdefault(uid, set()).add(cid)
     all_course_ids = {cid for cids in course_ids_by_user.values() for cid in cids}
 

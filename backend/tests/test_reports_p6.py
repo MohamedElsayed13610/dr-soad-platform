@@ -7,7 +7,7 @@ from openpyxl import load_workbook
 
 from app.db.scope import get_default_academy_id
 from app.models.exams import AttemptStatus, ExamAttempt
-from app.models.groups import Enrollment, GroupMembership, StudentGroup
+from app.models.groups import GroupMembership, StudentGroup
 from app.models.identity import StudentProfile
 from app.models.live import AttendanceRecord, AttendanceSource, AttendanceStatus, LiveSession
 from tests.test_appearance import _assistant_client, _student_client
@@ -15,6 +15,7 @@ from tests.test_groups_p1 import _course
 from tests.test_live_sessions import _make_student
 from tests.test_query_counts import count_queries
 from tests.test_student_exams import _create_exam_via_api
+from tests.helpers import enroll
 
 R = "/api/v1/admin/reports"
 NOV = "2026-11"
@@ -33,7 +34,8 @@ def _setup(db, admin_client):
     a, b, c, outsider = (_make_student(db, code) for code in ("RP-0001", "RP-0002", "RP-0003", "RP-0009"))
     a.full_name, b.full_name, c.full_name, outsider.full_name = "أحمد", "بسنت", "جودي", "خارجي"
     for s in (a, b, c):
-        db.add_all([GroupMembership(group_id=group.id, user_id=s.id), Enrollment(user_id=s.id, course_id=course.id)])
+        db.add(GroupMembership(group_id=group.id, user_id=s.id))
+        enroll(db, s.id, course.id)
     s1, s2 = (
         LiveSession(academy_id=academy_id, course_id=course.id, group_id=group.id, title=t, join_url="https://zoom.us/j/1",
                     starts_at=_at(d), ends_at=_at(d, 17), is_active=True, attendance_finalized_at=_at(d, 18))

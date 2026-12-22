@@ -15,7 +15,10 @@ StatusFilterL = Literal["upcoming", "live", "ended"]
 class LiveSessionIn(BaseModel):
     title: str = Field(min_length=2, max_length=180)
     description: str = Field(default="", max_length=500)
-    course_id: int
+    course_id: int | None = None
+    # SPEC §16 R1.7: forms pick a track + stage (or a group) and the API resolves the course.
+    track: Literal["est", "sat"] | None = None
+    stage: Literal["basics", "advanced"] | None = None
     group_id: int | None = None
     provider: str = Field(default="Zoom", max_length=80)
     join_url: HttpUrlStr = Field(min_length=1, max_length=800)
@@ -35,6 +38,9 @@ class LiveSessionPatch(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=180)
     description: str | None = Field(default=None, max_length=500)
     course_id: int | None = None
+    # SPEC §16 R1.7: forms pick a track + stage (or a group) and the API resolves the course.
+    track: Literal["est", "sat"] | None = None
+    stage: Literal["basics", "advanced"] | None = None
     group_id: int | None = None
     provider: str | None = Field(default=None, max_length=80)
     join_url: HttpUrlStr | None = Field(default=None, min_length=1, max_length=800)

@@ -9,6 +9,8 @@ from datetime import timedelta
 
 from sqlalchemy import event
 
+from app.models.groups import GroupMembership, StudentGroup
+
 from tests.test_live_sessions import _create_session
 from tests.test_student_exams import (
     FAKE_PNG,
@@ -71,10 +73,14 @@ def _student_with_exams(admin_client, db_session, code, n_exams):
     and n live sessions."""
     course = _make_course(db_session, title=f"Course {code}")
     student = _make_student(db_session, code=code)
-    _enroll(db_session, student, course)
-    group = admin_client.post("/api/v1/admin/groups", json={"name": f"Group {code}"}).json()
-    added = admin_client.post(f"/api/v1/admin/groups/{group['id']}/members", json={"student_ids": [student.id]})
-    assert added.status_code in (200, 201), added.text
+    # Each student gets their own course, so the group is made here rather than through the API
+    # (two EST Basics courses are a duplicated stage there: SPEC §16 R1.1).
+    group_row = StudentGroup(academy_id=student.academy_id, name=f"Group {code}", name_search=f"group {code}".lower(), course_id=course.id)
+    db_session.add(group_row)
+    db_session.flush()
+    db_session.add(GroupMembership(group_id=group_row.id, user_id=student.id))
+    _enroll(db_session, student, course)  # the grant goes on that group
+    group = {"id": group_row.id}
     exams = []
     for i in range(n_exams):
         exam = _create_exam_via_api(admin_client, course.id, title=f"Exam {i}", group_id=group["id"] if i == 0 else None)

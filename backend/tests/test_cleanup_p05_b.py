@@ -13,9 +13,9 @@ from app.core.search import normalize_search_text
 from app.core.time import utcnow
 from app.db.scope import get_default_academy_id
 from app.models.courses import Course, CourseAccent, CourseStage, CourseTrack
-from app.models.groups import Enrollment
 from app.models.identity import StudentProfile, SubscriptionStatus, User
 from tests.test_courses import _login_student, _make_course, _make_student
+from tests.helpers import enroll
 
 
 def _columns(conn, table: str) -> set[str]:
@@ -110,7 +110,7 @@ def test_subscription_rule_applies_to_every_student(client, db_session):
     expired = _make_student(db_session, code="DS-951012", subscription=SubscriptionStatus.expired)
     suspended = _make_student(db_session, code="DS-951013", subscription=SubscriptionStatus.suspended)
     for user in (active, lapsed, expired, suspended):
-        db_session.add(Enrollment(user_id=user.id, course_id=course.id))
+        enroll(db_session, user.id, course.id)
     db_session.commit()
     _set_expiry(db_session, active, status=SubscriptionStatus.active, days=30)
     _set_expiry(db_session, lapsed, status=SubscriptionStatus.active, days=-1)  # stored active, end date passed
@@ -193,7 +193,7 @@ def test_student_course_card_shows_track_and_stage(client, db_session):
     db_session.add(course)
     db_session.commit()
     student = _make_student(db_session, code="DS-951030")
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
 
     cards = _login_student(client, "DS-951030").get("/api/v1/me/courses").json()

@@ -13,7 +13,6 @@ from app.schemas.common import Page
 from app.schemas.students import (
     CredentialsExportRequest,
     DeletePreviewOut,
-    EnrollmentUpdate,
     ImportCommitOut,
     ImportCommitRequest,
     ImportPreviewOut,
@@ -162,16 +161,3 @@ def delete_student(student_id: int, request: Request, admin: User = Depends(requ
 def bulk_action(payload: StudentBulkAction, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     affected = svc.bulk_action(db, academy_id, payload, admin, request)
     return StudentBulkResult(affected=affected)
-
-
-@router.put("/{student_id}/enrollments/{course_id}", response_model=StudentDetail)
-def put_enrollment(student_id: int, course_id: int, payload: EnrollmentUpdate, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
-    student = svc.get_student_or_404(db, academy_id, student_id)
-    svc.enroll_student(db, academy_id, student, course_id, payload.expires_at, admin, request)
-    return svc.student_detail(db, student)
-
-
-@router.delete("/{student_id}/enrollments/{course_id}", status_code=204)
-def delete_enrollment(student_id: int, course_id: int, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
-    student = svc.get_student_or_404(db, academy_id, student_id)
-    svc.remove_enrollment(db, academy_id, student, course_id, admin, request)

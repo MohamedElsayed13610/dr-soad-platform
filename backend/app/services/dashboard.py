@@ -90,5 +90,5 @@ def get_dashboard(db: Session, academy_id: int, user: User) -> DashboardOut:
         attendance=_attendance_summary(db, user.id),
         unread_notifications=unread,
         recent_results=_recent_results(db, user.id),
-        points=None if blocked else group_points.student_points_card(db, user, access.group_ids),
+        points=None if blocked else group_points.student_points_card(db, user, access.group_ids, {c.id: c for c in courses}),
     )

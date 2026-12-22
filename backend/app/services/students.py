@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 
 from fastapi import Request
 from sqlalchemy import String, and_, case, cast, func, or_, select, text
@@ -52,6 +51,8 @@ def _to_row(user: User, profile: StudentProfile, groups_count: int, courses_coun
         grade_level=profile.grade_level.value if profile.grade_level else None,
         effective_subscription=effective_subscription_status(profile),
         guardian_phone=profile.guardian_phone or "",
+        phone=profile.phone or "",
+        address=profile.address or "",
         is_active=user.is_active,
         last_login_at=user.last_login_at,
         groups_count=groups_count,
@@ -96,13 +97,12 @@ def student_filter_stmt(
             User.id.in_(select(GroupMembership.user_id).where(GroupMembership.group_id == group_id))
         )
     if course_id:
-        direct_ids = select(Enrollment.user_id).where(Enrollment.course_id == course_id)
         group_ids = (
             select(GroupMembership.user_id)
             .join(GroupCourseEnrollment, GroupCourseEnrollment.group_id == GroupMembership.group_id)
             .where(GroupCourseEnrollment.course_id == course_id)
         )
-        stmt = stmt.where(or_(User.id.in_(direct_ids), User.id.in_(group_ids)))
+        stmt = stmt.where(User.id.in_(group_ids))
     return stmt
 
 
@@ -145,15 +145,6 @@ def list_students(
                 .group_by(GroupMembership.user_id)
             ).all()
         )
-        direct_counts = dict(
-            db.execute(
-                select(Enrollment.user_id, func.count())
-                .where(Enrollment.user_id.in_(user_ids))
-                .group_by(Enrollment.user_id)
-            ).all()
-        )
-        for uid, count in direct_counts.items():
-            courses_counts[uid] = courses_counts.get(uid, 0) + count
         group_course_counts = dict(
             db.execute(
                 select(GroupMembership.user_id, func.count(GroupCourseEnrollment.id))
@@ -186,9 +177,6 @@ def get_student_or_404(db: Session, academy_id: int, student_id: int) -> User:
 
 def student_detail(db: Session, student: User) -> StudentDetail:
     profile = student.student_profile
-    direct = db.execute(
-        select(Enrollment, Course.title).join(Course, Course.id == Enrollment.course_id).where(Enrollment.user_id == student.id)
-    ).all()
     group_ids = [m.group_id for m in student.group_memberships]
     grouped = []
     if group_ids:
@@ -199,9 +187,6 @@ def student_detail(db: Session, student: User) -> StudentDetail:
         ).all()
 
     enrollments = [
-        StudentEnrollmentOut(course_id=e.course_id, course_title=title, expires_at=e.expires_at, source="direct")
-        for e, title in direct
-    ] + [
         StudentEnrollmentOut(course_id=g.course_id, course_title=title, expires_at=g.expires_at, source="group")
         for g, title in grouped
     ]
@@ -210,7 +195,6 @@ def student_detail(db: Session, student: User) -> StudentDetail:
     row = _to_row(student, profile, len(groups), len({e.course_id for e in enrollments}))
     return StudentDetail(
         **row.model_dump(),
-        phone=profile.phone or "",
         school=profile.school or "",
         guardian_name=profile.guardian_name or "",
         guardian_relation=profile.guardian_relation or "",
@@ -291,6 +275,7 @@ def create_student(
             user_id=student.id,
             phone=payload.phone.strip(),
             school=payload.school.strip(),
+            address=payload.address.strip() or None,
             guardian_name=payload.guardian_name.strip(),
             guardian_relation=payload.guardian_relation.strip(),
             guardian_phone=payload.guardian_phone.strip(),
@@ -300,10 +285,6 @@ def create_student(
             admin_notes=payload.admin_notes.strip(),
         )
     )
-    for course_id in payload.course_ids:
-        if not db.scalar(select(Course.id).where(Course.id == course_id, Course.academy_id == academy_id)):
-            raise NotFoundError(code="COURSE_NOT_FOUND", message="الكورس غير موجود")
-        db.add(Enrollment(user_id=student.id, course_id=course_id, granted_by=actor.id))
     if len(set(payload.group_ids)) > 1:
         raise ValidationAppError(code="ONE_GROUP_ONLY", message="الطالب بيكون في جروب واحد بس")
     for group_id in set(payload.group_ids):
@@ -356,6 +337,8 @@ def update_student(db: Session, academy_id: int, student: User, payload: Student
     for field in ("phone", "school", "guardian_name", "guardian_relation", "guardian_phone"):
         if data.get(field) is not None:
             setattr(profile, field, data[field].strip())
+    if data.get("address") is not None:
+        profile.address = data["address"].strip() or None
     if "grade_level" in data:
         profile.grade_level = GradeLevel(data["grade_level"]) if data["grade_level"] else None
     if "subscription_status" in data and data["subscription_status"] is not None:
@@ -420,13 +403,10 @@ def bulk_action(db: Session, academy_id: int, payload: StudentBulkAction, actor:
         return 0
     ids = [s.id for s in students]
     affected = 0
-    # The target group/course must be this academy's too (SECURITY.md B7).
+    # The target group must be this academy's too (SECURITY.md B7).
     if payload.action in ("add_to_group", "remove_from_group") and payload.group_id is not None:
         if not db.scalar(select(StudentGroup.id).where(StudentGroup.id == payload.group_id, StudentGroup.academy_id == academy_id)):
             raise NotFoundError(code="GROUP_NOT_FOUND", message="المجموعة غير موجودة")
-    if payload.action in ("enroll", "unenroll") and payload.course_id is not None:
-        if not db.scalar(select(Course.id).where(Course.id == payload.course_id, Course.academy_id == academy_id)):
-            raise NotFoundError(code="COURSE_NOT_FOUND", message="الكورس غير موجود")
 
     if payload.action == "activate":
         for s in students:
@@ -454,40 +434,7 @@ def bulk_action(db: Session, academy_id: int, payload: StudentBulkAction, actor:
             raise ValidationAppError(code="GROUP_ID_REQUIRED", message="اختر مجموعة")
         source = db.get(StudentGroup, payload.group_id)
         affected = sum(group_points.remove_from_group(db, source, uid) for uid in ids) if source else 0
-    elif payload.action == "enroll":
-        if not payload.course_id:
-            raise ValidationAppError(code="COURSE_ID_REQUIRED", message="اختر كورس")
-        existing = set(db.scalars(select(Enrollment.user_id).where(Enrollment.course_id == payload.course_id, Enrollment.user_id.in_(ids))).all())
-        for uid in ids:
-            if uid not in existing:
-                db.add(Enrollment(user_id=uid, course_id=payload.course_id, expires_at=payload.expires_at, granted_by=actor.id))
-                affected += 1
-    elif payload.action == "unenroll":
-        if not payload.course_id:
-            raise ValidationAppError(code="COURSE_ID_REQUIRED", message="اختر كورس")
-        affected = db.query(Enrollment).filter(Enrollment.course_id == payload.course_id, Enrollment.user_id.in_(ids)).delete(synchronize_session=False)
 
     record_audit(db, academy_id=academy_id, actor=actor, action=f"student.bulk.{payload.action}", entity_type="user", entity_id="bulk", summary={"student_ids": ids, "affected": affected}, request=request)
     db.commit()
     return affected
-
-
-def enroll_student(db: Session, academy_id: int, student: User, course_id: int, expires_at: datetime | None, actor: User, request: Request | None) -> None:
-    if not db.scalar(select(Course.id).where(Course.id == course_id, Course.academy_id == academy_id)):
-        raise NotFoundError(code="COURSE_NOT_FOUND", message="الكورس غير موجود")
-    row = db.scalar(select(Enrollment).where(Enrollment.user_id == student.id, Enrollment.course_id == course_id))
-    if row:
-        row.expires_at = expires_at
-    else:
-        db.add(Enrollment(user_id=student.id, course_id=course_id, expires_at=expires_at, granted_by=actor.id))
-    record_audit(db, academy_id=academy_id, actor=actor, action="student.enroll", entity_type="user", entity_id=str(student.id), summary={"course_id": course_id}, request=request)
-    db.commit()
-
-
-def remove_enrollment(db: Session, academy_id: int, student: User, course_id: int, actor: User, request: Request | None) -> None:
-    row = db.scalar(select(Enrollment).where(Enrollment.user_id == student.id, Enrollment.course_id == course_id))
-    if not row:
-        raise NotFoundError(code="ENROLLMENT_NOT_FOUND", message="الاشتراك غير موجود")
-    db.delete(row)
-    record_audit(db, academy_id=academy_id, actor=actor, action="student.unenroll", entity_type="user", entity_id=str(student.id), summary={"course_id": course_id}, request=request)
-    db.commit()

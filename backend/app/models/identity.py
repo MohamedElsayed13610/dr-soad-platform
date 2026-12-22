@@ -86,6 +86,7 @@ class StudentProfile(Base, TimestampMixin):
     # numbers in the browser (SPEC §11).
     phone: Mapped[str] = mapped_column(String(40), default="", server_default="")
     school: Mapped[str] = mapped_column(String(160), default="", server_default="")
+    address: Mapped[str | None] = mapped_column(String(200), nullable=True)  # SPEC §16 D15, optional
     guardian_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
     guardian_relation: Mapped[str] = mapped_column(String(40), default="", server_default="")
     guardian_phone: Mapped[str] = mapped_column(String(40), default="")

@@ -1,5 +1,5 @@
 """P1 part 1 (docs/dr-soad/SPEC.md §3, §4): group course and lanes, manual per-group points with a
-weekly trend, promote, moving with points, one group per student, the student's points card and
+weekly trend, moving with points, one group per student, the student's points card and
 stickers."""
 
 from datetime import timedelta
@@ -37,8 +37,11 @@ def _course(db, title, *, track=CourseTrack.est, stage=CourseStage.basics, lesso
     return course
 
 
-def _group(admin_client, name, course_id=None, schedule=""):
-    r = admin_client.post("/api/v1/admin/groups", json={"name": name, "course_id": course_id, "schedule_text": schedule})
+def _group(admin_client, name, course=None, schedule="", *, track="est", stage="basics"):
+    """A group of `course`'s stage (SPEC §16 D3: groups take a track + stage, never a course)."""
+    if course is not None:
+        track, stage = course.track.value, course.stage.value
+    r = admin_client.post("/api/v1/admin/groups", json={"name": name, "track": track, "stage": stage, "schedule_text": schedule})
     assert r.status_code == 201, r.text
     return r.json()
 
@@ -64,7 +67,7 @@ def _login(code):
 
 def test_group_has_a_current_course_and_schedule(admin_client, db_session):
     basics = _course(db_session, "EST Basics")
-    group = _group(admin_client, "EST بيزكس · السبت", basics.id, "السبت والثلاثاء · 5:00 م")
+    group = _group(admin_client, "EST بيزكس · السبت", basics, "السبت والثلاثاء · 5:00 م")
     assert (group["course_id"], group["course_title"], group["track"], group["stage"]) == (basics.id, "EST Basics", "est", "basics")
     assert group["schedule_text"] == "السبت والثلاثاء · 5:00 م"
     # Members get the course through the group grant.
@@ -74,9 +77,8 @@ def test_group_has_a_current_course_and_schedule(admin_client, db_session):
 def test_board_puts_groups_in_lanes_with_progress_attendance_and_average(admin_client, db_session):
     basics = _course(db_session, "EST Basics", lessons=4)
     advanced = _course(db_session, "EST Advanced", stage=CourseStage.advanced)
-    b = _group(admin_client, "Basics A", basics.id)
-    _group(admin_client, "Advanced A", advanced.id)
-    _group(admin_client, "No course yet")
+    b = _group(admin_client, "Basics A", basics)
+    _group(admin_client, "Advanced A", advanced)
     s1, s2 = _make_student(db_session, "DS-100001"), _make_student(db_session, "DS-100002")
     _add(admin_client, b["id"], s1, s2)
 
@@ -104,7 +106,7 @@ def test_board_puts_groups_in_lanes_with_progress_attendance_and_average(admin_c
     board = admin_client.get("/api/v1/admin/groups/board").json()
     assert [g["name"] for g in board["basics"]] == ["Basics A"]
     assert [g["name"] for g in board["advanced"]] == ["Advanced A"]
-    assert [g["name"] for g in board["no_course"]] == ["No course yet"]
+    assert [g["name"] for g in board["no_course"]] == []  # every group has a stage now (SPEC §16 D3)
     card = board["basics"][0]
     assert (card["members_count"], card["progress_done"], card["progress_total"], card["progress_percent"]) == (2, 2, 4, 50)
     assert card["attendance_percent"] == 50
@@ -114,7 +116,7 @@ def test_board_puts_groups_in_lanes_with_progress_attendance_and_average(admin_c
 
 def test_points_are_manual_audited_and_ranked_with_a_weekly_trend(admin_client, db_session):
     course = _course(db_session, "EST Basics")
-    g = _group(admin_client, "Basics A", course.id)
+    g = _group(admin_client, "Basics A", course)
     a, b, c = (_make_student(db_session, f"DS-10010{i}") for i in range(3))
     _add(admin_client, g["id"], a, b, c)
 
@@ -142,7 +144,7 @@ def test_points_are_manual_audited_and_ranked_with_a_weekly_trend(admin_client, 
 
 
 def test_assistants_can_edit_points_and_students_cannot(admin_client, db_session):
-    g = _group(admin_client, "Basics A", _course(db_session, "C").id)
+    g = _group(admin_client, "Basics A", _course(db_session, "C"))
     s = _make_student(db_session, "DS-100201")
     _add(admin_client, g["id"], s)
     assistant = _assistant_client(db_session)
@@ -155,7 +157,7 @@ def test_assistants_can_edit_points_and_students_cannot(admin_client, db_session
 
 def test_a_student_is_in_one_group_and_moves_with_their_points(admin_client, db_session):
     course = _course(db_session, "C")
-    g1, g2 = _group(admin_client, "G1", course.id), _group(admin_client, "G2", course.id)
+    g1, g2 = _group(admin_client, "G1", course), _group(admin_client, "G2", course)
     s = _make_student(db_session, "DS-100301")
     _add(admin_client, g1["id"], s)
     _points(admin_client, g1["id"], s, 150)
@@ -177,48 +179,15 @@ def test_a_student_is_in_one_group_and_moves_with_their_points(admin_client, db_
 
 def test_a_new_student_can_only_join_one_group(admin_client, db_session):
     course = _course(db_session, "C")
-    g1, g2 = _group(admin_client, "G1", course.id), _group(admin_client, "G2", course.id)
+    g1, g2 = _group(admin_client, "G1", course), _group(admin_client, "G2", course)
     payload = {"full_name": "طالب جديد", "password": "Whatever123!", "grade_level": "G11", "group_ids": [g1["id"], g2["id"]]}
     r = admin_client.post("/api/v1/admin/students", json=payload)
     assert r.status_code == 422 and r.json()["error"]["code"] == "ONE_GROUP_ONLY"
 
 
-def test_promote_moves_the_group_to_the_advanced_course_of_its_track(admin_client, db_session):
-    basics = _course(db_session, "EST Basics")
-    est_adv = _course(db_session, "EST Advanced", stage=CourseStage.advanced)
-    sat_adv = _course(db_session, "SAT Advanced", track=CourseTrack.sat, stage=CourseStage.advanced)
-    g = _group(admin_client, "EST A", basics.id)
-    s = _make_student(db_session, "DS-100401")
-    _add(admin_client, g["id"], s)
-    _points(admin_client, g["id"], s, 900)
-
-    assert admin_client.post(f"/api/v1/admin/groups/{g['id']}/promote", json={"target_course_id": sat_adv.id}).status_code == 422
-    r = admin_client.post(f"/api/v1/admin/groups/{g['id']}/promote", json={})
-    assert r.status_code == 200, r.text
-    assert (r.json()["course_id"], r.json()["stage"]) == (est_adv.id, "advanced")
-    grants = {e.course_id for e in db_session.query(GroupCourseEnrollment).filter_by(group_id=g["id"])}
-    assert grants == {basics.id, est_adv.id}  # basics stays visible
-    assert db_session.query(GroupPoints).filter_by(user_id=s.id).one().points == 900
-    again = admin_client.post(f"/api/v1/admin/groups/{g['id']}/promote", json={})
-    assert again.status_code == 409 and again.json()["error"]["code"] == "GROUP_ALREADY_ADVANCED"
-
-
-def test_promote_needs_a_course_and_a_clear_target(admin_client, db_session):
-    no_course = _group(admin_client, "Empty")
-    assert admin_client.post(f"/api/v1/admin/groups/{no_course['id']}/promote", json={}).json()["error"]["code"] == "GROUP_HAS_NO_COURSE"
-    basics = _course(db_session, "SAT Basics", track=CourseTrack.sat)
-    g = _group(admin_client, "SAT A", basics.id)
-    assert admin_client.post(f"/api/v1/admin/groups/{g['id']}/promote", json={}).json()["error"]["code"] == "NO_ADVANCED_COURSE"
-    _course(db_session, "SAT Advanced 1", track=CourseTrack.sat, stage=CourseStage.advanced)
-    _course(db_session, "SAT Advanced 2", track=CourseTrack.sat, stage=CourseStage.advanced)
-    r = admin_client.post(f"/api/v1/admin/groups/{g['id']}/promote", json={})
-    assert r.status_code == 409 and r.json()["error"]["code"] == "PROMOTE_TARGET_REQUIRED"
-    assert len(r.json()["error"]["details"]["candidates"]) == 2
-
-
 def test_student_home_shows_own_group_points_stickers_and_board(admin_client, db_session):
     course = _course(db_session, "EST Basics")
-    mine, other = _group(admin_client, "EST بيزكس · السبت", course.id), _group(admin_client, "Other", course.id)
+    mine, other = _group(admin_client, "EST بيزكس · السبت", course), _group(admin_client, "Other", course)
     me = _make_student(db_session, "DS-100501")
     mates = [_make_student(db_session, f"DS-10051{i}") for i in range(3)]
     stranger = _make_student(db_session, "DS-100599")
@@ -244,7 +213,7 @@ def test_sticker_thresholds_are_set_in_settings(admin_client, db_session):
     assert ok.status_code == 200 and ok.json()["sticker_thresholds"] == [100, 200, 300, 400, 500]
     assert _assistant_client(db_session).put("/api/v1/admin/settings", json={"sticker_thresholds": [1, 2, 3, 4, 5]}).status_code == 403
 
-    g = _group(admin_client, "Group S", _course(db_session, "C").id)
+    g = _group(admin_client, "Group S", _course(db_session, "C"))
     s = _make_student(db_session, "DS-100601")
     _add(admin_client, g["id"], s)
     _points(admin_client, g["id"], s, 250)
@@ -260,11 +229,11 @@ def test_board_and_standings_queries_do_not_grow(admin_client, db_session, engin
             assert admin_client.get(path).status_code == 200
         return len(statements)
 
-    g = _group(admin_client, "G0", course.id)
+    g = _group(admin_client, "G0", course)
     _add(admin_client, g["id"], _make_student(db_session, "DS-100700"))
     board_one, standings_one = measure("/api/v1/admin/groups/board"), measure(f"/api/v1/admin/groups/{g['id']}/standings")
     for i in range(1, 6):
-        extra = _group(admin_client, f"G{i}", course.id)
+        extra = _group(admin_client, f"G{i}", course)
         _add(admin_client, extra["id"], _make_student(db_session, f"DS-10071{i}"))
     _add(admin_client, g["id"], *[_make_student(db_session, f"DS-10072{i}") for i in range(5)])
     board_many, standings_many = measure("/api/v1/admin/groups/board"), measure(f"/api/v1/admin/groups/{g['id']}/standings")
@@ -308,7 +277,7 @@ def test_migration_0013_round_trip_backfills_course_and_keeps_one_group_per_stud
 
 def test_patch_keeps_fields_the_client_left_out(admin_client, db_session):
     course = _course(db_session, "Kept")
-    g = _group(admin_client, "Patch me", course.id, "السبت · 5:00 م")
+    g = _group(admin_client, "Patch me", course, "السبت · 5:00 م")
     assert admin_client.patch(f"/api/v1/admin/groups/{g['id']}", json={"name": "Patch me", "description": "وصف"}).status_code == 200
     renamed = admin_client.patch(f"/api/v1/admin/groups/{g['id']}", json={"name": "Patched", "schedule_text": "الأحد · 7:00 م", "course_id": None})
     assert renamed.status_code == 200, renamed.text
@@ -319,7 +288,7 @@ def test_patch_keeps_fields_the_client_left_out(admin_client, db_session):
 def test_points_card_names_the_current_course_and_counts_solved_mocks(admin_client, db_session):
     basics = _course(db_session, "EST Basics")
     advanced = _course(db_session, "EST Advanced", stage=CourseStage.advanced)
-    g = _group(admin_client, "EST أدفانسد", advanced.id)
+    g = _group(admin_client, "EST أدفانسد", advanced)
     me = _make_student(db_session, "DS-100901")
     _add(admin_client, g["id"], me)
     academy_id = get_default_academy_id(db_session)

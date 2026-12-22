@@ -18,6 +18,7 @@ from app.schemas.live import (
     LiveSessionPatch,
 )
 from app.services import live_sessions as svc
+from app.services import stages
 
 router = APIRouter(prefix="/admin/live-sessions", tags=["admin:live-sessions"])
 
@@ -33,12 +34,14 @@ def list_sessions(
 
 @router.post("", response_model=AdminLiveSessionOut, status_code=201)
 def create_session(payload: LiveSessionIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    stages.fill_course_id(db, academy_id, payload, required=True)
     return svc.create_session(db, academy_id, payload, admin, request)
 
 
 @router.patch("/{session_id}", response_model=AdminLiveSessionOut)
 def update_session(session_id: int, payload: LiveSessionPatch, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     session = svc.get_session_or_404(db, academy_id, session_id)
+    stages.fill_course_id(db, academy_id, payload, required=False)
     return svc.update_session(db, academy_id, session, payload, admin, request)
 
 

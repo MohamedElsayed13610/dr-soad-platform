@@ -7,7 +7,7 @@ from app.db.scope import get_default_academy_id
 from app.models.academy import Academy, AcademySettings
 from app.models.audit import AuditLog
 from app.models.courses import Course, CourseAccent
-from app.models.exams import ChoiceLabel, Exam, ExamAttempt, ExamChoice, ExamQuestion, QuestionType
+from app.models.exams import Exam, ExamAttempt, ExamQuestion
 from app.models.files import PendingFileDeletion
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 

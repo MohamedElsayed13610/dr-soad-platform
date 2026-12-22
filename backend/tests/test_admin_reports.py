@@ -8,8 +8,8 @@ from app.core.security import hash_password
 from app.db.scope import get_default_academy_id
 from app.main import app as fastapi_app
 from app.models.courses import Course, CourseAccent, Lesson, Section
-from app.models.groups import Enrollment
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
+from tests.helpers import enroll
 
 
 def _make_course(db_session, title="Course A"):
@@ -69,7 +69,7 @@ def test_student_reports_list_computes_progress_and_exam_average(admin_client, d
     db_session.commit()
 
     student = _make_student(db_session, "TA-082001")
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
     student_client = _login_student(student.student_code)
     assert student_client.put(f"/api/v1/me/lessons/{lesson1.id}/progress", json={"completed": True}).status_code == 200
@@ -95,7 +95,7 @@ def test_student_reports_list_computes_progress_and_exam_average(admin_client, d
 def test_student_report_detail_shape(admin_client, db_session):
     course = _make_course(db_session)
     student = _make_student(db_session, "TA-082002")
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
 
     detail = admin_client.get(f"/api/v1/admin/reports/students/{student.id}")
@@ -136,7 +136,7 @@ def test_student_period_report_filters_by_date_range(admin_client, db_session):
     db_session.commit()
 
     student = _make_student(db_session, "TA-082020")
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
     student_client = _login_student(student.student_code)
     assert student_client.put(f"/api/v1/me/lessons/{lesson.id}/progress", json={"completed": True}).status_code == 200
@@ -177,8 +177,8 @@ def test_exam_results_lists_every_eligible_student_with_status(admin_client, db_
 
     not_taken = _make_student(db_session, "TA-082010")
     submitter = _make_student(db_session, "TA-082011")
-    db_session.add(Enrollment(user_id=not_taken.id, course_id=course.id))
-    db_session.add(Enrollment(user_id=submitter.id, course_id=course.id))
+    enroll(db_session, not_taken.id, course.id)
+    enroll(db_session, submitter.id, course.id)
     db_session.commit()
 
     submitter_client = _login_student(submitter.student_code)

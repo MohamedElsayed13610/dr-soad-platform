@@ -3,10 +3,11 @@ from datetime import timedelta
 from app.core.time import utcnow
 from app.db.scope import get_default_academy_id
 from app.models.courses import Course, CourseAccent
-from app.models.groups import Enrollment, GroupMembership
+from app.models.groups import GroupMembership
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 from app.core.search import normalize_search_text
 from app.core.security import hash_password
+from tests.helpers import enroll
 
 
 def _make_course(db_session, title="SAT Math"):
@@ -88,9 +89,9 @@ def test_audience_narrowed_by_group(admin_client, db_session):
 
     s1 = _make_student(db_session, "TA-060001")
     s2 = _make_student(db_session, "TA-060002")
-    db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
-    db_session.add(Enrollment(user_id=s2.id, course_id=course.id))
     db_session.add(GroupMembership(group_id=group.id, user_id=s1.id))
+    enroll(db_session, s1.id, course.id)  # granted on G1
+    enroll(db_session, s2.id, course.id)  # s2 gets a group of their own
     db_session.commit()
 
     # No group -> whole course audience (2). With group -> narrowed to group members with access (1).
@@ -106,7 +107,7 @@ def test_audience_narrowed_by_group(admin_client, db_session):
 def test_attendance_sheet_shows_unmarked_for_all_audience(admin_client, db_session):
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060010")
-    db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
+    enroll(db_session, s1.id, course.id)
     db_session.commit()
 
     session = _create_session(admin_client, course.id, starts_delta=timedelta(hours=1), ends_delta=timedelta(hours=2))
@@ -120,7 +121,7 @@ def test_attendance_sheet_shows_unmarked_for_all_audience(admin_client, db_sessi
 def test_one_tap_attendance_sets_and_clears_status(admin_client, db_session):
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060020")
-    db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
+    enroll(db_session, s1.id, course.id)
     db_session.commit()
     session = _create_session(admin_client, course.id, starts_delta=timedelta(hours=1), ends_delta=timedelta(hours=2))
 
@@ -144,8 +145,8 @@ def test_bulk_update_and_finalize(admin_client, db_session):
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060030")
     s2 = _make_student(db_session, "TA-060031")
-    db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
-    db_session.add(Enrollment(user_id=s2.id, course_id=course.id))
+    enroll(db_session, s1.id, course.id)
+    enroll(db_session, s2.id, course.id)
     db_session.commit()
     session = _create_session(admin_client, course.id, starts_delta=timedelta(hours=1), ends_delta=timedelta(hours=2))
 
@@ -171,8 +172,8 @@ def test_finalize_marks_students_who_never_joined_absent(admin_client, db_sessio
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060032")
     s2 = _make_student(db_session, "TA-060033")
-    db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
-    db_session.add(Enrollment(user_id=s2.id, course_id=course.id))
+    enroll(db_session, s1.id, course.id)
+    enroll(db_session, s2.id, course.id)
     db_session.commit()
     session = _create_session(admin_client, course.id, starts_delta=timedelta(hours=1), ends_delta=timedelta(hours=2))
 
@@ -189,7 +190,7 @@ def test_finalize_marks_students_who_never_joined_absent(admin_client, db_sessio
 def test_finalize_is_idempotent_against_repeated_clicks(admin_client, db_session):
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060034")
-    db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
+    enroll(db_session, s1.id, course.id)
     db_session.commit()
     session = _create_session(admin_client, course.id, starts_delta=timedelta(hours=1), ends_delta=timedelta(hours=2))
     admin_client.put(f"/api/v1/admin/live-sessions/{session['id']}/attendance/{s1.id}", json={"status": "present"})
@@ -209,7 +210,7 @@ def test_finalize_is_idempotent_against_repeated_clicks(admin_client, db_session
 def test_correction_after_finalization_is_audited_distinctly(admin_client, db_session):
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060035")
-    db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
+    enroll(db_session, s1.id, course.id)
     db_session.commit()
     session = _create_session(admin_client, course.id, starts_delta=timedelta(hours=1), ends_delta=timedelta(hours=2))
     admin_client.put(f"/api/v1/admin/live-sessions/{session['id']}/attendance/{s1.id}", json={"status": "present"})
@@ -230,7 +231,7 @@ def test_correction_after_finalization_is_audited_distinctly(admin_client, db_se
 def test_attendance_export_xlsx(admin_client, db_session):
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060040")
-    db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
+    enroll(db_session, s1.id, course.id)
     db_session.commit()
     session = _create_session(admin_client, course.id, starts_delta=timedelta(hours=1), ends_delta=timedelta(hours=2))
     response = admin_client.get(f"/api/v1/admin/live-sessions/{session['id']}/attendance.xlsx")
@@ -245,7 +246,7 @@ def test_student_sees_only_own_audience_sessions(client, db_session):
     course = _make_course(db_session)
     other_course = _make_course(db_session, title="Other")
     s1 = _make_student(db_session, "TA-060050")
-    db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
+    enroll(db_session, s1.id, course.id)
     db_session.commit()
 
     academy_id = get_default_academy_id(db_session)
@@ -272,7 +273,7 @@ def test_student_sees_only_own_audience_sessions(client, db_session):
 def test_join_too_early_returns_409(client, db_session):
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060060")
-    db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
+    enroll(db_session, s1.id, course.id)
     db_session.commit()
     academy_id = get_default_academy_id(db_session)
     from app.models.live import LiveSession
@@ -293,7 +294,7 @@ def test_join_too_early_returns_409(client, db_session):
 def test_join_after_ended_returns_410(client, db_session):
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060070")
-    db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
+    enroll(db_session, s1.id, course.id)
     db_session.commit()
     academy_id = get_default_academy_id(db_session)
     from app.models.live import LiveSession
@@ -315,8 +316,8 @@ def test_join_on_time_is_present_and_after_the_threshold_is_late(client, db_sess
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060080")
     s2 = _make_student(db_session, "TA-060081")
-    db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
-    db_session.add(Enrollment(user_id=s2.id, course_id=course.id))
+    enroll(db_session, s1.id, course.id)
+    enroll(db_session, s2.id, course.id)
     db_session.commit()
     academy_id = get_default_academy_id(db_session)
     from app.models.live import LiveSession
@@ -349,8 +350,8 @@ def test_join_never_downgrades_admin_present_or_excused(admin_client, client, db
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060090")
     s2 = _make_student(db_session, "TA-060091")
-    db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
-    db_session.add(Enrollment(user_id=s2.id, course_id=course.id))
+    enroll(db_session, s1.id, course.id)
+    enroll(db_session, s2.id, course.id)
     db_session.commit()
 
     # This session started 20 minutes ago, so a fresh self-join would compute "late".
@@ -389,7 +390,7 @@ def test_join_rejects_non_audience_student(client, db_session):
 def test_external_expired_student_cannot_join(client, db_session):
     course = _make_course(db_session)
     s1 = _make_student(db_session, "TA-060110", subscription=SubscriptionStatus.expired)
-    db_session.add(Enrollment(user_id=s1.id, course_id=course.id))
+    enroll(db_session, s1.id, course.id)
     db_session.commit()
     academy_id = get_default_academy_id(db_session)
     from app.models.live import LiveSession

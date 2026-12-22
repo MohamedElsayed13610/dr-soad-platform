@@ -8,9 +8,10 @@ from app.core.security import hash_password
 from app.core.time import utcnow
 from app.db.scope import get_default_academy_id
 from app.models.courses import Course, CourseAccent
-from app.models.groups import Enrollment, StudentGroup
+from app.models.groups import GroupMembership, StudentGroup
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 from app.models.live import LiveSession
+from tests.helpers import enroll
 
 
 def _make_course(db_session, title="Course A", published=True):
@@ -34,13 +35,15 @@ def _make_student(db_session, code, *, subscription=SubscriptionStatus.active):
 def test_admin_dashboard_counts_students_courses_and_groups(admin_client, db_session):
     course = _make_course(db_session, published=True)
     _make_course(db_session, title="Draft Course", published=False)
-    db_session.add(StudentGroup(academy_id=get_default_academy_id(db_session), name="Group A"))
+    group = StudentGroup(academy_id=get_default_academy_id(db_session), name="Group A")
+    db_session.add(group)
     db_session.commit()
 
     active_student = _make_student(db_session, "TA-090001")
     expired_student = _make_student(db_session, "TA-090002", subscription=SubscriptionStatus.expired)
-    db_session.add(Enrollment(user_id=active_student.id, course_id=course.id))
-    db_session.add(Enrollment(user_id=expired_student.id, course_id=course.id))
+    for student in (active_student, expired_student):
+        db_session.add(GroupMembership(group_id=group.id, user_id=student.id))
+        enroll(db_session, student.id, course.id)  # granted on Group A
     db_session.commit()
 
     response = admin_client.get("/api/v1/admin/dashboard")

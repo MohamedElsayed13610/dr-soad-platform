@@ -12,11 +12,11 @@ from app.core.time import utcnow
 from app.main import app
 from app.models.audit import AuditLog
 from app.models.exams import AttemptStatus, ExamAttempt
-from app.models.groups import Enrollment
 from app.services import video
 from tests.conftest import AuthedClient
 from tests.test_courses import FAKE_PDF, FAKE_PNG, _login_student, _make_course, _make_student
 from tests.test_student_exams import _add_text_question, _create_exam_via_api, _publish
+from tests.helpers import enroll
 
 BUNNY_VIDEO = "0b3e8c4a-1f2d-4c5e-9a7b-112233445566"
 
@@ -30,7 +30,7 @@ def _lesson(admin_client, course_id, **lesson_fields):
 
 def _enrolled_student(db_session, client, course, code):
     student = _make_student(db_session, code=code)
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
     return student, _login_student(client, code)
 

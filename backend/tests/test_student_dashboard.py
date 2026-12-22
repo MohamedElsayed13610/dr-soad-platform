@@ -11,8 +11,8 @@ from app.core.time import utcnow
 from app.db.scope import get_default_academy_id
 from app.main import app as fastapi_app
 from app.models.courses import Course, CourseAccent, Lesson, Section
-from app.models.groups import Enrollment
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
+from tests.helpers import enroll
 
 
 def _make_course(db_session, title="SAT Math"):
@@ -44,7 +44,7 @@ def _login_student(code, password="Whatever123!"):
 
 
 def _enroll(db_session, student, course):
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
 
 
@@ -72,10 +72,10 @@ def test_dashboard_returns_courses_without_points(admin_client, db_session):
     assert body["access_blocked"] is None
     assert len(body["courses"]) == 1
     assert body["courses"][0]["id"] == course.id
-    # No automatic points (P0.5): finishing a lesson awards nothing. The manual group points card
-    # (SPEC §4, P1) is empty for a student with no group.
+    # No automatic points (P0.5): finishing a lesson awards nothing. Access only comes through a
+    # group now (SPEC §16 D2), so the group points card is there, at zero.
     assert "course_ranks" not in body
-    assert body["points"] is None
+    assert body["points"]["points"] == 0
 
 
 def test_dashboard_blocked_for_expired_external_subscription(admin_client, db_session):

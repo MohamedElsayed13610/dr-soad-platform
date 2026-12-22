@@ -116,7 +116,7 @@ def test_difficulty_split_with_top_up(admin_client, db_session):
 def test_group_gets_fresh_questions_first(admin_client, db_session):
     course, (lesson,) = _course(db_session, "EST Basics", ["Equations"])
     _bank(db_session, lesson, 6)
-    group = _group(admin_client, "EST Sat 2pm", course_id=course.id)
+    group = _group(admin_client, "EST Sat 2pm", course)
     first = _build(admin_client, course, _blueprint(3, (lesson, 100)), group_id=group["id"]).json()
     second = _build(admin_client, course, _blueprint(3, (lesson, 100)), group_id=group["id"]).json()
     ids = lambda exam: {q["bank_question_id"] for q in exam["questions"]}  # noqa: E731

@@ -5,6 +5,7 @@ from app.main import app
 from app.models.identity import User, UserRole
 from app.services import parents as parents_svc
 from tests.test_appearance import _assistant_client, _authed
+from tests.helpers import enroll
 
 STUDENTS = "/api/v1/admin/students"
 
@@ -153,9 +154,8 @@ def test_parent_overview_is_scoped_and_shows_only_shared_notes(admin_client, db_
     admin_client.patch(f"{STUDENTS}/{child_id}", json={"admin_notes": "ملاحظة سرية للإدارة"})
     other = _new_student(admin_client, "طالب تاني", "01112227777", portal=True).json()
 
-    from app.models.groups import Enrollment
 
-    db_session.add(Enrollment(user_id=child_id, course_id=course.id))
+    enroll(db_session, child_id, course.id)
     db_session.commit()
     child = db_session.get(User, child_id)
     missed = _session(db_session, course, "Linear Equations", starts_min=-3 * 24 * 60, group=group, recording="https://youtu.be/x", closed=True)

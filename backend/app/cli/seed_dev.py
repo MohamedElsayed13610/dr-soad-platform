@@ -17,7 +17,7 @@ from app.core.time import utcnow
 from app.db.scope import get_default_academy_id
 from app.db.session import SessionLocal
 from app.models.courses import Course, CourseAccent, CourseStage, CourseTrack, Lesson, Section
-from app.models.groups import Enrollment, GroupMembership, StudentGroup
+from app.models.groups import GroupMembership, StudentGroup
 from app.models.identity import AdminProfile, GradeLevel, StudentProfile, SubscriptionStatus, User, UserRole
 
 
@@ -63,11 +63,6 @@ def main() -> int:
         make_student("DS-000002", "سارة محمود", GradeLevel.g11, SubscriptionStatus.active, 30)
         make_student("DS-000003", "أحمد علي", GradeLevel.g10, SubscriptionStatus.expired, -5)
 
-        group = StudentGroup(academy_id=academy_id, name="SAT Saturday Group", name_search="sat saturday group")
-        db.add(group)
-        db.flush()
-        db.add(GroupMembership(group_id=group.id, user_id=s1.id))
-
         course = Course(
             academy_id=academy_id, title="SAT Math — Basics", title_search="sat math basics",
             subtitle="Algebra • Problem Solving", track=CourseTrack.sat, stage=CourseStage.basics,
@@ -79,7 +74,15 @@ def main() -> int:
         db.add(section)
         db.flush()
         db.add(Lesson(section_id=section.id, title="Linear Equations", duration_minutes=20, position=1, is_preview=True))
-        db.add(Enrollment(user_id=s1.id, course_id=course.id))
+
+        # SPEC §16 D2/D3: access comes only through the group, and the group carries the stage.
+        from app.services.stages import set_group_stage
+
+        group = StudentGroup(academy_id=academy_id, name="SAT Saturday Group", name_search="sat saturday group")
+        db.add(group)
+        db.flush()
+        set_group_stage(db, academy_id, group, CourseTrack.sat, CourseStage.basics, admin)
+        db.add(GroupMembership(group_id=group.id, user_id=s1.id))
 
         db.commit()
         print("Dev seed created: admin@drsoad.dev / Admin123!Dev, DS-000001 / Student123! (and 2 more students).")

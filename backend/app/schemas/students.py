@@ -19,6 +19,7 @@ class StudentCreate(BaseModel):
     email: EmailStr | None = None
     phone: str = Field(default="", max_length=40)
     school: str = Field(default="", max_length=160)
+    address: str = Field(default="", max_length=200)
     guardian_name: str = Field(default="", max_length=120)
     guardian_relation: str = Field(default="", max_length=40)
     guardian_phone: str = Field(default="", max_length=40)
@@ -27,7 +28,6 @@ class StudentCreate(BaseModel):
     subscription_expires_at: datetime | None = None
     admin_notes: str = Field(default="", max_length=5000)
     password: str | None = Field(default=None, min_length=8, max_length=128)
-    course_ids: list[int] = Field(default_factory=list)
     group_ids: list[int] = Field(default_factory=list)
     # "فعّل بوابة ولي الأمر" (SPEC §12): a parent account on guardian_phone, linked to this student.
     parent_portal: bool = False
@@ -39,6 +39,7 @@ class StudentUpdate(BaseModel):
     email: EmailStr | None = None
     phone: str | None = Field(default=None, max_length=40)
     school: str | None = Field(default=None, max_length=160)
+    address: str | None = Field(default=None, max_length=200)
     guardian_name: str | None = Field(default=None, max_length=120)
     guardian_relation: str | None = Field(default=None, max_length=40)
     guardian_phone: str | None = Field(default=None, max_length=40)
@@ -58,7 +59,7 @@ class StudentEnrollmentOut(BaseModel):
     course_id: int
     course_title: str
     expires_at: datetime | None
-    source: Literal["direct", "group"] = "direct"
+    source: Literal["group"] = "group"  # SPEC §16 D2: access comes only through the group
 
 
 class StudentRow(BaseModel):
@@ -69,6 +70,8 @@ class StudentRow(BaseModel):
     grade_level: Grade | None
     effective_subscription: SubscriptionL
     guardian_phone: str
+    phone: str = ""
+    address: str = ""
     is_active: bool
     last_login_at: datetime | None
     groups_count: int
@@ -76,7 +79,6 @@ class StudentRow(BaseModel):
 
 
 class StudentDetail(StudentRow):
-    phone: str = ""
     school: str = ""
     guardian_name: str = ""
     guardian_relation: str = ""
@@ -112,23 +114,17 @@ class DeletePreviewOut(BaseModel):
     progress: int
 
 
-BulkActionType = Literal["activate", "deactivate", "add_to_group", "remove_from_group", "enroll", "unenroll", "delete"]
+BulkActionType = Literal["activate", "deactivate", "add_to_group", "remove_from_group", "delete"]
 
 
 class StudentBulkAction(BaseModel):
     student_ids: list[int] = Field(min_length=1, max_length=500)
     action: BulkActionType
     group_id: int | None = None
-    course_id: int | None = None
-    expires_at: datetime | None = None
 
 
 class StudentBulkResult(BaseModel):
     affected: int
-
-
-class EnrollmentUpdate(BaseModel):
-    expires_at: datetime | None = None
 
 
 class ImportRowResult(BaseModel):

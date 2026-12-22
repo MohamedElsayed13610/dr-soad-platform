@@ -5,12 +5,12 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from sqlalchemy import ColumnElement, and_, func, or_, select, union
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.time import utcnow
 from app.models.courses import Course
-from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership
+from app.models.groups import GroupCourseEnrollment, GroupMembership
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 
 
@@ -43,23 +43,21 @@ def subscription_ok_clause() -> ColumnElement[bool]:
 
 
 def accessible_course_ids(db: Session, user_id: int, group_ids: Iterable[int] | None = None) -> set[int]:
-    """Union of direct + group course grants, both not-expired (ARCHITECTURE.md §4.1 rule 3), in
-    one query. Callers that already loaded the student's groups pass them (no membership join)."""
-    direct = select(Enrollment.course_id).where(
-        Enrollment.user_id == user_id,
-        or_(Enrollment.expires_at.is_(None), Enrollment.expires_at > func.now()),
-    )
+    """The not-expired course grants of the student's group (SPEC §16 D2: access comes only through
+    the group; direct enrolments are no longer read). Callers that already loaded the student's
+    groups pass them (no membership join)."""
     group_live = or_(GroupCourseEnrollment.expires_at.is_(None), GroupCourseEnrollment.expires_at > func.now())
     if group_ids is None:
-        grouped = (
+        stmt = (
             select(GroupCourseEnrollment.course_id)
             .join(GroupMembership, GroupMembership.group_id == GroupCourseEnrollment.group_id)
             .where(GroupMembership.user_id == user_id, group_live)
         )
     else:
         group_ids = list(group_ids)
-        grouped = select(GroupCourseEnrollment.course_id).where(GroupCourseEnrollment.group_id.in_(group_ids), group_live) if group_ids else None
-    stmt = direct if grouped is None else union(direct, grouped)
+        if not group_ids:
+            return set()
+        stmt = select(GroupCourseEnrollment.course_id).where(GroupCourseEnrollment.group_id.in_(group_ids), group_live)
     return set(db.scalars(stmt).all())
 
 

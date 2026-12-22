@@ -6,9 +6,9 @@ from sqlalchemy import update
 from app.core.time import utcnow
 from app.models.courses import Lesson, Section
 from app.models.exams import Exam, ExamKind, ExamQuestion
-from app.models.groups import Enrollment
 from tests.test_live_sessions import _login_student, _make_course, _make_student
 from tests.test_student_exams import _add_text_question, _create_exam_via_api, _publish
+from tests.helpers import enroll
 
 
 def _iso(dt):
@@ -34,7 +34,7 @@ def test_lesson_quiz_is_the_newest_open_basic_quiz_on_that_lesson(admin_client, 
     l1, l2, l3 = (Lesson(section_id=section.id, title=t, position=i) for i, t in enumerate(["Linear", "Isolations", "Keywords"]))
     db_session.add_all([l1, l2, l3])
     student = _make_student(db_session, "TA-072001")
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
 
     older = _quiz(admin_client, db_session, course, l1, title="Quiz 1")

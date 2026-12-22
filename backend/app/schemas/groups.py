@@ -3,21 +3,40 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
+
+
+TrackL = Literal["est", "sat"]
+StageL = Literal["basics", "advanced"]
 
 
 class GroupIn(BaseModel):
+    """PATCH a group. SPEC §16 D3: the admin picks track + stage, never a course; leaving both out
+    keeps the group's stage."""
+
     name: str = Field(min_length=2, max_length=140)
     description: str = Field(default="", max_length=500)
-    # SPEC §4: the group's current course (decides its lane) and its schedule text.
-    course_id: int | None = None
+    track: TrackL | None = None
+    stage: StageL | None = None
     schedule_text: str = Field(default="", max_length=200)
+
+    @model_validator(mode="after")
+    def _track_with_stage(self) -> "GroupIn":
+        if (self.track is None) != (self.stage is None):
+            raise ValueError("track and stage go together")
+        return self
+
+
+class GroupCreate(GroupIn):
+    track: TrackL
+    stage: StageL
 
 
 class GroupCourseOut(BaseModel):
     id: int
     title: str
     expires_at: datetime | None
+    is_review: bool = False
 
 
 class GroupOut(BaseModel):
@@ -49,10 +68,6 @@ class GradeBulkAdd(BaseModel):
 class GradeBulkAddOut(BaseModel):
     would_add: int | None = None
     added: int | None = None
-
-
-class GroupCourseAssign(BaseModel):
-    expires_at: datetime | None = None
 
 
 class GroupCard(BaseModel):
@@ -101,9 +116,48 @@ class PointsUpdate(BaseModel):
     points: int = Field(ge=0, le=1_000_000)
 
 
-class PromoteIn(BaseModel):
-    target_course_id: int | None = None
-
-
 class MoveMemberIn(BaseModel):
     to_group_id: int
+
+
+class NewGroupIn(BaseModel):
+    name: str = Field(min_length=2, max_length=140)
+    track: TrackL
+    stage: StageL
+    schedule_text: str = Field(default="", max_length=200)
+
+
+class MoveTarget(BaseModel):
+    """An existing group or a new one, exactly one of the two."""
+
+    group_id: int | None = None
+    new_group: NewGroupIn | None = None
+
+    @model_validator(mode="after")
+    def _exactly_one(self) -> "MoveTarget":
+        if (self.group_id is None) == (self.new_group is None):
+            raise ValueError("send group_id or new_group")
+        return self
+
+
+class MoveStudentsIn(BaseModel):
+    """SPEC §16 D4 "انقليهم لجروب جديد"."""
+
+    student_ids: list[int] = Field(min_length=1, max_length=500)
+    target: MoveTarget
+
+
+class MoveStudentsOut(BaseModel):
+    group: GroupOut
+    moved: int
+
+
+class StageOut(BaseModel):
+    """One of the four stages (admin الدروس tabs). `course_id` is null while the stage is duplicated."""
+
+    track: TrackL
+    stage: StageL
+    label: str
+    course_id: int | None
+    lessons_count: int
+    duplicated: list[dict] = []

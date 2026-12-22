@@ -9,11 +9,11 @@ import pytest
 from app.core.time import to_cairo, utcnow
 from app.db.scope import get_default_academy_id
 from app.jobs.attendance_finalize import _run as run_finalize
-from app.models.groups import Enrollment
 from app.models.identity import StudentProfile
 from app.models.live import AttendanceRecord, AttendanceSource, AttendanceStatus, LiveSession
 from tests.test_appearance import _student_client
 from tests.test_live_sessions import _login_student, _make_course, _make_student
+from tests.helpers import enroll
 
 
 def _session(db, course, *, starts_min, ends_min, active=True, title="Systems of Equations"):
@@ -29,7 +29,7 @@ def _session(db, course, *, starts_min, ends_min, active=True, title="Systems of
 
 def _enrolled(db, course, code, guardian=""):
     user = _make_student(db, code)
-    db.add(Enrollment(user_id=user.id, course_id=course.id))
+    enroll(db, user.id, course.id)
     if guardian:
         db.get(StudentProfile, user.id).guardian_phone = guardian
     db.commit()

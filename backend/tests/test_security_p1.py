@@ -164,12 +164,12 @@ def test_deactivating_a_student_ends_their_session(admin_client, db_session):
 # ------------------------------------------------------------------ origin + headers ----
 
 def test_unsafe_requests_from_another_origin_are_refused(admin_client):
-    evil = admin_client.post("/api/v1/admin/groups", json={"name": "Evil group"}, headers={"origin": "https://evil.example"})
+    evil = admin_client.post("/api/v1/admin/groups", json={"name": "Evil group", "track": "est", "stage": "basics"}, headers={"origin": "https://evil.example"})
     assert evil.status_code == 403
     assert evil.json()["error"]["code"] == "ORIGIN_NOT_ALLOWED"
     from app.core.config import settings
 
-    ok = admin_client.post("/api/v1/admin/groups", json={"name": "Good group"}, headers={"origin": settings.frontend_url})
+    ok = admin_client.post("/api/v1/admin/groups", json={"name": "Good group", "track": "est", "stage": "basics"}, headers={"origin": settings.frontend_url})
     assert ok.status_code == 201, ok.text
 
 

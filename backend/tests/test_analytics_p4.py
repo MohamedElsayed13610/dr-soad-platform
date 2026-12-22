@@ -43,7 +43,8 @@ def test_basics_stage(admin_client, db_session):
     }
     assert len(body["weeks"]) == 8 and body["weeks"][-1]["answered"] == 5 and sum(w["answered"] for w in body["weeks"]) == 5
     assert body["attendance"] == {"rate": None, "total": 0, "absent": 0, "late": 0}
-    assert body["points"] is None
+    # Access only through a group now (SPEC §16 D2): her group's points card, at zero.
+    assert body["points"]["points"] == 0
 
     # The other stage is empty until she has an advanced course.
     adv = student.get(ME, params={"stage": "advanced"}).json()
@@ -66,7 +67,7 @@ def test_advanced_stage_scaled_scores_and_points(admin_client, db_session, fake_
     user = _make_student(db_session, "DS-090402")
     basics_course = eq.section.course
     _enroll(db_session, user, basics_course)
-    group = admin_client.post("/api/v1/admin/groups", json={"name": "EST أدفانسد", "course_id": adv.id}).json()
+    group = admin_client.post("/api/v1/admin/groups", json={"name": "EST أدفانسد", "track": adv.track.value, "stage": adv.stage.value}).json()
     assert admin_client.post(f"/api/v1/admin/groups/{group['id']}/members", json={"student_ids": [user.id]}).status_code == 200
     assert admin_client.put(f"/api/v1/admin/groups/{group['id']}/points/{user.id}", json={"points": 120}).status_code == 200
     student = _authed("DS-090402", "Whatever123!")

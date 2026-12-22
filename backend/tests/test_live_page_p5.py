@@ -6,12 +6,13 @@ from fastapi.testclient import TestClient
 from app.core.time import utcnow
 from app.db.scope import get_default_academy_id
 from app.main import app
-from app.models.groups import Enrollment, GroupMembership, StudentGroup
+from app.models.groups import GroupMembership, StudentGroup
 from app.models.identity import StudentProfile, SubscriptionStatus
 from app.models.live import AttendanceRecord, AttendanceSource, AttendanceStatus, LiveSession
 from tests.test_live_sessions import _login_student, _make_course, _make_student
 from tests.test_query_counts import count_queries
 from tests.test_student_exams import _add_text_question, _create_exam_via_api, _publish
+from tests.helpers import enroll
 
 PAGE = "/api/v1/me/live"
 
@@ -41,7 +42,8 @@ def _setup(db, code):
     db.add_all([group, other])
     db.flush()
     user = _make_student(db, code)
-    db.add_all([Enrollment(user_id=user.id, course_id=course.id), GroupMembership(group_id=group.id, user_id=user.id)])
+    db.add(GroupMembership(group_id=group.id, user_id=user.id))
+    enroll(db, user.id, course.id)
     db.commit()
     return course, group, other, user
 

@@ -16,10 +16,9 @@ from app.main import app as fastapi_app
 from app.models.academy import Academy, AcademySettings
 from app.models.courses import Course, CourseAccent
 from app.models.exams import AttemptStatus, Exam, ExamAttempt
-from app.models.groups import Enrollment
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 
-from tests.images import FAKE_PNG  # noqa: E402 — real image bytes (uploads are re-encoded)
+from tests.helpers import enroll
 
 
 def _make_course(db_session, title="Attempts Course"):
@@ -81,7 +80,7 @@ def _login_student(code, password="Whatever123!"):
 
 
 def _enroll(db_session, student, course):
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
 
 
@@ -284,7 +283,7 @@ def test_new_attempt_supersedes_open_attempt_and_bypasses_window(admin_client, d
     assert resumed.json()["status"] == "in_progress"
 
     # duration_minutes=30 (default) + extra_minutes=10 granted at creation time.
-    from datetime import datetime, timezone
+    from datetime import datetime
 
     started_at = datetime.fromisoformat(resumed.json()["server_now"].replace("Z", "+00:00"))
     expires_at = datetime.fromisoformat(resumed.json()["expires_at"].replace("Z", "+00:00"))

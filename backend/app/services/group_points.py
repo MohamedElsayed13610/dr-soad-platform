@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import NotFoundError
 from app.core.stickers import STICKER_NAMES, thresholds_or_default
 from app.core.time import to_cairo, utcnow
-from app.models.courses import Course, CourseStage
+from app.models.courses import Course, CourseStage, CourseTrack
 from app.models.exams import AttemptStatus, Exam, ExamAttempt
 from app.models.groups import GroupMembership, GroupPoints, GroupPointsSnapshot, StudentGroup
 from app.models.identity import User
@@ -164,9 +164,10 @@ def set_points(db: Session, academy_id: int, group: StudentGroup, student_id: in
     db.commit()
 
 
-def student_points_card(db: Session, user: User, group_ids: frozenset[int]) -> PointsCardOut | None:
+def student_points_card(db: Session, user: User, group_ids: frozenset[int], known_courses: dict | None = None) -> PointsCardOut | None:
     """The student's own group card (SPEC §4). The group comes from the student's own membership,
-    never from the request, so a student only ever sees their own group's board."""
+    never from the request, so a student only ever sees their own group's board. `known_courses`
+    (id -> the dashboard's course card) spares reading the group's course a second time."""
     from app.models.academy import AcademySettings
 
     if not group_ids:
@@ -191,9 +192,10 @@ def student_points_card(db: Session, user: User, group_ids: frozenset[int]) -> P
                 progress_percent=max(0, min(100, round((me.points - floor) / span * 100))) if span else 0,
             )
             break
-    course = db.get(Course, group.course_id) if group.course_id else None
+    course = (known_courses or {}).get(group.course_id) or (db.get(Course, group.course_id) if group.course_id else None)
+    stage = CourseStage(course.stage) if course is not None else None
     exams_done = exams_total = 0
-    if course is not None and course.stage == CourseStage.advanced:
+    if course is not None and stage == CourseStage.advanced:
         # Same rule as the groups screen (group_stats): solved = a finished attempt on a published exam.
         exams_total, exams_done = db.execute(
             select(
@@ -212,7 +214,7 @@ def student_points_card(db: Session, user: User, group_ids: frozenset[int]) -> P
             .where(Exam.course_id == course.id, Exam.is_published.is_(True), scored())
         ).one()
     return PointsCardOut(
-        group_name=group.name, stage=course.stage.value if course else None, track=course.track.value if course else None,
+        group_name=group.name, stage=stage.value if stage else None, track=CourseTrack(course.track).value if course else None,
         course_id=course.id if course else None, course_title=course.title if course else None,
         exams_done=exams_done, exams_total=exams_total,
         points=me.points, rank=me.rank, of=len(standings), next_sticker=next_sticker, stickers=stickers,

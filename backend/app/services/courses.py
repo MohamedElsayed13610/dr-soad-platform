@@ -11,7 +11,7 @@ from app.core.search import normalize_search_text
 from app.models.courses import Course, CourseAccent, CourseStage, CourseTrack, Lesson, LessonMaterial, LessonProgress, MaterialType, Section
 from app.models.exams import Exam
 from app.models.files import FilePurpose
-from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership
+from app.models.groups import GroupCourseEnrollment, GroupMembership
 from app.models.identity import StudentProfile, User, UserRole
 from app.models.live import LiveSession
 from app.services import files as files_svc
@@ -38,21 +38,9 @@ from app.schemas.courses import (
 # ------------------------------------------------------------------------------- audience ----
 
 def course_student_ids(db: Session, course_id: int) -> set[int]:
-    """Direct + group grants, both not-expired, restricted to active students whose subscription
+    """Group grants (SPEC §16 D2), not expired, restricted to active students whose subscription
     currently allows access (services/access.py's subscription_ok_clause) — batched for a single
     course (student counts, roster), not the per-student accessible_course_ids() check."""
-    direct = db.scalars(
-        select(Enrollment.user_id)
-        .join(User, User.id == Enrollment.user_id)
-        .join(StudentProfile, StudentProfile.user_id == User.id)
-        .where(
-            Enrollment.course_id == course_id,
-            (Enrollment.expires_at.is_(None)) | (Enrollment.expires_at > func.now()),
-            User.role == UserRole.student,
-            User.is_active.is_(True),
-            subscription_ok_clause(),
-        )
-    ).all()
     grouped = db.scalars(
         select(GroupMembership.user_id)
         .join(User, User.id == GroupMembership.user_id)
@@ -66,7 +54,7 @@ def course_student_ids(db: Session, course_id: int) -> set[int]:
             subscription_ok_clause(),
         )
     ).all()
-    return set(direct) | set(grouped)
+    return set(grouped)
 
 
 # --------------------------------------------------------------------------------- listing ----
@@ -200,7 +188,7 @@ def delete_preview(db: Session, course: Course) -> CourseDeletePreview:
     section_ids = db.scalars(select(Section.id).where(Section.course_id == course.id)).all()
     lesson_ids = db.scalars(select(Lesson.id).where(Lesson.section_id.in_(section_ids))).all() if section_ids else []
     materials = db.scalar(select(func.count()).where(LessonMaterial.lesson_id.in_(lesson_ids)).select_from(LessonMaterial)) if lesson_ids else 0
-    enrollments = db.scalar(select(func.count()).where(Enrollment.course_id == course.id).select_from(Enrollment)) or 0
+    enrollments = db.scalar(select(func.count()).where(GroupCourseEnrollment.course_id == course.id).select_from(GroupCourseEnrollment)) or 0
     exams = db.scalar(select(func.count()).where(Exam.course_id == course.id).select_from(Exam)) or 0
     live_sessions = db.scalar(select(func.count()).where(LiveSession.course_id == course.id).select_from(LiveSession)) or 0
     students_with_progress = 0
@@ -236,10 +224,6 @@ def delete_course(db: Session, academy_id: int, course: Course, cascade: bool, a
 def course_students(db: Session, course: Course) -> list[CourseStudentRow]:
     from app.services.lessons import course_progress_percent  # local import avoids a cycle
 
-    direct = db.execute(
-        select(Enrollment.user_id, User.full_name, User.student_code).join(User, User.id == Enrollment.user_id)
-        .where(Enrollment.course_id == course.id)
-    ).all()
     grouped = db.execute(
         select(GroupMembership.user_id, User.full_name, User.student_code, GroupCourseEnrollment.group_id)
         .join(User, User.id == GroupMembership.user_id)
@@ -251,8 +235,6 @@ def course_students(db: Session, course: Course) -> list[CourseStudentRow]:
     group_names = {g.id: g.name for g in db.scalars(select(StudentGroup)).all()}
 
     rows: dict[int, CourseStudentRow] = {}
-    for uid, name, code in direct:
-        rows[uid] = CourseStudentRow(student_id=uid, full_name=name, student_code=code, source="direct", source_label="مباشر", progress=course_progress_percent(db, uid, course.id))
     for uid, name, code, gid in grouped:
         if uid in rows:
             continue

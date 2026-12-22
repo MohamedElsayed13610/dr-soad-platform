@@ -25,10 +25,10 @@ def test_group_list_queries_do_not_grow_with_groups(admin_client, engine):
         return len(statements)
 
     for n in range(2):
-        assert admin_client.post("/api/v1/admin/groups", json={"name": f"Group {n}"}).status_code == 201
+        assert admin_client.post("/api/v1/admin/groups", json={"name": f"Group {n}", "track": "est", "stage": "basics"}).status_code == 201
     two = list_count()
     for n in range(2, 8):
-        assert admin_client.post("/api/v1/admin/groups", json={"name": f"Group {n}"}).status_code == 201
+        assert admin_client.post("/api/v1/admin/groups", json={"name": f"Group {n}", "track": "est", "stage": "basics"}).status_code == 201
     eight = list_count()
     print(f"\n[query-count] /admin/groups: 2 groups={two}, 8 groups={eight}")
     assert eight == two <= 6

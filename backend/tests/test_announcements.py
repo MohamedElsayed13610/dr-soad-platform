@@ -8,9 +8,10 @@ from app.core.security import hash_password
 from app.db.scope import get_default_academy_id
 from app.main import app as fastapi_app
 from app.models.courses import Course, CourseAccent
-from app.models.groups import Enrollment, GroupMembership
+from app.models.groups import GroupMembership
 from app.models.groups import StudentGroup as StudentGroupModel
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
+from tests.helpers import enroll
 
 
 def _make_course(db_session, title="Course A"):
@@ -79,8 +80,8 @@ def test_student_sees_only_targeted_announcements_and_read_tracking(admin_client
     db_session.flush()
 
     student = _make_student(db_session, "TA-081001")
-    db_session.add(Enrollment(user_id=student.id, course_id=course_a.id))
     db_session.add(GroupMembership(group_id=group.id, user_id=student.id))
+    enroll(db_session, student.id, course_a.id)  # granted on G1 (SPEC §16 D2: access only via the group)
     db_session.commit()
 
     all_ann = admin_client.post("/api/v1/admin/announcements", json={"title": "للجميع", "target_type": "all"}).json()

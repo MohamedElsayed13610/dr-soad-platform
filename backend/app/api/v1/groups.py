@@ -10,7 +10,7 @@ from app.schemas.common import Page
 from app.schemas.groups import (
     GradeBulkAdd,
     GradeBulkAddOut,
-    GroupCourseAssign,
+    GroupCreate,
     GroupIn,
     GroupMembersAdd,
     GroupMembersAddOut,
@@ -18,13 +18,16 @@ from app.schemas.groups import (
     GroupsBoardOut,
     GroupStandingsOut,
     MoveMemberIn,
+    MoveStudentsIn,
+    MoveStudentsOut,
     PointsUpdate,
-    PromoteIn,
+    StageOut,
 )
 from app.schemas.students import StudentRow
 from app.services import group_points as points_svc
 from app.services import group_stats
 from app.services import groups as svc
+from app.services import stages as stages_svc
 from app.services import students as students_svc
 
 router = APIRouter(prefix="/admin/groups", tags=["admin:groups"])
@@ -36,7 +39,7 @@ def list_groups(q: str | None = None, page: int = 1, page_size: int = Query(defa
 
 
 @router.post("", response_model=GroupOut, status_code=201)
-def create_group(payload: GroupIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+def create_group(payload: GroupCreate, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     return svc.create_group(db, academy_id, payload, admin, request)
 
 
@@ -45,6 +48,22 @@ def create_group(payload: GroupIn, request: Request, admin: User = Depends(requi
 def groups_board(_: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     """The groups screen in one request: Basics / Advanced lanes with their cards (SPEC §4)."""
     return group_stats.groups_board(db, academy_id)
+
+
+@router.post("/move-students", response_model=MoveStudentsOut)
+def move_students(payload: MoveStudentsIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    """Move the selected students, with their points, to an existing or a new group (SPEC §16 D4)."""
+    return svc.move_students(db, academy_id, payload, admin, request)
+
+
+@router.get("/stages", response_model=list[StageOut])
+def list_stages(_: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    """The four stages (admin الدروس tabs, group form); their courses are made on first use."""
+    return [
+        StageOut(track=r.track.value, stage=r.stage.value, label=stages_svc.stage_label(r.track, r.stage), course_id=r.course_id,
+                 lessons_count=r.lessons_count, duplicated=r.duplicated)
+        for r in stages_svc.all_stages(db, academy_id)
+    ]
 
 
 @router.get("/{group_id}", response_model=GroupOut)
@@ -91,20 +110,6 @@ def add_by_grade(group_id: int, payload: GradeBulkAdd, request: Request, admin: 
     return GradeBulkAddOut(would_add=count if payload.dry_run else None, added=None if payload.dry_run else count)
 
 
-@router.put("/{group_id}/courses/{course_id}", response_model=GroupOut)
-def assign_course(group_id: int, course_id: int, payload: GroupCourseAssign, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
-    group = svc.get_group_or_404(db, academy_id, group_id)
-    svc.assign_course(db, academy_id, group, course_id, payload.expires_at, admin, request)
-    return svc.group_detail(db, group)
-
-
-@router.delete("/{group_id}/courses/{course_id}", response_model=GroupOut)
-def remove_course(group_id: int, course_id: int, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
-    group = svc.get_group_or_404(db, academy_id, group_id)
-    svc.remove_course(db, academy_id, group, course_id, admin, request)
-    return svc.group_detail(db, group)
-
-
 @router.get("/{group_id}/standings", response_model=GroupStandingsOut)
 def group_standings(group_id: int, _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     """Side panel: the group's card and its members ranked by points, with score and weekly trend."""
@@ -118,12 +123,6 @@ def set_points(group_id: int, student_id: int, payload: PointsUpdate, request: R
     group = svc.get_group_or_404(db, academy_id, group_id)
     points_svc.set_points(db, academy_id, group, student_id, payload.points, admin, request)
     return svc.standings(db, group)
-
-
-@router.post("/{group_id}/promote", response_model=GroupOut)
-def promote_group(group_id: int, payload: PromoteIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
-    group = svc.get_group_or_404(db, academy_id, group_id)
-    return svc.promote(db, academy_id, group, payload.target_course_id, admin, request)
 
 
 @router.post("/{group_id}/members/{student_id}/move", response_model=GroupStandingsOut)

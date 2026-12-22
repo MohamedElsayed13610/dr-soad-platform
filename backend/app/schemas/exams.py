@@ -17,7 +17,10 @@ ExamStateL = Literal["draft", "upcoming", "available", "ended"]
 class ExamIn(BaseModel):
     title: str = Field(min_length=2, max_length=180)
     description: str = Field(default="", max_length=5000)
-    course_id: int
+    course_id: int | None = None
+    # SPEC §16 R1.7: forms pick a track + stage (or a group) and the API resolves the course.
+    track: Literal["est", "sat"] | None = None
+    stage: Literal["basics", "advanced"] | None = None
     group_id: int | None = None
     duration_minutes: int = Field(default=30, ge=1, le=600)
     passing_score: int = Field(default=50, ge=0, le=100)
@@ -36,6 +39,9 @@ class ExamPatch(BaseModel):
     title: str | None = Field(default=None, min_length=2, max_length=180)
     description: str | None = Field(default=None, max_length=5000)
     course_id: int | None = None
+    # SPEC §16 R1.7: forms pick a track + stage (or a group) and the API resolves the course.
+    track: Literal["est", "sat"] | None = None
+    stage: Literal["basics", "advanced"] | None = None
     group_id: int | None = None
     duration_minutes: int | None = Field(default=None, ge=1, le=600)
     passing_score: int | None = Field(default=None, ge=0, le=100)
@@ -239,7 +245,10 @@ class BlueprintIn(BaseModel):
 
 class BasicExamIn(BaseModel):
     title: str = Field(min_length=2, max_length=180)
-    course_id: int
+    course_id: int | None = None
+    # SPEC §16 R1.7: forms pick a track + stage (or a group) and the API resolves the course.
+    track: Literal["est", "sat"] | None = None
+    stage: Literal["basics", "advanced"] | None = None
     group_id: int | None = None
     duration_minutes: int = Field(default=30, ge=1, le=600)
     blueprint: BlueprintIn
@@ -254,7 +263,10 @@ class MockExamIn(BaseModel):
     template: Literal["est1_math", "sat_math"] = "est1_math"
     source_label: str = Field(min_length=2, max_length=120)  # "EST يناير 2025"
     title: str | None = Field(default=None, min_length=2, max_length=180)  # defaults to the source label
-    course_id: int
+    course_id: int | None = None
+    # SPEC §16 R1.7: forms pick a track + stage (or a group) and the API resolves the course.
+    track: Literal["est", "sat"] | None = None
+    stage: Literal["basics", "advanced"] | None = None
     group_id: int | None = None
     duration_minutes: int | None = Field(default=None, ge=10, le=300)  # defaults to settings.est_mock_minutes
 

@@ -8,6 +8,7 @@ from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRo
 # Minimal-but-valid file bytes for magic-byte sniffing (storage_r2.sniff_content_type).
 FAKE_PDF = b"%PDF-1.4\n%fake pdf content for tests\n%%EOF"
 from tests.images import FAKE_PNG  # noqa: E402 — real image bytes (uploads are re-encoded)
+from tests.helpers import enroll
 
 
 def _make_course(db_session, *, title="SAT Math — Basics", published=True):
@@ -86,7 +87,7 @@ def test_reorder_sections_rejects_mismatched_ids(admin_client, db_session):
 def test_delete_preview_and_cascade_delete_course(admin_client, db_session):
     course = _make_course(db_session)
     student = _make_student(db_session)
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
     section = admin_client.post(f"/api/v1/admin/courses/{course.id}/sections", json={"title": "S1"}).json()["sections"][0]
     admin_client.post(f"/api/v1/admin/sections/{section['id']}/lessons", json={"title": "L1"})
@@ -149,7 +150,7 @@ def test_material_with_uploaded_file_and_signed_download(admin_client, client, d
     material_id = material.json()["sections"][0]["lessons"][0]["materials"][0]["id"]
 
     student = _make_student(db_session, code="TA-050080")
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
 
     # The student-facing course/lesson payload must carry an already-signed URL, never a bare file_id.
@@ -187,7 +188,7 @@ def test_student_only_sees_accessible_published_courses(client, db_session):
     _make_course(db_session, title="Not Enrolled", published=True)
     _make_course(db_session, title="Unpublished But Enrolled", published=False)
     student = _make_student(db_session, code="TA-050010")
-    db_session.add(Enrollment(user_id=student.id, course_id=accessible.id))
+    enroll(db_session, student.id, accessible.id)
     db_session.commit()
 
     authed = _login_student(client, "TA-050010")
@@ -200,7 +201,7 @@ def test_student_only_sees_accessible_published_courses(client, db_session):
 def test_external_expired_student_sees_no_courses(client, db_session):
     course = _make_course(db_session)
     student = _make_student(db_session, code="TA-050020", subscription=SubscriptionStatus.expired)
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
 
     authed = _login_student(client, "TA-050020")
@@ -223,7 +224,7 @@ def test_lesson_progress_is_idempotent(admin_client, client, db_session):
     lesson = admin_client.post(f"/api/v1/admin/sections/{section['id']}/lessons", json={"title": "L1"}).json()["sections"][0]["lessons"][0]
 
     student = _make_student(db_session, code="TA-050040")
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
 
     authed = _login_student(client, "TA-050040")
@@ -265,7 +266,7 @@ def test_lesson_detail_valid_access(admin_client, client, db_session):
     lesson = admin_client.post(f"/api/v1/admin/sections/{section['id']}/lessons", json={"title": "L1", "description": "desc"}).json()["sections"][0]["lessons"][0]
 
     student = _make_student(db_session, code="TA-050060")
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
     authed = _login_student(client, "TA-050060")
 
@@ -309,7 +310,7 @@ def test_lesson_detail_rejects_cross_course_student(admin_client, client, db_ses
     lesson_b = admin_client.post(f"/api/v1/admin/sections/{section_b['id']}/lessons", json={"title": "L1"}).json()["sections"][0]["lessons"][0]
 
     student = _make_student(db_session, code="TA-050063")
-    db_session.add(Enrollment(user_id=student.id, course_id=course_a.id))  # enrolled in A, not B
+    enroll(db_session, student.id, course_a.id)  # enrolled in A, not B
     db_session.commit()
     authed = _login_student(client, "TA-050063")
 
@@ -324,7 +325,7 @@ def test_lesson_detail_rejects_unpublished_course(admin_client, client, db_sessi
     lesson = admin_client.post(f"/api/v1/admin/sections/{section['id']}/lessons", json={"title": "L1"}).json()["sections"][0]["lessons"][0]
 
     student = _make_student(db_session, code="TA-050064")
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
     authed = _login_student(client, "TA-050064")
 
@@ -339,7 +340,7 @@ def test_lesson_detail_rejects_blocked_subscription(admin_client, client, db_ses
     lesson = admin_client.post(f"/api/v1/admin/sections/{section['id']}/lessons", json={"title": "L1"}).json()["sections"][0]["lessons"][0]
 
     student = _make_student(db_session, code="TA-050065", subscription=SubscriptionStatus.expired)
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
     authed = _login_student(client, "TA-050065")
 
@@ -355,7 +356,7 @@ def test_recorded_lessons_grouped_by_course(admin_client, client, db_session):
     admin_client.post(f"/api/v1/admin/sections/{section['id']}/lessons", json={"title": "L2"})
 
     student = _make_student(db_session, code="TA-050060")
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
 
     authed = _login_student(client, "TA-050060")
@@ -376,7 +377,7 @@ def test_youtube_recording_produces_embed_url(admin_client, client, db_session):
     ).json()["sections"][0]["lessons"][0]
 
     student = _make_student(db_session, code="TA-050070")
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
 
     authed = _login_student(client, "TA-050070")

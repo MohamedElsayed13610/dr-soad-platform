@@ -19,15 +19,15 @@ def _make_student(db_session, code, grade=GradeLevel.g10):
 
 
 def test_create_group_rejects_duplicate_name_case_insensitive(admin_client):
-    first = admin_client.post("/api/v1/admin/groups", json={"name": "SAT Saturday", "description": ""})
+    first = admin_client.post("/api/v1/admin/groups", json={"name": "SAT Saturday", "description": "", "track": "est", "stage": "basics"})
     assert first.status_code == 201
-    dup = admin_client.post("/api/v1/admin/groups", json={"name": "sat saturday"})
+    dup = admin_client.post("/api/v1/admin/groups", json={"name": "sat saturday", "track": "est", "stage": "basics"})
     assert dup.status_code == 409
     assert dup.json()["error"]["code"] == "GROUP_NAME_TAKEN"
 
 
 def test_members_add_list_remove(admin_client, db_session):
-    group = admin_client.post("/api/v1/admin/groups", json={"name": "Members Group"}).json()
+    group = admin_client.post("/api/v1/admin/groups", json={"name": "Members Group", "track": "est", "stage": "basics"}).json()
     s1 = _make_student(db_session, "TA-020001")
     s2 = _make_student(db_session, "TA-020002")
 
@@ -45,7 +45,7 @@ def test_members_add_list_remove(admin_client, db_session):
 
 
 def test_add_by_grade_dry_run_then_real(admin_client, db_session):
-    group = admin_client.post("/api/v1/admin/groups", json={"name": "G10 Group"}).json()
+    group = admin_client.post("/api/v1/admin/groups", json={"name": "G10 Group", "track": "est", "stage": "basics"}).json()
     _make_student(db_session, "TA-030001", grade=GradeLevel.g10)
     _make_student(db_session, "TA-030002", grade=GradeLevel.g10)
     _make_student(db_session, "TA-030003", grade=GradeLevel.g11)
@@ -65,24 +65,6 @@ def test_add_by_grade_dry_run_then_real(admin_client, db_session):
     assert listed_after["total"] == 2
 
 
-def test_assign_and_remove_course(admin_client, db_session):
-    from app.models.courses import Course, CourseAccent
-
-    academy_id = get_default_academy_id(db_session)
-    course = Course(academy_id=academy_id, title="EST English", accent=CourseAccent.gold)
-    db_session.add(course)
-    db_session.commit()
-
-    group = admin_client.post("/api/v1/admin/groups", json={"name": "Course Group"}).json()
-    assign = admin_client.put(f"/api/v1/admin/groups/{group['id']}/courses/{course.id}", json={})
-    assert assign.status_code == 200
-    assert any(c["id"] == course.id for c in assign.json()["courses"])
-
-    remove = admin_client.delete(f"/api/v1/admin/groups/{group['id']}/courses/{course.id}")
-    assert remove.status_code == 200
-    assert remove.json()["courses"] == []
-
-
 def test_delete_group_blocked_when_in_use_by_live_session(admin_client, db_session):
     from datetime import timedelta
 
@@ -95,7 +77,7 @@ def test_delete_group_blocked_when_in_use_by_live_session(admin_client, db_sessi
     db_session.add(course)
     db_session.flush()
 
-    group_resp = admin_client.post("/api/v1/admin/groups", json={"name": "In Use Group"})
+    group_resp = admin_client.post("/api/v1/admin/groups", json={"name": "In Use Group", "track": "est", "stage": "basics"})
     group_id = group_resp.json()["id"]
 
     now = utcnow()
@@ -112,7 +94,7 @@ def test_delete_group_blocked_when_in_use_by_live_session(admin_client, db_sessi
 
 
 def test_delete_group_without_dependents_removes_memberships_only(admin_client, db_session):
-    group_resp = admin_client.post("/api/v1/admin/groups", json={"name": "Deletable Group"})
+    group_resp = admin_client.post("/api/v1/admin/groups", json={"name": "Deletable Group", "track": "est", "stage": "basics"})
     group_id = group_resp.json()["id"]
     student = _make_student(db_session, "TA-040001")
     admin_client.post(f"/api/v1/admin/groups/{group_id}/members", json={"student_ids": [student.id]})

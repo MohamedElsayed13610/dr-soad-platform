@@ -14,10 +14,10 @@ from app.jobs.auto_submit import _run as run_auto_submit
 from app.models.academy import AcademySettings
 from app.models.courses import Course, CourseAccent
 from app.models.exams import AttemptStatus, ExamAttempt
-from app.models.groups import Enrollment
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 
 from tests.images import FAKE_PNG  # noqa: E402 — real image bytes (uploads are re-encoded)
+from tests.helpers import enroll
 
 
 def _make_course(db_session, title="ACT Reading"):
@@ -72,7 +72,7 @@ def _login_student(client, code, password="Whatever123!"):
 
 
 def _enroll(db_session, student, course):
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))
+    enroll(db_session, student.id, course.id)
     db_session.commit()
 
 
@@ -515,7 +515,7 @@ def test_group_exam_is_only_visible_to_group_members(admin_client, client, db_se
     outsider = _make_student(db_session, code="TA-090012")
     _enroll(db_session, member, course)
     _enroll(db_session, outsider, course)
-    group = admin_client.post("/api/v1/admin/groups", json={"name": "Saturday group"}).json()
+    group = admin_client.post("/api/v1/admin/groups", json={"name": "Saturday group", "track": "est", "stage": "basics"}).json()
     added = admin_client.post(f"/api/v1/admin/groups/{group['id']}/members", json={"student_ids": [member.id]})
     assert added.status_code in (200, 201), added.text
 

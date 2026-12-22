@@ -18,7 +18,7 @@ CONTACTS = {"phone": "010 2345 6789", "school": "مدرسة النصر", "guardi
 
 def test_add_student_form_saves_contacts_grade_and_group(admin_client, db_session):
     course = _course(db_session, "EST I Basics")
-    g = _group(admin_client, "EST بيزكس · السبت", course.id)
+    g = _group(admin_client, "EST بيزكس · السبت", course)
     r = admin_client.post("/api/v1/admin/students", json={
         "full_name": "يوسف خالد سعيد", "grade_level": "G11", "group_ids": [g["id"]],
         "subscription_status": "active", "subscription_expires_at": (utcnow() + timedelta(days=45)).isoformat(), **CONTACTS,
@@ -63,7 +63,7 @@ def _history(db_session):
 
 def test_overview_has_group_rank_attendance_and_results(admin_client, db_session):
     academy_id, basics, advanced, sessions, now = _history(db_session)
-    g = _group(admin_client, "EST أدفانسد", advanced.id, "الجمعة · 7:00 م")
+    g = _group(admin_client, "EST أدفانسد", advanced, "الجمعة · 7:00 م")
     me, a, b = (_make_student(db_session, f"DS-1011{i}") for i in range(3))
     _add(admin_client, g["id"], me, a, b)
     _points(admin_client, g["id"], a, 2500)
@@ -146,7 +146,7 @@ def test_overview_permissions(admin_client, db_session):
 
 def test_overview_query_count_is_flat(admin_client, db_session, engine):
     academy_id, basics, advanced, sessions, now = _history(db_session)
-    g = _group(admin_client, "Counted", advanced.id)
+    g = _group(admin_client, "Counted", advanced)
     me = _make_student(db_session, "DS-101501")
     _add(admin_client, g["id"], me)
     db_session.add_all([AttendanceRecord(live_session_id=x.id, user_id=me.id, status=AttendanceStatus.present) for x in sessions])

@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -21,7 +21,7 @@ class StudentGroup(Base, TimestampMixin):
     name: Mapped[str] = mapped_column(String(140))
     name_search: Mapped[str] = mapped_column(String(140), default="")
     description: Mapped[str] = mapped_column(Text, default="")
-    # SPEC §4: the group's current course; its stage puts the group in the Basics or Advanced lane.
+    # SPEC §16 D3: the group's stage course (track + stage picked on the group; `services/stages.py`).
     course_id: Mapped[int | None] = mapped_column(ForeignKey("courses.id", ondelete="SET NULL"), nullable=True, index=True)
     schedule_text: Mapped[str] = mapped_column(String(200), default="", server_default="")
 
@@ -64,6 +64,8 @@ class GroupCourseEnrollment(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     group_id: Mapped[int] = mapped_column(ForeignKey("student_groups.id", ondelete="CASCADE"), index=True)
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), index=True)
+    # SPEC §16 D5: the Basics lessons an Advanced group still sees, read-only, as "مراجعة".
+    is_review: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     granted_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default="now()")

@@ -47,6 +47,8 @@ COLUMNS: list[tuple[str, str, str, bool]] = [
     ("guardian_phone", "Guardian Phone", "هاتف ولي الأمر", False),
     ("grade_level", "Grade (G10/G11/G12)", "الصف", False),
     ("subscription_status", "Subscription (active/pending/expired/suspended)", "حالة الاشتراك", False),
+    # Last, so files made from the old template still line up (SPEC §16 D15).
+    ("address", "Address", "العنوان", False),
 ]
 MAX_ROWS = 2000
 MAX_BYTES = 2 * 1024 * 1024
@@ -173,11 +175,15 @@ def _validate_row(db: Session, academy_id: int, row_no: int, data: dict, seen_co
         warnings.append(f"حالة اشتراك غير معروفة '{subscription}' — تم استخدام active")
         subscription = "active"
 
+    address = (data.get("address") or "").strip()
+    if len(address) > 200:
+        errors.append("العنوان أطول من 200 حرف")
     normalized = {
         "student_code": code,
         "full_name": name,
         "email": email,
         "guardian_phone": (data.get("guardian_phone") or "").strip(),
+        "address": address,
         "grade_level": grade,
         "subscription_status": subscription,
     }
@@ -213,7 +219,7 @@ def commit_import(db: Session, academy_id: int, rows: list[dict], actor: User, r
         db.add(student)
         db.flush()
         db.add(StudentProfile(
-            user_id=student.id, guardian_phone=data["guardian_phone"],
+            user_id=student.id, guardian_phone=data["guardian_phone"], address=data.get("address") or None,
             grade_level=GradeLevel(data["grade_level"]) if data["grade_level"] else None,
             subscription_status=SubscriptionStatus(data["subscription_status"]),
         ))
@@ -242,19 +248,19 @@ def build_students_export(rows: list[StudentRow], *, academy_name: str = DEFAULT
     wb = Workbook()
     ws = wb.active
     ws.title = "Students"
-    headers = ["Student ID", "Full Name", "Email", "Grade", "Subscription", "Active", "Groups", "Courses", "Last Login"]
+    headers = ["Student ID", "Full Name", "Email", "Grade", "Subscription", "Active", "Groups", "Address", "Last Login"]
     data = [
         [
             r.student_code or "", r.full_name, r.email or "", r.grade_level or "",
-            r.effective_subscription, "Yes" if r.is_active else "No", r.groups_count, r.courses_count,
+            r.effective_subscription, "Yes" if r.is_active else "No", r.groups_count, r.address,
             r.last_login_at.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M") if r.last_login_at else "",
         ]
         for r in rows
     ]
-    totals = ["", f"Total: {len(rows)} students", "", "", "", "", "", "", "", ""] if rows else None
+    totals = ["", f"Total: {len(rows)} students", "", "", "", "", "", "", ""] if rows else None
     write_report_sheet(
         ws, report_title="Students Export", headers=headers, rows=data, academy_name=academy_name, totals_row=totals,
-        column_widths=[14, 24, 26, 8, 10, 12, 8, 9, 9, 16],
+        column_widths=[14, 24, 26, 8, 10, 12, 8, 30, 16],
     )
     buf = io.BytesIO()
     save_workbook(wb, buf)
