@@ -6,6 +6,7 @@ import { FileText, KeyRound, MessageCircle, Pencil, Trash2 } from "lucide-react"
 import { useState } from "react";
 import { toast } from "sonner";
 import { AccessCard, AttendanceCard, ExamsCard, KpiTiles, NotesCard, ScoresCard } from "@/components/students/profile-cards";
+import { StudentPointsHistory } from "@/components/points/points-history";
 import { PortalChip } from "@/components/students/parent-portal";
 import { StudentFormDrawer } from "@/components/students/student-form";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -182,6 +183,7 @@ export default function StudentProfilePage() {
         <NotesCard data={data} />
         <AttendanceCard data={data} />
         <AccessCard data={data} />
+        <StudentPointsHistory studentId={student.id} className="lg:col-span-12" />
       </div>
 
       <ExamsCard data={data} />

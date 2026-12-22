@@ -5,7 +5,7 @@ import type { LessonCard } from "../src/lib/types.ts";
 
 const card = (over: Partial<LessonCard> = {}): LessonCard => ({
   id: 7, number: 3, title: "Quadratics", unit: "Algebra", duration_minutes: 20, state: "new",
-  position_s: 0, percent: 0, counts: true, has_video: true, ...over,
+  position_s: 0, percent: 0, counts: true, has_video: true, paid: 0, ...over,
 });
 
 test("clock writes video times as the design does", () => {
@@ -30,8 +30,14 @@ test("notebook states: new, in progress, watched", () => {
   const mid = cardView(card({ state: "mid", position_s: 455, percent: 35 }), 20);
   assert.deepEqual([mid.state, mid.button, mid.ribbon, mid.progressAria], ["واقف عند 7:35", "كمّل الدرس", true, "شفت 35%"]);
 
-  const done = cardView(card({ state: "done", percent: 100 }), 20);
+  const done = cardView(card({ state: "done", percent: 100, paid: 20 }), 20);
   assert.deepEqual([done.state, done.tag, done.stamp, done.button], ["اتشاف", "خدت الـ 20 ✓", true, "شوفه تاني"]);
+});
+
+test("a watched notebook's stamp shows what it paid, not today's value", () => {
+  assert.equal(cardView(card({ state: "done", paid: 20 }), 35).tag, "خدت الـ 20 ✓");
+  assert.equal(cardView(card({ state: "done", paid: 20 }), null).tag, "خدت الـ 20 ✓"); // switched off since
+  assert.equal(cardView(card({ state: "done", paid: 0 }), 20).tag, null); // finished before points existed
 });
 
 test("no points tag on review lessons, untracked videos, or before points exist", () => {
@@ -42,7 +48,8 @@ test("no points tag on review lessons, untracked videos, or before points exist"
 
 test("the prize pill on the lesson page", () => {
   assert.equal(prizeLabel({ tracked: true, completed: false, isReview: false, gain: 20 }), "شوفه للآخر وخد 20 نقطة");
-  assert.equal(prizeLabel({ tracked: true, completed: true, isReview: false, gain: 20 }), "نقط الدرس ده معاك");
+  assert.equal(prizeLabel({ tracked: true, completed: true, isReview: false, gain: 20, paid: 20 }), "نقط الدرس ده معاك");
+  assert.equal(prizeLabel({ tracked: true, completed: true, isReview: false, gain: 20, paid: 0 }), "اتشاف ✓");
   assert.equal(prizeLabel({ tracked: false, completed: false, isReview: true, gain: 20 }), "مراجعة");
   assert.equal(prizeLabel({ tracked: false, completed: false, isReview: false, gain: 20 }), null);
   assert.equal(prizeLabel({ tracked: true, completed: true, isReview: false, gain: null }), "اتشاف ✓");

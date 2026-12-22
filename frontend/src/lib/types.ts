@@ -441,6 +441,8 @@ export interface LessonCard {
   /** Watching it can complete it: false for review lessons and videos that can't be measured. */
   counts: boolean;
   has_video: boolean;
+  /** R3: what its first full watch actually paid her; the «خدت الـ N ✓» stamp shows this. */
+  paid: number;
 }
 
 export interface MyLessons {
@@ -449,6 +451,8 @@ export interface MyLessons {
   review: LessonCard[];
   seen: number;
   total: number;
+  /** R3: what a lesson's first full watch earns (the "+N" tags); 0 = off. */
+  lesson_points: number;
 }
 
 export interface StudentMaterial {
@@ -483,6 +487,10 @@ export interface LessonWatch {
   last_position_s: number;
   watched_s: number;
   required_s: number;
+  /** R3: what this heartbeat's completion earned, the new group total and the sticker it unlocked. */
+  points_awarded?: number;
+  points_total?: number | null;
+  sticker?: string | null;
 }
 
 export interface Playback {
@@ -505,6 +513,10 @@ export interface LessonDetail {
   is_review: boolean;
   duration_minutes: number;
   watch: LessonWatch;
+  /** R3 (the prize pill); 0 = off. */
+  lesson_points: number;
+  /** R3: what her first full watch of it paid (0: not yet, before R3, or while off). */
+  paid: number;
 }
 
 // ------------------------------------------------------------------------ live sessions ----
@@ -1053,6 +1065,21 @@ export interface LeaderboardRow {
 }
 
 /** SPEC §4: the student's points in their group, rank "4 من 24", stickers and the group board. */
+export type PointEventKind = "live_attend" | "lesson_first_watch" | "exam_first_attempt" | "manual_adjust";
+
+/** One line of «نقطي جت منين» (R3). */
+export interface PointEvent {
+  id: number;
+  kind: PointEventKind;
+  /** Egyptian Arabic, from the server: «حضرت الحصة», «شفت الدرس», «حليت الكويز»… */
+  label: string;
+  /** The session / lesson / exam it came from. */
+  title: string | null;
+  /** Negative for a deduction. */
+  points: number;
+  created_at: string;
+}
+
 export interface PointsCardOut {
   group_name: string;
   stage: CourseStage | null;
@@ -1288,6 +1315,13 @@ export interface AcademySettingsOut {
   est_mock_minutes: number;
   scaled_base: number;
   scaled_per_correct: number;
+  /** SPEC §16 D10 «النقط»: 0 switches a source off; absence is 0 or a deduction. */
+  points_live_on_time: number;
+  points_live_late: number;
+  points_live_absent: number;
+  points_lesson_watch: number;
+  points_quiz_max: number;
+  points_mock_max: number;
   updated_at: string | null;
   updated_by_name: string | null;
   reference_sheet_url: string | null;
@@ -1303,6 +1337,12 @@ export interface AcademySettingsUpdate {
   est_mock_minutes?: number;
   scaled_base?: number;
   scaled_per_correct?: number;
+  points_live_on_time?: number;
+  points_live_late?: number;
+  points_live_absent?: number;
+  points_lesson_watch?: number;
+  points_quiz_max?: number;
+  points_mock_max?: number;
   /** SPEC §6.3 formula sheet: omit = keep, null = remove. */
   reference_sheet_file_id?: string | null;
 }

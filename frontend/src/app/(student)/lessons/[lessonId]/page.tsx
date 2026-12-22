@@ -18,9 +18,6 @@ import { lessonName, prizeLabel, watermarkText, youtubeId } from "@/lib/lessons"
 import { safeHref } from "@/lib/safe-url";
 import type { LessonDetail, LessonWatch, StudentMaterial } from "@/lib/types";
 
-// A lesson's points arrive with R3 (automatic points).
-const LESSON_GAIN: number | null = null;
-
 // Not found / no access look the same on purpose: the backend answers the same 404 for both, so a
 // student can't probe for lessons she can't see (same discipline as the exam runner).
 function LessonNotFound() {
@@ -60,6 +57,8 @@ function LessonScreen({ lesson }: { lesson: LessonDetail }) {
   const [today] = useState(() => new Date());
   const watermark = watermarkText(me?.student_code, me?.full_name, today);
   const [won, setWon] = useState<"no" | "waiting" | "shown">("no");
+  // R3: what the winning heartbeat paid, the new total and the sticker it unlocked (the burst).
+  const [prize, setPrize] = useState<{ gain: number | null; total: number | null; sticker: string | null }>({ gain: null, total: null, sticker: null });
   const ended = useRef(false);
 
   // The notebooks show where she stopped: refresh them when she leaves the lesson.
@@ -67,7 +66,10 @@ function LessonScreen({ lesson }: { lesson: LessonDetail }) {
 
   function onWatch(watch: LessonWatch) {
     // The burst waits for the end of the video (completion comes at 90 %), unless it already ended.
-    if (watch.completed_now) setWon((w) => (w === "no" ? (ended.current ? "shown" : "waiting") : w));
+    if (!watch.completed_now) return;
+    const paid = watch.points_awarded ?? 0;
+    setPrize({ gain: paid > 0 ? paid : null, total: paid > 0 ? (watch.points_total ?? null) : null, sticker: watch.sticker ?? null });
+    setWon((w) => (w === "no" ? (ended.current ? "shown" : "waiting") : w));
   }
   function onEnded() {
     ended.current = true;
@@ -75,8 +77,8 @@ function LessonScreen({ lesson }: { lesson: LessonDetail }) {
   }
 
   const nextHref = lesson.next_id ? `/lessons/${lesson.next_id}` : null;
-  const overlay = won === "shown" ? <WonBurst title={lessonName(lesson.number, lesson.title).heading} gain={LESSON_GAIN} total={null} sticker={null} nextHref={nextHref} /> : null;
-  const prize = prizeLabel({ tracked: lesson.watch.tracked, completed: lesson.watch.completed, isReview: lesson.is_review, gain: LESSON_GAIN });
+  const overlay = won === "shown" ? <WonBurst title={lessonName(lesson.number, lesson.title).heading} gain={prize.gain} total={prize.total} sticker={prize.sticker} nextHref={nextHref} /> : null;
+  const prizePill = prizeLabel({ tracked: lesson.watch.tracked, completed: lesson.watch.completed, isReview: lesson.is_review, gain: lesson.lesson_points || null, paid: lesson.paid });
 
   return (
     <div className="flex flex-col gap-5">
@@ -85,7 +87,7 @@ function LessonScreen({ lesson }: { lesson: LessonDetail }) {
           <Link href="/lessons" className="flex min-h-12 items-center rounded-[15px] border border-border bg-surface px-[18px] shadow-sm">→ الدروس</Link>
           <h1 dir="ltr" className="text-right text-[28px] font-bold leading-tight sm:text-[42px]">{lessonName(lesson.number, lesson.title).full}</h1>
         </div>
-        {prize ? <span className="flex min-h-11 items-center rounded-[14px] bg-surface-2 px-4 text-[15px] font-semibold">{prize}</span> : null}
+        {prizePill ? <span className="flex min-h-11 items-center rounded-[14px] bg-surface-2 px-4 text-[15px] font-semibold">{prizePill}</span> : null}
       </header>
 
       <Video lesson={lesson} watermark={watermark} overlay={overlay} onWatch={onWatch} onEnded={onEnded} />

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { KeyRound, Plus, ScrollText, Settings2, ShieldCheck, Trash2, UserCog } from "lucide-react";
+import { KeyRound, Plus, ScrollText, Settings2, ShieldCheck, Star, Trash2, UserCog } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PointsSettings } from "@/components/settings/points-settings";
 import { ReferenceSheetCard } from "@/components/settings/reference-sheet-card";
 import { ZoomCard } from "@/components/settings/zoom-card";
 import {
@@ -42,12 +43,14 @@ export default function AdminSettingsPage() {
         <TabsList className="flex-wrap">
           <TabsTrigger value="branding"><Settings2 size={15} className="me-1.5 inline" /> بيانات المنصة</TabsTrigger>
           <TabsTrigger value="rules"><ShieldCheck size={15} className="me-1.5 inline" /> الحدود</TabsTrigger>
+          <TabsTrigger value="points"><Star size={15} className="me-1.5 inline" /> النقط</TabsTrigger>
           {isPrimary ? <TabsTrigger value="admins"><UserCog size={15} className="me-1.5 inline" /> حسابات الإدارة</TabsTrigger> : null}
           {isPrimary ? <TabsTrigger value="audit"><ScrollText size={15} className="me-1.5 inline" /> سجل النشاط</TabsTrigger> : null}
         </TabsList>
 
         <TabsContent value="branding" className="mt-6"><BrandingSection /></TabsContent>
         <TabsContent value="rules" className="mt-6"><RulesSection /></TabsContent>
+        <TabsContent value="points" className="mt-6"><PointsSettings /></TabsContent>
         {isPrimary ? <TabsContent value="admins" className="mt-6"><AdminsSection /></TabsContent> : null}
         {isPrimary ? <TabsContent value="audit" className="mt-6"><AuditSection /></TabsContent> : null}
       </Tabs>

@@ -48,10 +48,12 @@ export function useWatchPing(lessonId: number) {
   return useMutation({
     mutationFn: (ping: WatchPing) => api.post<LessonWatch>(`/me/lessons/${lessonId}/watch`, ping),
     onSuccess: (watch) => {
-      queryClient.setQueryData<LessonDetail>(["me", "lessons", lessonId], (old) => (old ? { ...old, watch } : old));
+      const paid = watch.points_awarded ?? 0;
+      queryClient.setQueryData<LessonDetail>(["me", "lessons", lessonId], (old) => (old ? { ...old, watch, paid: paid > 0 ? paid : old.paid } : old));
       if (watch.completed_now) {
         queryClient.invalidateQueries({ queryKey: ["me", "lessons"], exact: true });
         queryClient.invalidateQueries({ queryKey: ["me", "dashboard"] });
+        queryClient.invalidateQueries({ queryKey: ["me", "points"] });
       }
     },
   });

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Star } from "lucide-react";
+import { MyPointsHistory } from "@/components/points/points-history";
 import { stickerLook } from "@/lib/stickers";
 import { cn } from "@/lib/utils";
 import type { PointsCardOut } from "@/lib/types";
@@ -85,6 +86,8 @@ export function PointsCard({ card }: { card: PointsCardOut }) {
           })}
         </ul>
       </div>
+
+      <MyPointsHistory />
     </section>
   );
 }

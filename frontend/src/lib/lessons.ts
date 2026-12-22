@@ -44,13 +44,14 @@ export function cardView(card: LessonCard, gain: number | null): CardView {
   const done = card.state === "done";
   const mid = card.state === "mid";
   const button = done ? "شوفه تاني" : mid ? "كمّل الدرس" : "شوف الدرس";
-  const showsPoints = card.counts && gain !== null && gain > 0;
+  // Done: what it actually paid (0 for a lesson finished before points existed). Not done: today's value.
+  const tag = done ? (card.paid > 0 ? `خدت الـ ${card.paid} ✓` : null) : card.counts && gain ? `+${gain} نقطة` : null;
   const name = lessonName(card.number, card.title);
   return {
     heading: name.heading,
     topic: name.topic,
     state: done ? "اتشاف" : mid ? `واقف عند ${clock(card.position_s)}` : "جديد",
-    tag: showsPoints ? (done ? `خدت الـ ${gain} ✓` : `+${gain} نقطة`) : null,
+    tag,
     stamp: done,
     button,
     buttonAria: `${button}: ${[name.heading, name.topic].filter(Boolean).join("، ")}`,
@@ -60,11 +61,11 @@ export function cardView(card: LessonCard, gain: number | null): CardView {
 }
 
 /** The pill next to the lesson title on the lesson page. */
-export function prizeLabel(opts: { tracked: boolean; completed: boolean; isReview: boolean; gain: number | null }): string | null {
+export function prizeLabel(opts: { tracked: boolean; completed: boolean; isReview: boolean; gain: number | null; paid?: number }): string | null {
   if (opts.isReview) return "مراجعة";
   if (!opts.tracked) return null;
-  if (opts.gain) return opts.completed ? "نقط الدرس ده معاك" : `شوفه للآخر وخد ${opts.gain} نقطة`;
-  return opts.completed ? "اتشاف ✓" : null;
+  if (opts.completed) return opts.paid ? "نقط الدرس ده معاك" : "اتشاف ✓";
+  return opts.gain ? `شوفه للآخر وخد ${opts.gain} نقطة` : null;
 }
 
 /** Playback speeds (brief R2.11: 0.75×–2×); the button steps through them. */

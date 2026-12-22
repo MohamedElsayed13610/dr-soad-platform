@@ -49,7 +49,7 @@ export function WonBurst({ title, gain, total, sticker, nextHref }: { title: str
         </strong>
       </div>
       <h2 className="text-[28px] font-bold leading-tight sm:text-[42px]">
-        {sticker ?? <>عاش! خلصت <bdi dir="ltr">{title}</bdi></>}
+        {sticker ? <>فتحت ستيكر «{sticker}»</> : <>عاش! خلصت <bdi dir="ltr">{title}</bdi></>}
       </h2>
       {total !== null ? <p className="text-[17px]">معاك دلوقتي <span className="font-num">{total.toLocaleString("en-US")}</span> نقطة</p> : null}
       <div className="mt-2 flex flex-wrap justify-center gap-2.5">
