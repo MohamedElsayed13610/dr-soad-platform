@@ -25,7 +25,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P-SEC | done — 5 parts; backend 279 passed (batches), unit 16/16, lint + build green; audits clean (`SECURITY.md`) | `f01d441` `ef44a23` `0c6c5e3` `310bfcc` `c669801` |
 | P1 Tracks / groups / points / students | done — 4 parts; backend 303 passed (5 batches), unit 29/29, lint + build green; pip-audit + npm audit clean | `2652a11` `bcccd1e` `f78c4f6` + part 4 |
 | P2 Question bank | done | |
-| P3 Exams: builder, exam screen, results, أخطائي | in progress — 3/4 exam screen done | `96012df` `b10e0a1` + part 3 |
+| P3 Exams: builder, exam screen, results, أخطائي | in progress — 4/5 results report done (part 4 split in two) | `96012df` `b10e0a1` `4cc7e8c` + part 4 |
 | P4–P7 | queued | |
 
 ## P0 checklist
@@ -141,5 +141,13 @@ Already done earlier: course track/stage enums (0012), automatic points removed 
   Reference sheet in settings (migration 0017) and on the attempt payload. Server timer, autosave and violation
   lock unchanged. 5 backend tests (+ round trip), unit 39/39. Browser: answer / strike / flag / keyboard / sheet /
   refresh / new tab keep state, submit → result and marks cleared; 1440 / 390 px, light and dark.
-- [ ] 4/4 results report (`/me/attempts/{id}/report`) + أخطائي (student_mistakes, practice quizzes, streak 2).
+- [x] 4/5 results report (design Result): `GET /me/attempts/{id}/report` and `GET /admin/attempts/{id}/report`
+  (graded attempts only; lessons from `exam_questions.lesson_id`, topic for hand-made questions; scaled score for
+  mocks; exam average; mistakes count). Screen in the SPEC's order: hero (ring, grade, earned badges, big number,
+  chips, photo + sticker, share), insights, «أخطائي» banner, donut / radar / score card, best and worst bars,
+  performance summary, lessons to improve, all lesson tiles with one cell per question, answer review with
+  explanation. Submit now lands on the report; exam page and admin attempt dialog link to it. 4 backend tests
+  (+ TIFF upload check), unit 44/44. Browser: 1440 / 390 px, light and dark, share, admin view; no errors.
+- [ ] 5/5 أخطائي (design Student-Mistakes): `student_mistakes`, upsert on grading, practice quizzes owned by the
+  student, streak 2 → resolved. Until then the report's «راجعهم ←» link points at `/mistakes`, which 404s.
 

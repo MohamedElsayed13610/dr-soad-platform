@@ -643,6 +643,8 @@ export type StudentExamStatus = "upcoming" | "available" | "in_progress" | "subm
 export type ViolationType = "page_hidden" | "window_blur" | "fullscreen_exit";
 
 export interface LatestResult {
+  /** Opens the full report (SPEC §6.4). */
+  attempt_id: number | null;
   percentage: number;
   score_points: number;
   total_points: number;
@@ -706,6 +708,62 @@ export interface AttemptPayload {
   exam_kind: ExamKind;
   course_stage: CourseStage | null;
   reference_sheet_url: string | null;
+}
+
+/** GET /me/attempts/{id}/report and /admin/attempts/{id}/report (SPEC §6.4). */
+export type QuestionResult = "correct" | "wrong" | "skipped";
+
+export interface ReportLesson {
+  key: string;
+  lesson_id: number | null;
+  name: string;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  total: number;
+  percentage: number;
+}
+
+export interface ReportQuestion {
+  id: number;
+  position: number;
+  lesson_key: string;
+  lesson_name: string;
+  prompt_text: string | null;
+  image_url: string | null;
+  choices: { id: number; label: string; text: string | null }[];
+  selected_choice_id: number | null;
+  correct_choice_id: number | null;
+  result: QuestionResult;
+  points: number;
+  explanation_text: string;
+  explanation_image_url: string | null;
+}
+
+export interface AttemptReport {
+  attempt_id: number;
+  exam_id: number;
+  exam_title: string;
+  exam_kind: ExamKind;
+  course_stage: CourseStage | null;
+  student_name: string;
+  submitted_at: string | null;
+  score_points: number;
+  total_points: number;
+  percentage: number;
+  passed: boolean;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  total: number;
+  scaled_score: number | null;
+  scaled_base: number;
+  scaled_per_correct: number;
+  scaled_max: number;
+  exam_average: number | null;
+  mistakes_added: number;
+  lessons: ReportLesson[];
+  questions: ReportQuestion[];
 }
 
 export interface AnswerIn {

@@ -9,6 +9,7 @@ from app.core.uploads import read_capped
 from app.db.session import get_db
 from app.models.identity import User
 from app.schemas.admin_attempts import AdminAttemptDetail, AdminAttemptRow, ExtraTimeIn, NewAttemptIn, UnlockAttemptIn
+from app.schemas.attempt_report import AttemptReport
 from app.schemas.common import Page
 from app.schemas.exams import (
     AdminExamDetail,
@@ -28,6 +29,7 @@ from app.schemas.exams import (
     TextQuestionIn,
 )
 from app.services import admin_attempts as attempts_svc
+from app.services import attempt_report as report_svc
 from app.services import exam_builder as builder
 from app.services import exams as svc
 from app.services.storage_r2 import ALLOWED_BY_PURPOSE
@@ -191,6 +193,12 @@ def delete_question(question_id: int, request: Request, admin: User = Depends(re
 def get_attempt(attempt_id: int, _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     attempt = attempts_svc.get_attempt_or_404(db, academy_id, attempt_id)
     return attempts_svc.get_attempt_detail(db, academy_id, attempt)
+
+
+@attempts_router.get("/{attempt_id}/report", response_model=AttemptReport)
+def get_attempt_report(attempt_id: int, _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    """SPEC §6.4 "admin version for any student": the same report the student sees."""
+    return report_svc.build_report(db, attempts_svc.get_attempt_or_404(db, academy_id, attempt_id))
 
 
 @attempts_router.post("/{attempt_id}/unlock", response_model=AdminAttemptDetail)

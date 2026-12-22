@@ -123,11 +123,12 @@ def _reencode_image(content: bytes, content_type: str) -> bytes:
 
     fmt = _PIL_FORMAT[content_type]
     try:
-        with Image.open(io.BytesIO(content)) as probe:
+        # Only the declared format's decoder runs: a TIFF (or any other format) is never parsed.
+        with Image.open(io.BytesIO(content), formats=[fmt]) as probe:
             if probe.format != fmt or probe.width * probe.height > MAX_IMAGE_PIXELS:
                 raise _corrupt()
             probe.verify()
-        with Image.open(io.BytesIO(content)) as img:
+        with Image.open(io.BytesIO(content), formats=[fmt]) as img:
             img.load()
             image = ImageOps.exif_transpose(img)
             if fmt == "JPEG" and image.mode not in ("RGB", "L"):

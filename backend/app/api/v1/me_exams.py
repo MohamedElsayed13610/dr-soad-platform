@@ -7,6 +7,7 @@ from app.api.deps import current_academy_id, require_student
 from app.core.rate_limit import AUTOSAVE_PER_ATTEMPT, rate_limiter
 from app.db.session import get_db
 from app.models.identity import User
+from app.schemas.attempt_report import AttemptReport
 from app.schemas.student_exams import (
     AnswersUpsertIn,
     AnswersUpsertOut,
@@ -18,6 +19,7 @@ from app.schemas.student_exams import (
     StudentExamCard,
     SubmitIn,
 )
+from app.services import attempt_report as report_svc
 from app.services import student_exams as svc
 
 router = APIRouter(tags=["me:exams"])
@@ -60,3 +62,9 @@ def post_event(attempt_id: int, payload: AttemptEventIn, request: Request, user:
 @router.post("/me/attempts/{attempt_id}/submit", response_model=Result)
 def submit_attempt(attempt_id: int, payload: SubmitIn, request: Request, user: User = Depends(require_student), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     return svc.submit(db, academy_id, user, attempt_id, payload.client_seq, payload.answers, request)
+
+
+@router.get("/me/attempts/{attempt_id}/report", response_model=AttemptReport)
+def get_report(attempt_id: int, user: User = Depends(require_student), db: Session = Depends(get_db)):
+    """SPEC §6.4: the full report, with correct answers, once the attempt is graded."""
+    return report_svc.build_report(db, svc.get_attempt_or_404(db, user, attempt_id))

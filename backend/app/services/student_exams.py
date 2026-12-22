@@ -160,7 +160,7 @@ def _cards(db: Session, user: User, exams: list[Exam], course_titles: dict[int, 
             duration=exam.duration_minutes, question_count=question_count, total_points=int(total_points),
             passing_score=exam.passing_score, max_attempts=exam.max_attempts, attempts_used=attempts_used,
             best_score=best,
-            latest=LatestResult(percentage=last.percentage, score_points=last.score_points, total_points=last.total_points, submitted_at=last.submitted_at, passed=last.passed) if last else None,
+            latest=LatestResult(attempt_id=last.id, percentage=last.percentage, score_points=last.score_points, total_points=last.total_points, submitted_at=last.submitted_at, passed=last.passed) if last else None,
             open_attempt_status=status.value if status else None,
             starts_at=exam.starts_at, ends_at=exam.ends_at,
         ))

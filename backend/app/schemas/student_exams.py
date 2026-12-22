@@ -11,6 +11,7 @@ ViolationTypeL = Literal["page_hidden", "window_blur", "fullscreen_exit"]
 
 
 class LatestResult(BaseModel):
+    attempt_id: int | None = None
     percentage: int
     score_points: int
     total_points: int

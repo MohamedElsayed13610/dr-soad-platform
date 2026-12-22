@@ -91,6 +91,12 @@
   --paper-line: #eadbcb;
   --paper-ink: #2a0c30;
   --paper-muted: #b9a3ae;
+  /* Result report (design Result): correct / wrong / skipped. Green and red are close for
+     deuteranopes, so every use also has a label, an order or the wrong hatch (.ds-hatch). */
+  --res-correct: #2fb572;
+  --res-wrong: #e5534b;
+  --res-wrong-soft: #f0a39d;
+  --res-skip: #c9b6bf;
   --live: #e5534b;
 
   /* On the theme's deep colour (admin rail, Advanced lane). Derived from --theme-* so every
@@ -170,6 +176,8 @@
     /* Status text on dark tints, from the design's dark lane (Admin-Groups). */
     --success-fg: #9bebc4;
     --warning-fg: #f3c46b;
+    --danger-fg: #ffb1b1;
+    --neutral-fg: #c4a9b8;
     --accent-violet-fg: #e4bdf0;
     --accent-violet-soft: rgb(199 125 219 / 0.18);
     --neutral-soft: #2e2533;
@@ -178,6 +186,8 @@
     --paper-line: #3a2e40;
     --paper-ink: #f4edf5;
     --paper-muted: #7d6c85;
+    --res-skip: #7d6c85;
+    --res-wrong-soft: #b9645e;
     --shadow-1: 0 0 0 1px var(--border);
     --shadow-2: 0 0 0 1px var(--border), 0 6px 16px rgb(0 0 0 / 0.3);
     --shadow-3: 0 0 0 1px var(--border), 0 20px 48px rgb(0 0 0 / 0.45);
@@ -207,6 +217,8 @@
   /* Status text on dark tints, from the design's dark lane (Admin-Groups). */
   --success-fg: #9bebc4;
   --warning-fg: #f3c46b;
+  --danger-fg: #ffb1b1;
+  --neutral-fg: #c4a9b8;
   --accent-violet-fg: #e4bdf0;
   --accent-violet-soft: rgb(199 125 219 / 0.18);
   --neutral-soft: #2e2533;
@@ -215,6 +227,8 @@
   --paper-line: #3a2e40;
   --paper-ink: #f4edf5;
   --paper-muted: #7d6c85;
+  --res-skip: #7d6c85;
+  --res-wrong-soft: #b9645e;
   --shadow-1: 0 0 0 1px var(--border);
   --shadow-2: 0 0 0 1px var(--border), 0 6px 16px rgb(0 0 0 / 0.3);
   --shadow-3: 0 0 0 1px var(--border), 0 20px 48px rgb(0 0 0 / 0.45);
@@ -262,6 +276,10 @@
   --color-paper-line: var(--paper-line);
   --color-paper-ink: var(--paper-ink);
   --color-paper-muted: var(--paper-muted);
+  --color-res-correct: var(--res-correct);
+  --color-res-wrong: var(--res-wrong);
+  --color-res-wrong-soft: var(--res-wrong-soft);
+  --color-res-skip: var(--res-skip);
   --color-live: var(--live);
   --color-deep: var(--theme-bg-deep);
   --color-on-dark: var(--on-dark);
@@ -479,6 +497,8 @@
 }
 .ds-rise { animation: ds-rise 0.6s var(--ease) both; }
 .ds-slide { animation: ds-slide 0.45s var(--ease) both; }
+/* Texture for "wrong" marks: a second cue besides red. */
+.ds-hatch { background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.32) 0 2px, transparent 2px 6px); }
 /* Exam timer colon (design Exam ".tick"). */
 @keyframes ds-tick { 50% { opacity: 0.25; } }
 .ds-tick { animation: ds-tick 1s steps(1, end) infinite; }

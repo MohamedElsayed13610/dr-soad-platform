@@ -49,6 +49,11 @@ def test_fake_and_dangerous_files_are_refused(admin_client, fake_s3):
     assert _upload(admin_client, "x.png", header_only, "image/png", "course_cover").json()["error"]["code"] == "FILE_CORRUPT"
     disguised = image_bytes("PNG")
     assert _upload(admin_client, "x.jpg", disguised, "image/jpeg", "course_cover").status_code == 201  # sniffed, not trusted
+    # GHSA-rr9w-vmjp-9cg9 (Pillow 13.0.0, no fix yet) needs a signed 32-bit TIFF: never decoded here.
+    tiff = io.BytesIO()
+    Image.new("I", (4, 4), -(2**31)).save(tiff, "TIFF")
+    refused = _upload(admin_client, "x.png", tiff.getvalue(), "image/png", "question_image")
+    assert refused.status_code == 422 and refused.json()["error"]["code"] in {"FILE_TYPE_NOT_ALLOWED", "FILE_CORRUPT"}
 
     assert _upload(admin_client, "ok.pdf", PDF_OK, "application/pdf", "material_pdf").status_code == 201
     scripted = b"%PDF-1.4\n1 0 obj << /OpenAction << /S /JavaScript /JS (app.alert(1)) >> >> endobj\n%%EOF"

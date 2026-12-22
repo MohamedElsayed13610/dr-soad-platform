@@ -1,9 +1,8 @@
 "use client";
 
 import { useRouter, useParams } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Clock, Lock, ShieldAlert, Trophy } from "lucide-react";
+import { CheckCircle2, Clock, Lock, ShieldAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -31,7 +30,7 @@ export default function ExamAttemptPage() {
   if (error || !data) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل المحاولة"} onRetry={() => refetch()} />;
 
   if (data.status === "locked") return <LockedScreen violationCount={data.violation_count} violationLimit={data.violation_limit} />;
-  if (data.status === "submitted" || data.status === "expired") return <ClosedScreen status={data.status} />;
+  if (data.status === "submitted" || data.status === "expired") return <ClosedScreen status={data.status} attemptId={attemptId} />;
   // Only a running attempt carries its questions; any other state starts from the exam page.
   if (data.status !== "in_progress") return <NotStartedScreen />;
 
@@ -69,27 +68,17 @@ function NotStartedScreen() {
   );
 }
 
-function ClosedScreen({ status }: { status: "submitted" | "expired" }) {
+function ClosedScreen({ status, attemptId }: { status: "submitted" | "expired"; attemptId: number }) {
+  const router = useRouter();
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-lg border border-border bg-surface-2 py-14 px-6 text-center">
       <CheckCircle2 size={28} className="text-text-muted" />
       <h2 className="text-h3">{status === "submitted" ? "تم تسليم هذه المحاولة من قبل" : "انتهى وقت هذه المحاولة"}</h2>
-      <p className="text-body-sm text-text-muted">النتيجة متاحة في صفحة الامتحان.</p>
-      <BackToExams />
-    </div>
-  );
-}
-
-function ResultScreen({ result }: { result: ExamResult }) {
-  return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-lg border border-border bg-surface py-14 px-6 text-center shadow-[var(--shadow-1)]">
-      {result.passed ? <Trophy size={32} className="text-accent-fg" /> : <AlertTriangle size={32} className="text-warning-fg" />}
-      <div>
-        <h2 className="text-h1">{result.percentage}%</h2>
-        <p className="mt-1 text-body-sm text-text-muted">{result.score_points} من {result.total_points} نقطة</p>
+      <p className="text-body-sm text-text-muted">التقرير فيه إجاباتك والإجابات الصح وشرح كل سؤال.</p>
+      <div className="flex gap-2">
+        <Button className="mt-4" onClick={() => router.push(`/exams/attempt/${attemptId}/report`)}>شوف التقرير</Button>
+        <BackToExams />
       </div>
-      <Badge tone={result.passed ? "success" : "danger"}>{result.passed ? "ناجح" : "غير ناجح"}</Badge>
-      <BackToExams />
     </div>
   );
 }
@@ -375,6 +364,11 @@ function ActiveRunner({ attemptId, initial }: { attemptId: number; initial: Atte
 
   const marks = useExamMarks(attemptId);
   const [sheetOpen, setSheetOpen] = useState(false);
+  // SPEC §6.4: the report right after submitting.
+  const router = useRouter();
+  useEffect(() => {
+    if (result) router.replace(`/exams/attempt/${attemptId}/report`);
+  }, [result, router, attemptId]);
   useEffect(() => {
     if (!active) clearExamMarks(attemptId);
   }, [active, attemptId]);
@@ -419,8 +413,8 @@ function ActiveRunner({ attemptId, initial }: { attemptId: number; initial: Atte
   // ---------------------------------------------------------------------------------------- render ----
 
   if (locked) return <LockedScreen violationCount={violationCount} violationLimit={initial.violation_limit} />;
-  if (closedStatus) return <ClosedScreen status={closedStatus} />;
-  if (result) return <ResultScreen result={result} />;
+  if (closedStatus) return <ClosedScreen status={closedStatus} attemptId={attemptId} />;
+  if (result) return <Skeleton className="h-[70vh] w-full" />; // on its way to the report
 
   const question = questions[currentIndex] as AttemptQuestionOut;
   const isAnswered = (i: number) => {

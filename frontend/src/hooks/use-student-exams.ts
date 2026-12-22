@@ -7,6 +7,7 @@ import type {
   AnswersUpsertOut,
   AttemptEventOut,
   AttemptPayload,
+  AttemptReport,
   ExamPreStartOut,
   ExamResult,
   StudentExamCard,
@@ -62,6 +63,16 @@ export function useReportViolation(attemptId: number) {
     mutationFn: ({ type, wasOffline }: { type: ViolationType; wasOffline?: boolean }) =>
       api.post<AttemptEventOut>(`/me/attempts/${attemptId}/events`, { type, was_offline: !!wasOffline }),
     meta: { silent: true },
+  });
+}
+
+/** SPEC §6.4 report. A graded attempt never changes, so it's fetched once. */
+export function useAttemptReport(attemptId: number) {
+  return useQuery<AttemptReport>({
+    queryKey: ["me", "attempts", attemptId, "report"],
+    queryFn: () => api.get<AttemptReport>(`/me/attempts/${attemptId}/report`),
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
   });
 }
 

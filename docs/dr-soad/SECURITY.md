@@ -335,3 +335,15 @@ Still open, by design or for later:
   return neither questions nor the sheet (tested).
 - Flags and strike-outs never leave the browser; choices still carry no correctness (tested again).
 
+### P3 part 4 — results report
+- `GET /me/attempts/{id}/report`: own attempts only (someone else's id → 404, tested); `409 REPORT_NOT_READY` until
+  the attempt is graded, so correct answers and explanations never reach a running attempt (tested).
+- `GET /admin/attempts/{id}/report`: `require_admin` (student → 403, tested), attempt must belong to the academy.
+- Question and explanation images signed for 1 hour in one batch; the query count does not grow with the number
+  of questions (tested 2 vs 12).
+- **Open advisory, not reachable:** GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940 (published after P3 part 3) in Pillow
+  13.0.0, the newest release, with no fixed version yet: `ImageMath` integer divide / modulo crash on a crafted
+  signed 32-bit TIFF. We never call `ImageMath`, uploads are typed by their bytes (TIFF refused), and
+  `Image.open(..., formats=[fmt])` now runs only the declared PNG / JPEG / WEBP decoder (TIFF upload tested).
+  `pip-audit` lists it until Pillow ships a fix; upgrade then.
+

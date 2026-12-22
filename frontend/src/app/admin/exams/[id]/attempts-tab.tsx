@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Clock, Download, Lock, RotateCw, Unlock } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, CheckCircle2, Clock, Download, FileBarChart, Lock, RotateCw, Unlock } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -158,6 +159,11 @@ function AttemptDetailDialog({ attemptId }: { attemptId: number }) {
           <Button size="sm" variant="secondary" disabled={!canUnlock} onClick={() => setActionOpen("unlock")}><Unlock size={14} /> فتح القفل</Button>
           <Button size="sm" variant="secondary" disabled={!canExtraTime} onClick={() => setActionOpen("extra-time")}><Clock size={14} /> إضافة وقت</Button>
           <Button size="sm" variant="secondary" disabled={!canNewAttempt} onClick={() => setActionOpen("new-attempt")}><RotateCw size={14} /> منح محاولة جديدة</Button>
+          {attempt.status === "submitted" || attempt.status === "expired" ? (
+            <Link href={`/admin/attempts/${attempt.attempt_id}/report`} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary-soft px-3 text-body-sm font-medium text-primary-soft-fg">
+              <FileBarChart size={14} aria-hidden /> التقرير الكامل
+            </Link>
+          ) : null}
         </div>
 
         <section>

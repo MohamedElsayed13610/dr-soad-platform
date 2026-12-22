@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type {
+  AttemptReport,
   AdminAttemptDetail,
   AdminAttemptRow,
   ExtraTimeIn,
@@ -28,6 +29,15 @@ export function useAttemptDetail(attemptId: number | null) {
     queryKey: ["admin", "attempts", attemptId],
     queryFn: () => api.get<AdminAttemptDetail>(`/admin/attempts/${attemptId}`),
     enabled: attemptId !== null,
+  });
+}
+
+/** The student's report as she sees it (SPEC §6.4 admin version). */
+export function useAdminAttemptReport(attemptId: number) {
+  return useQuery<AttemptReport>({
+    queryKey: ["admin", "attempts", attemptId, "report"],
+    queryFn: () => api.get<AttemptReport>(`/admin/attempts/${attemptId}/report`),
+    staleTime: 5 * 60_000,
   });
 }
 

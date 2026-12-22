@@ -75,6 +75,9 @@ export default function ExamPreStartPage() {
             <CheckCircle2 size={16} className={exam.latest.passed ? "text-success-fg" : "text-danger-fg"} />
             آخر نتيجة: <strong>{exam.latest.percentage}%</strong> ({exam.latest.score_points}/{exam.latest.total_points}) — {exam.latest.passed ? "ناجح" : "غير ناجح"}
             {exam.best_score !== null && exam.best_score !== exam.latest.percentage ? <span className="text-text-muted">· أعلى نتيجة: {exam.best_score}%</span> : null}
+            {exam.latest.attempt_id ? (
+              <Link href={`/exams/attempt/${exam.latest.attempt_id}/report`} className="ms-auto font-semibold text-accent hover:underline">شوف التقرير ←</Link>
+            ) : null}
           </div>
         ) : null}
 
