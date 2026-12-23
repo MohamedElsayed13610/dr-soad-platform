@@ -1,7 +1,8 @@
 # Dr. Soad Hassan Platform — Design System
 
 > **Dr. Soad changes (P0, take precedence over the inherited Talent sections below).**
-> Source of truth: `docs/dr-soad/SPEC.md` and `docs/dr-soad/design/*.dc.html`.
+> Source of truth: `docs/dr-soad/SPEC.md`, `docs/dr-soad/design/v2/` and `docs/dr-soad/design/*.dc.html` (`design/old/` is
+> what v2 replaced).
 >
 > - **Themes.** 8 presets chosen in Admin → المظهر (`/admin/settings/appearance`): `plum_rose` (default),
 >   `plum_lime`, `plum_sky`, `graphite_magenta`, `mauve_olive`, `lilac_milk`, `peach_plum`, `custom`. Values live in
@@ -54,10 +55,23 @@
 >   keeps clear of both lines; every chart has a visually hidden table with the same numbers.
 > - The dark-mode line above (`#17121A` …) is replaced by these values.
 
+> **Pages and clean-up (PHASE-R R6–R7, take precedence over everything above).**
+>
+> - **Every page** at 1280 and on a 390 / 360 px phone, light and dark: no sideways scroll, no text under 12 px,
+>   every tap target at least 44 px (`min-h-11`, `size-11`, md / icon buttons), titles in `font-display`. Checked by
+>   `frontend/e2e/screens.spec.ts` (DECISIONS R6-29).
+> - **Tabs and pills**: the active background is the `ds-pill` `::before`, coloured with `[--pill:var(--accent)]`
+>   and `data-[state=active]:text-on-accent`; a `bg-*` class on the active item would sit under it.
+> - **Copy**: Egyptian Arabic everywhere (screens, API messages, exports), feminine to the admin, masculine to
+>   students; «الباسورد»; stages named «EST · بيزكس», never «كورس» (DECISIONS R6-27, R7-5).
+> - **Tokens left after R7**: the plum ramp `--brand-50/200/300/400/900`, the neutrals `--n-50/100/400/600`, and of the
+>   old course accents only violet (`text-violet-fg`, `bg-violet-soft`). The blue `--brand-*` / gold `--gold-*` ramp,
+>   the other course accents and the unused level / dark-lane colours are gone (DECISIONS R7-3); the analytics colours
+>   live in `frontend/src/lib/thresholds.ts`.
 
-Status: **Draft for approval.** Section 13 of the spec asks for a completely new interface: the prototype's
-features, workflow and Arabic wording stay, its visual design does not.
-In Phase 1 this becomes a live `/design` preview page, and **the rest of the UI waits for your approval of it**.
+
+Status of what follows: **the inherited Talent Academy design system, kept as history.** Its palette (blue and
+gold), fonts, shells and key screens were replaced by the notes above; read them first.
 
 Contents: [Direction](#1-direction) · [Color](#2-color) · [Typography](#3-typography) ·
 [Space, radius, shadow, motion](#4-space-radius-elevation-motion) · [RTL & numbers](#5-rtl-and-numbers) ·

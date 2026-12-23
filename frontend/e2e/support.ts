@@ -86,9 +86,14 @@ export type ExamFixture = { examId: number; title: string; questionCount: number
 export async function createImageExam(questionCount: number): Promise<ExamFixture> {
   const api = await adminApi();
   try {
-    const courses = (await (await api.get("/api/v1/admin/courses")).json()) as { id: number; title: string }[];
-    const course = courses.find((c) => c.title === "SAT Math — Basics");
-    if (!course) throw new Error("seeded course 'SAT Math — Basics' not found -- is this the seeded E2E stack?");
+    // The SAT Basics stage's course (the seeded student's group is on it). A stage that is still
+    // duplicated lists its courses in `duplicated`; take the seeded one by its title then.
+    type Stage = { track: string; stage: string; course_id: number | null; duplicated: { id: number; title: string }[] };
+    const stages = (await (await api.get("/api/v1/admin/groups/stages")).json()) as Stage[];
+    const satBasics = stages.find((s) => s.track === "sat" && s.stage === "basics");
+    const courseId = satBasics?.course_id ?? satBasics?.duplicated.find((c) => c.title === "SAT Math — Basics")?.id;
+    if (!courseId) throw new Error("the SAT Basics stage has no course -- is this the seeded E2E stack?");
+    const course = { id: courseId };
 
     const title = `E2E image exam ${Date.now()}`;
     const created = await api.post("/api/v1/admin/exams", {

@@ -13,9 +13,9 @@ documents where it goes and how it should be built when that work is actually re
   the landing page's "login" / "student portal" call-to-action should link there, the same way
   `/` already does today.
 - **Every authenticated route continues to work unmodified**: the `(student)` route group
-  (`/dashboard`, `/courses`, `/exams`, `/live`, `/points`, `/profile`, `/calendar`, `/lessons`,
-  `/notifications`) and `/admin/*` are unrelated to `/` and need no changes for a landing page to
-  ship.
+  (`/dashboard`, `/lessons`, `/live`, `/exams`, `/mistakes`, `/analytics`, `/notifications`, `/profile`),
+  the parent portal (`/parent/*`) and `/admin/*` are unrelated to `/` and need no changes for a landing
+  page to ship.
 
 ## Data the landing page should use
 
@@ -38,7 +38,7 @@ thresholds, admin accounts, audit log, backup destination) — those stay behind
 and brand colors, the same hook pattern already used elsewhere (`frontend/src/hooks/use-branding.ts`),
 and never needs a new backend endpoint for that.
 
-If the landing page later wants richer public content (course catalog previews, published
+If the landing page later wants richer public content (lesson previews, published
 announcements, etc.), that's new scope with its own review of what's safe to expose publicly — it
 should not be assumed to come from the same branding endpoint.
 

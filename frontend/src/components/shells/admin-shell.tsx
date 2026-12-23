@@ -11,7 +11,7 @@ import { pillOnCurrent } from "@/lib/motion";
 
 type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>; primaryOnly?: boolean };
 
-// The design's dark rail (design/Admin-Groups.dc.html and the other admin screens), in its order.
+// The design's rail (design/v2/Main.dc.html and the other admin screens), in its order.
 // Courses, live sessions and announcements aren't in the design's rail but still exist, so they sit
 // where they fit the teacher's work (DECISIONS P1-10).
 const mainNav: NavItem[] = [

@@ -1,5 +1,55 @@
 # Dr. Soad Hassan Platform — Architecture
 
+## The platform as it is now (after Phase R, 2026-12)
+
+This section describes the code as it stands; `docs/dr-soad/SPEC.md` (its §16 first) says what it should do,
+`docs/dr-soad/DECISIONS.md` why each choice was made. Everything from "Dr. Soad changes" down is history:
+first the per-phase change notes, then the inherited Talent Academy design (§1–§13), which no longer matches
+in many places (courses, enrolment, automatic points, passages, the parent login).
+
+**Shape.** FastAPI (`backend/app`: `api/v1` routers → `services` → `models`, Pydantic `schemas`, Alembic
+migrations up to `0026`) and Next.js 16 App Router (`frontend/src`: `app` routes, `components`, TanStack Query
+hooks in `hooks`, pure helpers in `lib` with unit tests in `frontend/unit`). One academy row; every query is
+scoped to it. PostgreSQL 16; files in S3-compatible storage (R2 in production, MinIO locally). No CI workflow is
+in the repo: the checks in `README.md` are run by hand.
+
+**People and sign-in.** Three roles: admin (the primary admin, Dr. Soad, plus assistant accounts that cannot
+change settings or admins), student (`DS-000001` codes) and parent. Cookies only: a 15-minute access token, a
+refresh token kept in `auth_sessions` (rotated, revocable; 12 hours for admins, 30 days for a student with
+«افتكرني»), a CSRF cookie. Parents have
+their own cookies (7 days) and reach only `/parent/*`; they sign in with a child's code + the guardian phone,
+with no password (`services/parent_auth.py`). Every admin change is written to `audit_logs`.
+
+**Data.**
+
+| Area | Tables | Notes |
+|---|---|---|
+| Stages and lessons | `courses` → `sections` («وحدة») → `lessons` → `lesson_materials`; `lesson_watch` | One course per track + stage (`services/stages.stage_course`), internal only. `lesson_watch` keeps each student's watch progress and first completion (the in-page player's pings, Zoom or YouTube video). |
+| Groups | `student_groups` (stage course, schedule, `color_key`), `group_memberships` (one group per student), `group_course_enrollments` | A student's access comes only from their group's stage (`services/access.py`, subscription-gated). |
+| Points | `group_points` (running total), `point_events` (every change), `group_points_snapshots` | `services/points.py`: live attendance, first full watch, first quiz / mock attempt, and the admin's ±. |
+| Questions and exams | `bank_questions` / `bank_choices`; `exams` (quiz or mock, for a stage or one group) → `exam_questions` / `exam_choices`; `exam_attempts` / `exam_answers` / `exam_attempt_events`; `student_mistakes` | A late student can be given one more attempt (`POST /admin/exams/{id}/reopen`). |
+| Live | `live_sessions`, `attendance_records` | Attendance is taken when a student joins from the platform; absentees are marked after the session. |
+| People | `users`, `student_profiles`, `admin_profiles`, `parent_profiles`, `parent_links`, `student_notes`, `auth_sessions` | |
+| Other | `announcements` / `announcement_reads`, `files` / `pending_file_deletions`, `academy_settings`, `audit_logs`, `job_runs` | |
+| No longer read | `enrollments`, `lesson_progress`, `lessons.is_preview`, parents' `password_hash` | Kept until the owner answers QUESTIONS 11. |
+
+**API** (`/api/v1`). Admin: `/admin` (home), `/admin/students`, `/admin/groups`, `/admin/courses/{id}` + `/admin/sections`,
+`/admin/lessons`, `/admin/materials` (the stage's lesson tree), `/admin/bank`, `/admin/exams`, `/admin/questions`,
+`/admin/attempts`, `/admin/live-sessions`, `/admin/reports`, `/admin/announcements`, `/admin/settings` (+ appearance),
+`/admin/zoom`, `/admin/files`, parent switches under `/admin/students/{id}/parent-portal`. Student: `/me/...` (home, lessons,
+lesson watch, exams and attempts, mistakes, analytics, live, notifications, points). Parent: `/parent/...`. Public:
+`/public/branding` and the logo. `/storage/zoom` streams a Zoom recording to a signed-in student. Every main screen
+loads in one request.
+
+**Pages.** Public: `/` (landing), `/login`, `/parent/login`. Admin: `/admin` and `students`, `groups`, `lessons`, `bank`,
+`exams` (+ builder and mock), `attempts/{id}/report`, `live`, `attendance`, `reports`, `announcements`, `settings`
+(+ appearance). Student: `/dashboard`, `/lessons`, `/live`, `/exams` (+ the runner and its report), `/mistakes`,
+`/analytics`, `/notifications`, `/profile`. Parent: `/parent` and `attendance`, `grades`, `reports`.
+
+**Jobs** (APScheduler in the API process, one at a time through a database lock, `job_runs`): file clean-up every
+5 minutes, auto-submit of expired attempts every 30 seconds, attendance finalise every 5 minutes, backup to the
+backups bucket every 3 days at 03:00 Cairo.
+
 > **Dr. Soad changes (take precedence over the inherited Talent sections below; `docs/dr-soad/SPEC.md` wins over both).**
 > Per-phase details and reasons are in `docs/dr-soad/DECISIONS.md`.
 >
@@ -41,7 +91,7 @@
 > - `tests/test_cleanup_p05_b.py` also runs a full downgrade to `base` and back to head.
 
 
-Status: **Draft for approval.** No application code has been written yet.
+Status of what follows: **the inherited Talent Academy design, kept as history** (see the first section).
 Sources: `refrence/talent-academy-prompt-v2 (2).md` (the spec, called "spec" below) and the prototype in
 `refrence/talent-academy-lms-v6.2-comfortable-scale/` (called "prototype"). Where they disagree, the spec wins.
 Design system and key screens: [`docs/DESIGN.md`](DESIGN.md).

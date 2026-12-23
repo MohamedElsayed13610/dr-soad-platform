@@ -49,3 +49,8 @@ Only things that really need you. Everything else is decided and logged in `DECI
    | `lesson_progress` | 2 | nothing since R2 (`lesson_watch` replaced it) | drop the table (item 8) |
    | `lessons.is_preview` | 1 lesson set | nothing since R7 (the «تعريفي» badge and its API field are gone) | drop the column |
    | `users.password_hash` / `must_change_password` for parents | 4 parents, all with a hash, none forced to change | nothing since R4 | the columns serve students and admins too, so they stay; clear the 4 parent hashes (item 9) |
+12. **Basics quizzes for a student in Advanced** (found in the R7 click-through): since R1 an Advanced student keeps
+   the Basics stage for review (§16 D5 names only the lessons, read-only «مراجعة»), so the Basics quizzes still show
+   under «الحالية» and can be taken (a first attempt earns points), and the home card can offer one as the next
+   exam. Kept as it is; the card now calls it «الكويز الجاي», never «الموك الجاي» (DECISIONS R7-6). Hide the Basics
+   quizzes once a student is in Advanced, or keep them as practice?

@@ -78,7 +78,7 @@ function Options<T extends string>({ value, options, onPick, latin }: { value: T
   );
 }
 
-/** Add-student screen (design/Admin-AddStudent.dc.html). `?group=<id>` preselects the group. */
+/** Add-student form with every field (design/old/Admin-AddStudent.dc.html; behind the v2 quick add). `?group=<id>` preselects the group. */
 export function AddStudentForm() {
   const params = useSearchParams();
   const presetGroup = Number(params.get("group")) || null;

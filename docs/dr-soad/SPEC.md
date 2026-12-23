@@ -4,7 +4,9 @@ This repo is a copy of `talent-academy-LMS1`. We turn it into a single-teacher p
 **Dr. Soad Hassan**, who teaches **EST and SAT Math** online. Keep the stack and the code
 patterns that already exist; change only what this spec asks for.
 
-- Design reference: every screen is in `docs/dr-soad/design/*.dc.html`. Open them for layout,
+- Design reference: `docs/dr-soad/design/v2/*.dc.html` (students, groups, student file, lessons, exams list
+  and report, parent portal) and `docs/dr-soad/design/*.dc.html` for the other screens; the files v2
+  replaced are kept in `docs/dr-soad/design/old/` for reference only. Open them for layout,
   spacing, colors, copy and animation. Ignore their template syntax (`<x-dc>`, `<sc-for>`,
   `<sc-if>`, `{{ }}`, `class Component extends DCLogic`): it is a design-tool format, not code to
   copy. The JS inside each file shows the sample data and the rules (thresholds, formulas).
@@ -75,8 +77,9 @@ Design: `Admin-Appearance.dc.html`.
 > **Replaced in part by §16 (D1–D5):** courses are internal only (four per academy), the group's track + stage
 > decide everything, and there is no direct enrolment.
 
-- `courses.track`: enum `est | sat`. `courses.stage`: enum `basics | advanced`.
-  Remove the free-text defaults "American Diploma"/"General"; course form uses these enums.
+- `courses.track`: enum `est | sat`. `courses.stage`: enum `basics | advanced`. A course is the internal
+  container of one stage's lessons and exams, made on demand by `services/stages.stage_course` (one per
+  track + stage); there is no course form, list or page, and screens name the stage («EST · بيزكس»).
 - A student is in **one stage at a time**, given by their group's course. Basics = lessons +
   quizzes. Advanced = mock exams from real past exams. Basics results stay saved and visible
   after the move.
@@ -88,7 +91,7 @@ Design: `Admin-Appearance.dc.html`.
 > **Replaced in part by §16 (D3, D4, D10):** no "promote group"; points are earned automatically and manual
 > editing stays next to it.
 
-Design: `Admin-Groups.dc.html`, `Student-Home.dc.html`.
+Design: v2 `Main.dc.html` (`groups`, `group`, `move`), `Student-Home.dc.html`.
 
 - `student_groups` gets `course_id` (current course), `schedule_text`.
 - Groups page (PHASE-R R6, design v2 Main `groups`): a shelf per stage (Basics / Advanced, plus one for
@@ -99,8 +102,8 @@ Design: `Admin-Groups.dc.html`, `Student-Home.dc.html`.
   (up to 4: no exams / average < 50 / attendance < 80 / last exam down), the group's mean per exam
   against the top score, attendance per session (last 12), the lesson matrix with the weakest lesson,
   the exams table; move / remove a student, add a whole grade, edit and delete the group.
-- **Promote group**: button "رقّي الجروب للأدفانسد" moves the group (and its students) to the
-  advanced course of the same track.
+- **Moving to Advanced** (§16 D4): there is no group promote. The admin selects students, «انقليهم لجروب
+  جديد», and creates the new group (track, stage, schedule); the students keep their points.
 - **Points are per group: earned automatically, and the teacher can still change them** (§16 D10,
   built in R3; P1 had manual points only).
   - `group_points(group_id, user_id, points int, updated_by, updated_at)`, unique `(group_id, user_id)`,
@@ -276,11 +279,13 @@ Design: `Admin-Attendance.dc.html`, `Student-Live.dc.html`.
 - Primary admin = Dr. Soad (`admin_profiles.is_primary`). Assistants = other admin accounts:
   can manage students, groups, attendance, points, bank, exams, reports, WhatsApp buttons;
   cannot change Appearance/Settings or manage admin accounts.
-- **Parent portal** (design `Parent-Portal.dc.html`, mobile first, route group `(parent)`):
+- **Parent portal** (design v2 `Parent.dc.html`, mobile first, route group `(parent)`):
   - `UserRole.parent`; table `parent_links(parent_user_id, student_user_id)`; one parent can
     have several children (child switcher).
-  - Created from the add-student form when "فعّل بوابة ولي الأمر" is on (name, phone,
-    relation). Login with phone + generated code; must change password on first login.
+  - Login on `/parent/login` with the child's code + the guardian phone saved on that student (§16 D11),
+    no password; the account and the link are made on the first login. The portal switch on the student
+    file turns it on or off; changing the guardian phone unlinks. «+ ابن تاني» adds a child whose guardian
+    phone is the same (§16 D12).
   - Read-only, strictly scoped to linked students: stage journey, absence alert card,
     attendance this month, current average and rank, last exams, strong / needs-review lessons,
     teacher notes with `visible_to_parent = true`, monthly report PDF, subscription status.
@@ -298,9 +303,11 @@ Design: `Admin-Attendance.dc.html`, `Student-Live.dc.html`.
   points + stickers, leaderboard, next quiz/mock, average, needs-review, latest results,
   continue lesson, next live session, goal, weekly challenge. Dock navigation at the bottom:
   الرئيسية، الدروس، اللايف، الامتحانات، أخطائي، تحليلاتي، حسابي.
-- **Lessons** (`Student-Lessons.dc.html`): sections and lessons with done / watching / not
-  started, video player with a **moving watermark of the student code and name** over the
-  video (anti-leak), materials (PDF, homework, live recording), "خلّصت الدرس", lesson quiz.
+- **Lessons** (design v2 `Lessons.dc.html`, §16 D5–D7): one notebook per lesson with done / watching /
+  not started; the lesson page plays the video inside the page with the platform's player and a **moving
+  watermark of the student code and name** (anti-leak). A lesson counts as watched from the player's own
+  progress (the client cannot mark it done), and the first watch earns points. Materials sit in one small
+  row; there is no quiz button on the lesson page.
 - **تحليلاتي** (`Analytics.dc.html`): per stage. Basics: average quiz points, quizzes done,
   lessons done, attendance, points + rank, quiz % trend, progress per section, lesson map.
   Advanced: average scaled, best mock, mocks done, attendance, points, scaled-score trend,
@@ -312,7 +319,7 @@ Design: `Admin-Attendance.dc.html`, `Student-Live.dc.html`.
 - **Add student**: since Phase R the quick add (`design/v2/Main` `add` / `paste`, DECISIONS R6-15):
   group, then one by one with Enter, a pasted list checked line by line, or the Excel import;
   code + password shown once with a wa.me button and «تراجع». The form with every field
-  (`Admin-AddStudent.dc.html`) stays behind «عايزة تكتبي كل بياناته؟».
+  (old design `design/old/Admin-AddStudent.dc.html`) stays behind «عايزة تكتبي كل بياناته؟».
 - **Reports** (`Admin-Reports.dc.html`): group performance, attendance grid, parent monthly
   report (preview + per-parent WhatsApp button), exam results, subscriptions. Export Excel
   and PDF with the existing `excel_style.py` / `pdf_report.py` (Arabic font already there).
@@ -322,6 +329,9 @@ Design: `Admin-Attendance.dc.html`, `Student-Live.dc.html`.
   «المظهر» page. Copy says «الباسورد», as the design does (DECISIONS R6-26).
 
 ## 14. Phases
+
+The original plan. Phase R (§16) changed parts of P1–P6 afterwards (no promote, no lanes, parent login by code +
+phone); PROGRESS.md has what was built.
 
 | Phase | Scope |
 |---|---|

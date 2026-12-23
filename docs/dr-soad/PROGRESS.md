@@ -36,7 +36,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | R4 Parent portal (code + phone) | done — 2 parts; backend 464 passed (all 45 files in 6 batches; parent files re-run after part 2), ruff clean (9 old findings), unit 107/107, lint + build green, preview checked | R4 (1/2), R4 (2/2) |
 | R5 Design system v2 | done — backend 472 passed (all 46 files in 5 batches, after part 3), ruff clean (9 old findings), unit 119/119, lint + build green, preview checked (motion, charts, reduced motion) | R5 (1/3), R5 (2/3), R5 (3/3) |
 | R6 Page-by-page pass | done — 8 parts; backend 486 passed (49 files in 5 batches), ruff clean (9 old findings), unit 140/140, lint + build green, every screen previewed at 1280 / 390 / 360, Playwright green (screens + exam runner) | R6 (1/n) … R6 (8/8) |
-| R7 Cleanup | in progress — parts 1–2 done (dead code, tokens, packages, ruff, audits, wording; tables listed in QUESTIONS 11, nothing dropped) | R7 (1/3), R7 (2/3) |
+| R7 Cleanup | done — 3 parts; backend 482 passed (49 files in 5 batches), ruff `F,E9` clean, unit 141/141, lint + build green, Playwright screens + exam runner + the click-through green; tables listed in QUESTIONS 11, nothing dropped | R7 (1/3), R7 (2/3), R7 (3/3) |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -380,7 +380,7 @@ written, so R4 only moves them behind the new parent login.
   - [x] Part 8 Playwright (DECISIONS R6-29): new `e2e/screens.spec.ts` (3 public, 12 admin, 8 student screens at 1280 and
     390, light and dark: 6 tests, 92 screenshots) and `e2e/exam-runner.spec.ts` brought up to the current runner. Both
     green on an isolated E2E stack (`drsoad_e2e`, backend :8001, `next dev` :3001), stopped afterwards.
-- [ ] R7 cleanup (DECISIONS R7-1 … R7-4)
+- [x] R7 cleanup (DECISIONS R7-1 … R7-7)
   - [x] Part 1 dead code, tokens, packages: `is_preview` out of the API; the six admin course routes no screen calls;
     seven unused backend helpers; `coming-soon`, `stat-tile`, `progress-ring`, `courseTag`, six hooks, ten types and
     four UI exports; 55 unused CSS tokens; 12 npm packages and `nh3` / `pytest-asyncio`. Ruff `F,E9` clean (the nine
@@ -390,4 +390,12 @@ written, so R4 only moves them behind the new parent login.
     the student report (JSON, Excel, PDF) and the student hero name the stage; two missed frontend lines fixed.
     Tests: `test_admin_reports.py` checks the stage names; `test_student_import.py` and `unit/groups.test.ts` follow
     the new wording.
-  - [ ] Part 3 docs (SPEC, README, ARCHITECTURE, DESIGN, SECURITY; old designs to `design/old/`) and the final check
+  - [x] Part 3 docs and the final check (DECISIONS R7-6, R7-7): SPEC, README, ARCHITECTURE, DESIGN, SECURITY and
+    LANDING_PAGE describe the platform as it is; the six replaced designs are in `design/old/`. Final check on the
+    isolated E2E stack (`drsoad_e2e`, backend :8001, `next dev` :3001, stopped afterwards): `screens.spec.ts` 6 passed
+    (3 public, 12 admin, 8 student screens at 1280 / 390, light and dark), `exam-runner.spec.ts` 1 passed, and the
+    brief's click-through (a throwaway Playwright script in `e2e/.artifacts/`) passed: new Basics group → two students
+    by quick add → both moved to a new Advanced group → one watches an Advanced lesson (the player's heartbeat; the
+    run doesn't load YouTube) and gets 20 points → takes a quiz in the runner → report 100% → guardian phone + portal
+    switch → the parent logs in with code + phone and adds the second child. Found and fixed: the next-exam card
+    called a Basics quiz «الموك الجاي»; asked: QUESTIONS 12.

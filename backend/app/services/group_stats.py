@@ -1,4 +1,4 @@
-"""Group cards for the groups screen (docs/dr-soad/SPEC.md §4, design Admin-Groups.dc.html).
+"""Group cards for the groups screen (docs/dr-soad/SPEC.md §4, design v2 Main.dc.html `groups`).
 
 Every number is about the group's *current* course and its current members:
 - progress: Basics = lessons finished per student on average, out of the course's lessons;

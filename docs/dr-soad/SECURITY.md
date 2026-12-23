@@ -478,3 +478,25 @@ Still open, by design or for later:
 - The login page shows only the backend's one message (or the lock), so the page itself can't tell a known code from
   an unknown one. The add-child sheet's answers come from the backend too.
 - WhatsApp buttons (help, renewal, the admin's portal link) open wa.me with a ready message; nothing is sent.
+
+### R6 — page-by-page pass
+- Per-student reopen (`GET /admin/exams/{id}/late`, `POST /admin/exams/{id}/reopen`): admin only (a student gets
+  403, an unknown exam 404; tested), only for a student who is really late on that exam (`STUDENT_NOT_LATE` otherwise), one open
+  try per student (a partial unique index; a double click gets `ATTEMPT_ALREADY_OPEN`), audited as
+  `exam.attempt.reopen` with the reason. A reopened try awards no points.
+- Quick add (`/admin/students`, paste or one by one) is admin only and checks every row before adding any.
+- The new aggregated screens keep one request each and a flat query count as rows grow (students folders, student
+  file, group file, announcements list, live list; tests in `test_students_folders_r6.py`, `test_group_file_r6.py`,
+  `test_announcements.py`, `test_query_counts.py`).
+
+### R7 — clean-up
+- Less surface: the admin course routes no screen used (list, create, rename, delete preview, delete with cascade,
+  students list) are gone; stage courses are made only by `services/stages.stage_course`. `lessons.is_preview` is no
+  longer accepted or returned. Unused helpers, hooks, components, CSS tokens and 14 packages (12 npm, `nh3`,
+  `pytest-asyncio`) were removed (DECISIONS R7-1, R7-3).
+- Audits: `npm audit` 0 vulnerabilities. `pip-audit`: one advisory, Pillow 13.0.0 CVE-2026-137940 (`ImageMath`
+  integer divide overflow from a crafted mode-`I` TIFF), no fixed release yet. Not reachable: the app never calls
+  `ImageMath`, and `storage_r2._reencode_image` opens an upload with only its declared decoder (JPEG, PNG or WebP),
+  so a TIFF is never parsed. Re-run `pip-audit` when Pillow ships a fix.
+- Ruff correctness rules (`F`, `E9`) are clean. Nothing in the database was dropped or changed; the tables and
+  columns no longer read are listed in QUESTIONS 11.

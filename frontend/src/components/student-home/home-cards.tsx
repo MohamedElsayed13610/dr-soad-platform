@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, PlayCircle } from "lucide-react";
 import { cairoDayMonth, cairoWeekdayTime, formatCairo } from "@/lib/cairo-time";
 import { scoreTone } from "@/lib/stickers";
+import { nextExamWords } from "@/lib/student-home";
 import { cn } from "@/lib/utils";
 import type { CourseStage } from "@/lib/courses";
 import { morphCard, morphName } from "@/lib/motion";
@@ -17,10 +18,9 @@ const TONE: Record<ReturnType<typeof scoreTone>, string> = {
 
 const card = "ds-tap ds-rise rounded-[30px] transition-[transform,translate,scale,rotate,box-shadow] duration-[350ms] ease-[var(--ease)] hover:-translate-y-[5px] hover:shadow-[0_26px_50px_-28px_rgb(58_18_64/0.4)]";
 
-/** Pink card: the next quiz (Basics) or mock (Advanced) with its call to action. */
+/** Pink card: the next quiz or mock with its call to action. */
 export function NextExamCard({ exam, stage }: { exam: StudentExamCard; stage: CourseStage | null }) {
-  const kicker = stage === "advanced" ? "الموك الجاي" : stage === "basics" ? "الكويز الجاي" : "الامتحان الجاي";
-  const cta = stage === "advanced" ? "ادخل الموك" : stage === "basics" ? "ابدأ الكويز" : "ابدأ الامتحان";
+  const { kicker, cta } = nextExamWords(exam.kind, stage);
   const meta = [`${exam.question_count} سؤال`, `${exam.duration} دقيقة`, exam.ends_at ? `مفتوح لحد ${cairoWeekdayTime(exam.ends_at)}` : null].filter(Boolean).join(" · ");
   return (
     <section aria-label={kicker} className={cn(card, "relative min-h-[240px] overflow-hidden bg-accent p-7 text-on-accent lg:col-span-5")}>

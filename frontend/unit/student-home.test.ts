@@ -1,7 +1,7 @@
 // Student home helpers (P1): hero title per stage, Arabic number agreement, board rows, stickers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACCESS_BLOCKED, blockedAsk, heroTitle, lessonsLeftText, visibleRows } from "../src/lib/student-home.ts";
+import { ACCESS_BLOCKED, blockedAsk, heroTitle, lessonsLeftText, nextExamWords, visibleRows } from "../src/lib/student-home.ts";
 import { medalFor, scoreTone, stickerLook, trendText } from "../src/lib/stickers.ts";
 
 const card = (over: Record<string, unknown> = {}) =>
@@ -22,6 +22,13 @@ test("hero title follows the current stage (design Student-Home)", () => {
   assert.equal(heroTitle(card({ stage: "advanced" }), undefined), "إنت في الأدفانسد");
   assert.equal(heroTitle(card({ stage: null, group_name: "SAT" }), undefined), "إنت في جروب SAT");
   assert.equal(heroTitle(null, undefined), "مستنيين نضيفك لجروب");
+});
+
+test("the next-exam card names the exam's kind, not the student's stage", () => {
+  assert.deepEqual(nextExamWords("basic", "advanced"), { kicker: "الكويز الجاي", cta: "ابدأ الكويز" });
+  assert.deepEqual(nextExamWords("mock", "basics"), { kicker: "الموك الجاي", cta: "ادخل الموك" });
+  assert.equal(nextExamWords(undefined, "advanced").kicker, "الموك الجاي");
+  assert.equal(nextExamWords(undefined, null).kicker, "الامتحان الجاي");
 });
 
 test("board shows the top 8, or the top 7 plus a gap and my row", () => {

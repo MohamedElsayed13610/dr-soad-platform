@@ -1,6 +1,7 @@
 // Pure helpers for the student home (design Student-Home); unit-tested in unit/student-home.test.ts.
 import { whatsappWithText } from "@/lib/parent";
-import type { AccessBlockedReason, CourseCard, LeaderboardRow, PointsCardOut } from "@/lib/types";
+import type { CourseStage } from "@/lib/courses";
+import type { AccessBlockedReason, CourseCard, LeaderboardRow, PointsCardOut, StudentExamCard } from "@/lib/types";
 
 /** Why the home is closed, in her words, and what the WhatsApp message asks (PHASE-R R6). */
 export const ACCESS_BLOCKED: Record<AccessBlockedReason, { text: string; ask: string }> = {
@@ -22,6 +23,15 @@ export function lessonsLeftText(n: number): string {
   if (n === 2) return "فاضلك درسين";
   if (n <= 10) return `فاضلك ${n} دروس`;
   return `فاضلك ${n} درس`;
+}
+
+/** The next-exam card's words. They follow the exam (a quiz is never called a mock, even for a student
+ * already in Advanced, who can still open the Basics quizzes); the student's stage only when the kind is unknown. */
+export function nextExamWords(kind: StudentExamCard["kind"], stage: CourseStage | null): { kicker: string; cta: string } {
+  const which = kind === "mock" ? "mock" : kind === "basic" ? "quiz" : stage === "advanced" ? "mock" : stage === "basics" ? "quiz" : "exam";
+  if (which === "mock") return { kicker: "الموك الجاي", cta: "ادخل الموك" };
+  if (which === "quiz") return { kicker: "الكويز الجاي", cta: "ابدأ الكويز" };
+  return { kicker: "الامتحان الجاي", cta: "ابدأ الامتحان" };
 }
 
 export function heroTitle(points: PointsCardOut | null, course: CourseCard | undefined): string {
