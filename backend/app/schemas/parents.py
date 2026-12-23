@@ -106,6 +106,7 @@ class ParentChildOverview(BaseModel):
     track: str | None
     stage: str | None
     group_name: str | None
+    group_color_key: int | None = None  # the folder card's colour pair (PHASE-R R5.2); None without a group
     schedule_text: str = ""
     basics_average: int | None = None  # the stage note once in advanced
     lessons_done: int | None = None  # basics

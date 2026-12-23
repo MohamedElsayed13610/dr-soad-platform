@@ -59,6 +59,7 @@ export interface StudentRow {
 export interface StudentGroupSummary {
   id: number;
   name: string;
+  color_key: number;
 }
 
 export interface StudentEnrollment {
@@ -116,6 +117,8 @@ export interface StudentOverview {
     course_title: string | null;
     stage: CourseStage | null;
     track: CourseTrack | null;
+    /** The group's object colour pair, 0–7 (lib/object-palette.ts). */
+    color_key: number;
   } | null;
   points: { points: number; rank: number; of: number } | null;
   attendance: {
@@ -228,6 +231,8 @@ export interface AdminGroup {
   track: CourseTrack | null;
   stage: CourseStage | null;
   schedule_text: string;
+  /** The group's object colour pair, 0–7 (lib/object-palette.ts). */
+  color_key: number;
 }
 
 /** One card in the groups screen's Basics / Advanced lanes (GET /admin/groups/board). */
@@ -245,6 +250,7 @@ export interface GroupCard {
   progress_percent: number;
   attendance_percent: number | null;
   average_percent: number | null;
+  color_key: number;
 }
 
 export interface GroupsBoard {

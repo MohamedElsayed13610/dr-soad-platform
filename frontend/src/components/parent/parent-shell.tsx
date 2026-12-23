@@ -37,7 +37,7 @@ export function ParentShell({ children }: { children: React.ReactNode }) {
   const { data, error, isPending, refetch } = useParentOverview(picked);
 
   return (
-    <div className="flex min-h-dvh justify-center bg-bg text-text">
+    <div className="ds-wash flex min-h-dvh justify-center text-text">
       <div className="flex w-full max-w-[480px] flex-col">
         <main className="flex flex-1 flex-col gap-4 px-[18px] pb-[104px] pt-5">
           <header className="flex items-center justify-between gap-2.5">

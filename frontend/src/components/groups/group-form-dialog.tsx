@@ -7,9 +7,10 @@ import { Input, Label } from "@/components/ui/input";
 import type { GroupPayload } from "@/hooks/use-groups";
 import type { CourseStage, CourseTrack } from "@/lib/courses";
 import { groupFormError, studentCount } from "@/lib/groups";
+import { OBJECT_PAIRS, pairBackground } from "@/lib/object-palette";
 import { cn } from "@/lib/utils";
 
-export type GroupFormValues = Required<Pick<GroupPayload, "name" | "track" | "stage" | "schedule_text">>;
+export type GroupFormValues = Required<Pick<GroupPayload, "name" | "track" | "stage" | "schedule_text">> & { color_key?: number };
 
 const TRACK_OPTIONS: [CourseTrack, string][] = [["est", "EST"], ["sat", "SAT"]];
 const STAGE_OPTIONS: [CourseStage, string][] = [["basics", "بيزكس"], ["advanced", "أدفانسد"]];
@@ -45,6 +46,40 @@ function Segments<T extends string>({ label, options, value, onChange }: { label
   );
 }
 
+/** The box colour (PHASE-R R5.2). Nothing picked on a new group: it takes the next colour in turn. */
+function ColorPicker({ value, onChange, automatic }: { value: number | null; onChange: (v: number) => void; automatic: boolean }) {
+  const picked = value === null ? null : OBJECT_PAIRS[value];
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label id="group-color-label">اللون</Label>
+      <div role="radiogroup" aria-labelledby="group-color-label" className="flex flex-wrap gap-1">
+        {OBJECT_PAIRS.map((pair, i) => {
+          const on = i === value;
+          return (
+            <button
+              key={pair.front}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={pair.name}
+              title={pair.name}
+              onClick={() => onChange(i)}
+              className="flex size-11 items-center justify-center rounded-full"
+            >
+              <span
+                aria-hidden
+                className={cn("size-8 rounded-full transition-transform duration-200", on ? "scale-110 ring-[3px] ring-text ring-offset-2 ring-offset-surface" : "")}
+                style={{ background: pairBackground(pair) }}
+              />
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-[13px] text-text-muted">{picked ? `${picked.name}: للصندوق وفولدرات طلبته.` : automatic ? "لو ما اخترتيش، هياخد اللون اللي عليه الدور." : ""}</p>
+    </div>
+  );
+}
+
 /** Name, track + stage and schedule of a group (SPEC §16 D3: the stage is picked here, never a
  * course). Used to create, to edit, and as «جروب جديد» when moving picked students (`moving`). */
 export function GroupFormDialog({
@@ -62,7 +97,7 @@ export function GroupFormDialog({
   onOpenChange: (open: boolean) => void;
   title: string;
   submitLabel?: string;
-  initial?: { name: string; track: CourseTrack | null; stage: CourseStage | null; schedule_text: string };
+  initial?: { name: string; track: CourseTrack | null; stage: CourseStage | null; schedule_text: string; color_key?: number };
   /** How many picked students go to the new group (design start="move"). */
   moving?: number;
   pending: boolean;
@@ -71,6 +106,7 @@ export function GroupFormDialog({
 }) {
   const [track, setTrack] = useState<CourseTrack>(initial?.track ?? "est");
   const [stage, setStage] = useState<CourseStage>(initial?.stage ?? "basics");
+  const [color, setColor] = useState<number | null>(initial?.color_key ?? null);
   const [nameError, setNameError] = useState("");
 
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -78,7 +114,9 @@ export function GroupFormDialog({
     const form = new FormData(e.currentTarget);
     const name = String(form.get("name") || "").trim();
     if (!name) return setNameError("اكتبي اسم الجروب");
-    onSubmit({ name, track, stage, schedule_text: String(form.get("schedule_text") || "").trim() });
+    const values: GroupFormValues = { name, track, stage, schedule_text: String(form.get("schedule_text") || "").trim() };
+    if (color !== null) values.color_key = color;
+    onSubmit(values);
   }
 
   const sub = initial
@@ -117,6 +155,7 @@ export function GroupFormDialog({
             <Label htmlFor="group-schedule">الميعاد</Label>
             <Input id="group-schedule" name="schedule_text" maxLength={200} defaultValue={initial?.schedule_text} placeholder="مثال: الخميس، 6:00 م" />
           </div>
+          <ColorPicker value={color} onChange={setColor} automatic={!initial} />
           {nameError || apiError ? <p role="alert" className="text-body-sm text-danger-fg">{nameError || apiError}</p> : null}
           <div className="flex gap-2">
             <Button loading={pending} className="flex-1">{save}</Button>

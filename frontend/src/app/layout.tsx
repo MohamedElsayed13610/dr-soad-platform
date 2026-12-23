@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { readex, spaceGrotesk } from "@/lib/fonts";
+import { lalezar, playpen, readex, spaceGrotesk } from "@/lib/fonts";
 import { themeBootstrapScript } from "@/lib/theme-script";
 import { Providers } from "@/app/providers";
 import "@/styles/globals.css";
@@ -14,13 +14,13 @@ export const viewport: Viewport = {
   initialScale: 1,
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#fff8f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#17121a" },
+    { media: "(prefers-color-scheme: dark)", color: "#150a1b" },
   ],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" className={`${readex.variable} ${spaceGrotesk.variable}`} suppressHydrationWarning>
+    <html lang="ar" dir="rtl" className={`${readex.variable} ${spaceGrotesk.variable} ${lalezar.variable} ${playpen.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
       </head>

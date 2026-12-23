@@ -164,7 +164,7 @@ export default function GroupDetailPage() {
         onOpenChange={setEditOpen}
         title="عدّلي الجروب"
         submitLabel="احفظي"
-        initial={{ name: group.name, track: group.track, stage: group.stage, schedule_text: group.schedule_text }}
+        initial={{ name: group.name, track: group.track, stage: group.stage, schedule_text: group.schedule_text, color_key: group.color_key }}
         pending={updateGroup.isPending}
         error={updateGroup.error}
         onSubmit={saveGroup}

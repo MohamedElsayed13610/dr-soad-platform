@@ -41,15 +41,17 @@
   --n-800: #3a1240;
   --n-900: #2a0c30;
 
-  /* --- Semantic tokens (light) --- */
-  --bg: var(--n-50);
+  /* --- Semantic tokens (light) ---
+     Design v2 (PHASE-R R5.1): the page is the theme's page colour one warm step deeper, so white
+     panels stand off it (design #F6F1E8); plum-grey lines and a darker muted text. */
+  --bg: color-mix(in srgb, var(--n-50), #5a3a2a 4%);
   --surface: #ffffff;
-  --surface-2: #fdf4f6;
+  --surface-2: #f1e8f3;
   --surface-raised: #ffffff;
-  --border: var(--n-200);
-  --border-strong: var(--n-300);
-  --text: var(--n-900);
-  --text-muted: var(--n-500);
+  --border: #e1d3e5;
+  --border-strong: #d3bfd9;
+  --text: #2a0b2e;
+  --text-muted: #664a6d;
   --text-subtle: var(--n-400);
 
   /* Theme-driven (BrandingEffect sets these from the selected preset) */
@@ -72,7 +74,32 @@
   --accent-fg: #b0426a;
   --on-accent: var(--theme-on-accent);
 
-  --ring: var(--theme-accent);
+  /* Focus ring: the theme's main colour on the light page (a pale accent such as lime can't be seen
+     there, design v2 --at), the accent in dark mode. */
+  --ring: var(--theme-bg);
+
+  /* --- Design v2 surfaces (PHASE-R R5.1) ---
+     The page wash: two large tints over the page, from the theme's colours. */
+  --wash:
+    radial-gradient(900px 520px at 100% 0%, color-mix(in srgb, var(--theme-bg) 7%, #fbe9f8) 0%, transparent 70%),
+    radial-gradient(760px 520px at 0% 100%, color-mix(in srgb, var(--theme-accent) 22%, var(--bg)) 0%, transparent 70%),
+    var(--bg);
+  /* Panel and object elevation (design --sh / --fsh), plum-tinted from the theme. */
+  --sh: 0 1px 2px color-mix(in srgb, var(--theme-bg-deep) 5%, transparent), 0 12px 28px color-mix(in srgb, var(--theme-bg-deep) 9%, transparent);
+  --fsh: 0 12px 20px color-mix(in srgb, var(--theme-bg-deep) 24%, transparent);
+  /* Paper on objects (folder sheet, notebook label, box label): light in both themes, dark ink. */
+  --obj-paper: #fffdf7;
+  --obj-paper-2: #e9e2d3;
+  --obj-paper-ink: #2a0b2e;
+  --obj-paper-muted: #6b5a6e;
+  /* Admin rail and student dock: light in light mode (design v2), the theme's deep colour family in dark. */
+  --rail: var(--surface);
+  --rail-fg: var(--text);
+  --rail-muted: var(--text-muted);
+  --rail-line: var(--border);
+  --rail-hover: var(--surface-2);
+  --dock: color-mix(in srgb, var(--surface) 94%, transparent);
+  --dock-shadow: 0 18px 40px -18px color-mix(in srgb, var(--theme-bg-deep) 35%, transparent);
 
   /* --- Status colours (never change with the theme — SPEC §2) --- */
   --success-fg: #17663c;
@@ -135,9 +162,10 @@
   --radius-xl: 28px;
   --radius-full: 9999px;
 
-  --shadow-1: 0 1px 2px rgb(58 18 64 / 0.06), 0 1px 3px rgb(58 18 64 / 0.04);
-  --shadow-2: 0 12px 24px -12px rgb(58 18 64 / 0.35);
-  --shadow-3: 0 24px 44px -26px rgb(58 18 64 / 0.55);
+  /* Every panel sits on --sh (design v2); 2 and 3 are the raised steps (menus, dialogs). */
+  --shadow-1: var(--sh);
+  --shadow-2: 0 1px 2px color-mix(in srgb, var(--theme-bg-deep) 6%, transparent), 0 16px 32px -10px color-mix(in srgb, var(--theme-bg-deep) 28%, transparent);
+  --shadow-3: 0 24px 44px -20px color-mix(in srgb, var(--theme-bg-deep) 50%, transparent);
 
   --t-fast: 120ms;
   --t: 200ms;
@@ -147,6 +175,9 @@
   --font-sans: var(--font-readex), system-ui, sans-serif;
   --font-num: var(--font-space-grotesk), var(--font-readex), system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  /* Design v2: page titles and names on objects; handwritten bits (sticker names, the note). */
+  --font-display: var(--font-lalezar), var(--font-readex), system-ui, sans-serif;
+  --font-hand: var(--font-playpen), var(--font-readex), cursive;
 
   color-scheme: light;
 }
@@ -155,23 +186,40 @@
    Surfaces from the Admin-Appearance dark preview. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #17121a;
-    --surface: #221b26;
-    --surface-2: #2e2533;
-    --surface-raised: #2a2230;
-    --border: #3a2e40;
-    --border-strong: #4a3c52;
-    --text: #f4edf5;
-    --text-muted: #c4a9b8;
-    --text-subtle: #9c8494;
-    --primary-soft: #2e2533;
+    /* Design v2 dark (PHASE-R R5.1): one more step between page, panels and lines; lighter muted text. */
+    --bg: #150a1b;
+    --surface: #24132f;
+    --surface-2: #33203f;
+    --surface-raised: #2c1838;
+    --border: #523764;
+    --border-strong: #6a4a7c;
+    --text: #f8f1fb;
+    --text-muted: #cdbad6;
+    --text-subtle: #a58fb1;
+    --primary-soft: #33203f;
     --primary-soft-fg: #f3b6c6;
-    --accent-soft: #2e2533;
+    --accent-soft: #33203f;
     --accent-fg: #f3b6c6;
+    --ring: var(--theme-accent);
+    --wash:
+      radial-gradient(900px 520px at 100% 0%, color-mix(in srgb, var(--theme-bg) 60%, #150a1b) 0%, transparent 70%),
+      radial-gradient(760px 520px at 0% 100%, color-mix(in srgb, var(--theme-bg) 30%, #1a0c2e) 0%, transparent 70%),
+      #150a1b;
+    --sh: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 14px 30px rgb(0 0 0 / 0.3);
+    --fsh: 0 14px 22px rgb(0 0 0 / 0.45);
+    --obj-paper: #f1e9dc;
+    --obj-paper-2: #d9cfc0;
+    --rail: color-mix(in srgb, var(--theme-bg-deep) 40%, #150a1b);
+    --rail-fg: #f8f1fb;
+    --rail-muted: #cdbad6;
+    --rail-line: #3a2247;
+    --rail-hover: rgb(255 255 255 / 0.07);
+    --dock: color-mix(in srgb, color-mix(in srgb, var(--theme-bg) 30%, #24132f) 92%, transparent);
+    --dock-shadow: 0 24px 50px -20px rgb(0 0 0 / 0.6);
     --success-soft: rgba(47, 181, 114, 0.18);
     --warning-soft: rgba(233, 162, 59, 0.18);
     --danger-soft: rgba(229, 83, 75, 0.18);
-    --info-soft: #2e2533;
+    --info-soft: #33203f;
     --info-fg: #f3b6c6;
     /* Status text on dark tints, from the design's dark lane (Admin-Groups). */
     --success-fg: #9bebc4;
@@ -180,39 +228,56 @@
     --neutral-fg: #c4a9b8;
     --accent-violet-fg: #e4bdf0;
     --accent-violet-soft: rgb(199 125 219 / 0.18);
-    --neutral-soft: #2e2533;
-    --paper: #1b1520;
-    --paper-sheet: #241c29;
-    --paper-line: #3a2e40;
-    --paper-ink: #f4edf5;
-    --paper-muted: #7d6c85;
-    --res-skip: #7d6c85;
+    --neutral-soft: #33203f;
+    --paper: #1c0f24;
+    --paper-sheet: #24132f;
+    --paper-line: #3f2a4c;
+    --paper-ink: #f8f1fb;
+    --paper-muted: #8f7a9b;
+    --res-skip: #8f7a9b;
     --res-wrong-soft: #b9645e;
-    --shadow-1: 0 0 0 1px var(--border);
-    --shadow-2: 0 0 0 1px var(--border), 0 6px 16px rgb(0 0 0 / 0.3);
-    --shadow-3: 0 0 0 1px var(--border), 0 20px 48px rgb(0 0 0 / 0.45);
+    --shadow-1: var(--sh);
+    --shadow-2: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 8px 20px rgb(0 0 0 / 0.4);
+    --shadow-3: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 20px 48px rgb(0 0 0 / 0.5);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #17121a;
-  --surface: #221b26;
-  --surface-2: #2e2533;
-  --surface-raised: #2a2230;
-  --border: #3a2e40;
-  --border-strong: #4a3c52;
-  --text: #f4edf5;
-  --text-muted: #c4a9b8;
-  --text-subtle: #9c8494;
-  --primary-soft: #2e2533;
+  /* Design v2 dark (PHASE-R R5.1): one more step between page, panels and lines; lighter muted text. */
+  --bg: #150a1b;
+  --surface: #24132f;
+  --surface-2: #33203f;
+  --surface-raised: #2c1838;
+  --border: #523764;
+  --border-strong: #6a4a7c;
+  --text: #f8f1fb;
+  --text-muted: #cdbad6;
+  --text-subtle: #a58fb1;
+  --primary-soft: #33203f;
   --primary-soft-fg: #f3b6c6;
-  --accent-soft: #2e2533;
+  --accent-soft: #33203f;
   --accent-fg: #f3b6c6;
+  --ring: var(--theme-accent);
+  --wash:
+    radial-gradient(900px 520px at 100% 0%, color-mix(in srgb, var(--theme-bg) 60%, #150a1b) 0%, transparent 70%),
+    radial-gradient(760px 520px at 0% 100%, color-mix(in srgb, var(--theme-bg) 30%, #1a0c2e) 0%, transparent 70%),
+    #150a1b;
+  --sh: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 14px 30px rgb(0 0 0 / 0.3);
+  --fsh: 0 14px 22px rgb(0 0 0 / 0.45);
+  --obj-paper: #f1e9dc;
+  --obj-paper-2: #d9cfc0;
+  --rail: color-mix(in srgb, var(--theme-bg-deep) 40%, #150a1b);
+  --rail-fg: #f8f1fb;
+  --rail-muted: #cdbad6;
+  --rail-line: #3a2247;
+  --rail-hover: rgb(255 255 255 / 0.07);
+  --dock: color-mix(in srgb, color-mix(in srgb, var(--theme-bg) 30%, #24132f) 92%, transparent);
+  --dock-shadow: 0 24px 50px -20px rgb(0 0 0 / 0.6);
   --success-soft: rgba(47, 181, 114, 0.18);
   --warning-soft: rgba(233, 162, 59, 0.18);
   --danger-soft: rgba(229, 83, 75, 0.18);
-  --info-soft: #2e2533;
+  --info-soft: #33203f;
   --info-fg: #f3b6c6;
   /* Status text on dark tints, from the design's dark lane (Admin-Groups). */
   --success-fg: #9bebc4;
@@ -221,17 +286,17 @@
   --neutral-fg: #c4a9b8;
   --accent-violet-fg: #e4bdf0;
   --accent-violet-soft: rgb(199 125 219 / 0.18);
-  --neutral-soft: #2e2533;
-  --paper: #1b1520;
-  --paper-sheet: #241c29;
-  --paper-line: #3a2e40;
-  --paper-ink: #f4edf5;
-  --paper-muted: #7d6c85;
-  --res-skip: #7d6c85;
+  --neutral-soft: #33203f;
+  --paper: #1c0f24;
+  --paper-sheet: #24132f;
+  --paper-line: #3f2a4c;
+  --paper-ink: #f8f1fb;
+  --paper-muted: #8f7a9b;
+  --res-skip: #8f7a9b;
   --res-wrong-soft: #b9645e;
-  --shadow-1: 0 0 0 1px var(--border);
-  --shadow-2: 0 0 0 1px var(--border), 0 6px 16px rgb(0 0 0 / 0.3);
-  --shadow-3: 0 0 0 1px var(--border), 0 20px 48px rgb(0 0 0 / 0.45);
+  --shadow-1: var(--sh);
+  --shadow-2: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 8px 20px rgb(0 0 0 / 0.4);
+  --shadow-3: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 20px 48px rgb(0 0 0 / 0.5);
   color-scheme: dark;
 }
 
@@ -295,6 +360,16 @@
   --color-violet-soft: var(--accent-violet-soft);
   --color-accent-wash: var(--accent-wash);
   --color-accent-wash-line: var(--accent-wash-line);
+  --color-obj-paper: var(--obj-paper);
+  --color-obj-paper-2: var(--obj-paper-2);
+  --color-obj-paper-ink: var(--obj-paper-ink);
+  --color-obj-paper-muted: var(--obj-paper-muted);
+  --color-rail: var(--rail);
+  --color-rail-fg: var(--rail-fg);
+  --color-rail-muted: var(--rail-muted);
+  --color-rail-line: var(--rail-line);
+  --color-rail-hover: var(--rail-hover);
+  --color-dock: var(--dock);
 
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
@@ -304,6 +379,11 @@
   --font-sans: var(--font-sans);
   --font-num: var(--font-num);
   --font-mono: var(--font-mono);
+  --font-display: var(--font-display);
+  --font-hand: var(--font-hand);
+
+  --shadow-sh: var(--sh);
+  --shadow-fsh: var(--fsh);
 }
 
 /* ==========================================================================
@@ -320,6 +400,8 @@
 
   html {
     color-scheme: light dark;
+    /* Lalezar has one weight and Playpen one: never fake a bold. */
+    font-synthesis-weight: none;
   }
 
   body {
@@ -350,6 +432,20 @@
     font: inherit;
     color: inherit;
   }
+}
+
+/* The page wash (design v2 --wash) behind a full-page shell. A fixed layer, so scrolling doesn't
+   repaint it; the shell isolates so the layer stays behind its content. */
+.ds-wash {
+  isolation: isolate;
+}
+.ds-wash::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--wash);
+  pointer-events: none;
 }
 
 /* LTR islands inside the RTL page (DESIGN.md §5): exam content, codes, emails, URLs, numbers. */
@@ -387,15 +483,18 @@
 /* Type scale as component classes: their size/colour defaults apply, and a utility next to
    them (text-danger-fg, text-xs, …) still wins. */
 @layer components {
+  /* Page titles use the display font (design v2: Lalezar, one weight). */
   .text-display {
-    font-size: clamp(28px, 4vw, 40px);
-    line-height: 1.25;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: clamp(34px, 5vw, 52px);
+    line-height: 1.2;
+    font-weight: 400;
   }
   .text-h1 {
-    font-size: clamp(24px, 3vw, 30px);
-    line-height: 1.3;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-size: clamp(28px, 3.6vw, 38px);
+    line-height: 1.25;
+    font-weight: 400;
   }
   .text-h2 {
     font-size: 22px;

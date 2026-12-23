@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from enum import Enum
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text, UniqueConstraint
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -17,7 +17,10 @@ if TYPE_CHECKING:
 
 class StudentGroup(Base, TimestampMixin):
     __tablename__ = "student_groups"
-    __table_args__ = (UniqueConstraint("academy_id", "name", name="uq_group_academy_name"),)
+    __table_args__ = (
+        UniqueConstraint("academy_id", "name", name="uq_group_academy_name"),
+        CheckConstraint("color_key BETWEEN 0 AND 7", name="ck_group_color_key"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     academy_id: Mapped[int] = mapped_column(ForeignKey("academies.id", ondelete="RESTRICT"), index=True)
@@ -27,6 +30,8 @@ class StudentGroup(Base, TimestampMixin):
     # SPEC §16 D3: the group's stage course (track + stage picked on the group; `services/stages.py`).
     course_id: Mapped[int | None] = mapped_column(ForeignKey("courses.id", ondelete="SET NULL"), nullable=True, index=True)
     schedule_text: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    # PHASE-R R5.2: one of the eight object colour pairs (frontend lib/object-palette.ts), round-robin on create.
+    color_key: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
 
 
 class GroupMembership(Base):

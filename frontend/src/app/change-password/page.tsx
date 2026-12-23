@@ -47,7 +47,7 @@ export default function ChangePasswordPage() {
   const errorMessage = mismatchError || (mutation.error instanceof ApiError ? mutation.error.message : null);
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-bg px-4">
+    <main className="ds-wash flex min-h-dvh items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center justify-between">
           <Brand compact />

@@ -7,7 +7,7 @@ import {
   dayLabel,
   examScore,
   folderBackground,
-  folderColors,
+  folderPair,
   parentStats,
   renewMessage,
   stageSteps,
@@ -29,13 +29,13 @@ const TONE = {
 
 /** The child's folder: the code on the tab, the name, the group, the stage bars. */
 export function ChildFolder({ o }: { o: ParentOverview }) {
-  const [, glow] = folderColors(o.track);
+  const glow = folderPair(o).deep;
   return (
     <div key={o.child.id} className="ds-rise">
       <div className="inline-block rounded-t-[14px] px-5 py-2 font-num text-[13px] font-semibold text-white" style={{ background: glow }} dir="ltr">
         {o.child.student_code}
       </div>
-      <section aria-label={o.child.full_name} className="rounded-[24px] rounded-ss-none p-5 text-white" style={{ background: folderBackground(o.track) }}>
+      <section aria-label={o.child.full_name} className="rounded-[24px] rounded-ss-none p-5 text-white" style={{ background: folderBackground(o) }}>
         <h1 className="text-[30px] font-bold leading-[1.25]">{o.child.full_name}</h1>
         <p className="mb-4 mt-0.5 text-[15px]"><bdi dir="rtl">{o.group_name ?? "لسه مش في جروب"}</bdi></p>
         <ol className="flex gap-1.5">

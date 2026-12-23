@@ -89,8 +89,10 @@ test("the three numbers", () => {
 });
 
 test("folder and stage bars", () => {
-  assert.match(folderBackground("sat"), /#123E82 34%.*#0A7C92$/);
-  assert.match(folderBackground("est"), /#0A4F6B 34%.*#0C8060$/);
+  // No group: the track's colour (design v2 Parent); with a group: the group's pair.
+  assert.match(folderBackground({ group_color_key: null, track: "sat" }), /#123E82 34%.*#0A7C92$/);
+  assert.match(folderBackground({ group_color_key: null, track: "est" }), /#0A4F6B 34%.*#0C8060$/);
+  assert.match(folderBackground({ group_color_key: 4, track: "est" }), /#8E1838 34%.*#C2510A$/);
   assert.deepEqual(stageSteps("advanced").map((t) => t.on), [true, true, false]);
   assert.deepEqual(stageSteps("basics").map((t) => t.on), [true, false, false]);
   assert.deepEqual(stageSteps(null).map((t) => t.n), ["البيزكس", "الأدفانسد", "الامتحان"]);

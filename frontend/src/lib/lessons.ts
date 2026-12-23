@@ -1,3 +1,4 @@
+import { lessonPair, pairBackground } from "@/lib/object-palette";
 import type { LessonCard } from "@/lib/types";
 
 /** Video time as the design writes it: 4:07, 1:02:09. */
@@ -110,13 +111,7 @@ export function watermarkText(code: string | null | undefined, name: string | nu
   return [code, name ? `\u2068${name}\u2069` : null, date].filter(Boolean).join(" · ");
 }
 
-const COVERS: ReadonlyArray<readonly [string, string]> = [
-  ["#0C8060", "#0A4F6B"], ["#2A52D9", "#3A1D9A"], ["#B02A7E", "#5F1C8A"], ["#C2510A", "#8E1838"],
-  ["#0A7C92", "#123E82"], ["#6A41D4", "#3F2196"], ["#C22D4B", "#7C1A5A"], ["#2F7A2A", "#1F5A3A"],
-];
-
 /** The notebook cover / player background of lesson `number` (design v2 Lessons `duo`). */
 export function coverGradient(number: number): string {
-  const [base, glow] = COVERS[(((number - 1) % COVERS.length) + COVERS.length) % COVERS.length]!;
-  return `radial-gradient(ellipse at 4% 125%, ${glow} 0%, ${glow} 34%, transparent 82%), ${base}`;
+  return pairBackground(lessonPair(number));
 }

@@ -190,7 +190,7 @@ def student_detail(db: Session, student: User) -> StudentDetail:
         StudentEnrollmentOut(course_id=g.course_id, course_title=title, expires_at=g.expires_at, source="group")
         for g, title in grouped
     ]
-    groups = [StudentGroupSummary(id=m.group.id, name=m.group.name) for m in sorted(student.group_memberships, key=lambda m: m.group.name.lower())]
+    groups = [StudentGroupSummary(id=m.group.id, name=m.group.name, color_key=m.group.color_key) for m in sorted(student.group_memberships, key=lambda m: m.group.name.lower())]
 
     row = _to_row(student, profile, len(groups), len({e.course_id for e in enrollments}))
     return StudentDetail(

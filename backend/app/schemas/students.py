@@ -51,6 +51,7 @@ class StudentUpdate(BaseModel):
 class StudentGroupSummary(BaseModel):
     id: int
     name: str
+    color_key: int = 0
 
 
 class StudentEnrollmentOut(BaseModel):
@@ -178,6 +179,7 @@ class OverviewGroupOut(BaseModel):
     course_title: str | None
     stage: Literal["basics", "advanced"] | None
     track: Literal["est", "sat"] | None
+    color_key: int = 0
 
 
 class OverviewPointsOut(BaseModel):

@@ -19,6 +19,22 @@
 >   (`components/brand-mark.tsx`, `app/icon.svg`). Photo: `public/dr-soad.png`.
 > - **Landing page** `/` follows `design/Main.dc.html` exactly (copy and layout).
 
+> **Design v2 (PHASE-R R5, takes precedence over everything above).** Source: `docs/dr-soad/design/v2/`.
+>
+> - **Tokens** (`frontend/src/styles/globals.css`): light page = the theme's page one warm step deeper; lines
+>   `#E1D3E5`; muted `#664A6D`; panel fill `#F1E8F3`. Dark: page `#150A1B`, panels `#24132F` / `#33203F`, line
+>   `#523764`, text `#F8F1FB`, muted `#CDBAD6`. `--wash` (two theme tints over the page, `.ds-wash` on the shells),
+>   `--sh` (every panel, = `--shadow-1`) and `--fsh` (objects), `--obj-paper` / `--obj-paper-2` (paper on objects,
+>   light in both themes), `--rail*` / `--dock` (light rail and dock in light mode). Focus ring: theme main colour
+>   in light mode, accent in dark. Status colours unchanged (green ≥ 80, amber 50–79, red < 50).
+> - **Object palette** (`frontend/src/lib/object-palette.ts`): eight fixed pairs (front / deep, white text on both,
+>   + a light ink for dark pages), blended `radial-gradient(ellipse at 4% 125%, deep 0%, deep 34%, transparent 82%),
+>   front`. Groups store `color_key` (0–7, round-robin on create, picked in the group form); a student's folder, file
+>   header and parent card use their group's pair; lessons take the pair by their order in the stage.
+> - **Fonts**: Lalezar (`font-display`, page titles and names on objects), Playpen Sans Arabic 600 (`font-hand`,
+>   handwriting), Readex Pro for text, Space Grotesk for numbers. One-weight fonts are never faked bold.
+> - The dark-mode line above (`#17121A` …) is replaced by these values.
+
 
 Status: **Draft for approval.** Section 13 of the spec asks for a completely new interface: the prototype's
 features, workflow and Arabic wording stay, its visual design does not.
@@ -120,7 +136,7 @@ progress bar and left edge; the card body stays neutral.
 ### 2.4 Dark mode
 Light is the default. Dark mode follows the OS and can be overridden by a toggle in the profile menu, stored in
 `localStorage` and mirrored to a cookie so the server renders `data-theme` on the first paint (no flash).
-Dark surfaces are deep navy, not pure black, so the brand still reads. Exam question images always sit on a
+Dark surfaces are deep plum, not pure black, so the brand still reads (values: Design v2 block at the top). Exam question images always sit on a
 white plate, in both themes, because the scans have white backgrounds.
 
 ---

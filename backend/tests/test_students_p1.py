@@ -91,7 +91,7 @@ def test_overview_has_group_rank_attendance_and_results(admin_client, db_session
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["student"]["id"] == me.id
-    assert body["group"] == {"id": g["id"], "name": "EST أدفانسد", "schedule_text": "الجمعة · 7:00 م", "course_id": advanced.id, "course_title": "EST Advanced", "stage": "advanced", "track": "est"}
+    assert body["group"] == {"id": g["id"], "name": "EST أدفانسد", "schedule_text": "الجمعة · 7:00 م", "course_id": advanced.id, "course_title": "EST Advanced", "stage": "advanced", "track": "est", "color_key": g["color_key"]}
     assert body["points"] == {"points": 1980, "rank": 2, "of": 3}
 
     att = body["attendance"]

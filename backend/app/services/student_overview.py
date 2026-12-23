@@ -82,6 +82,7 @@ def student_overview(db: Session, student: User) -> StudentOverviewOut:
             id=group.id, name=group.name, schedule_text=group.schedule_text,
             course_id=course.id if course else None, course_title=course.title if course else None,
             stage=course.stage.value if course and course.stage else None, track=course.track.value if course and course.track else None,
+            color_key=group.color_key,
         )
         ranked = _ranked(_member_points(db, group.id))
         me = next((r for r in ranked if r[1] == student.id), None)

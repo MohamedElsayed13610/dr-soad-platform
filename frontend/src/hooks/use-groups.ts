@@ -6,7 +6,7 @@ import type { CourseStage, CourseTrack } from "@/lib/courses";
 import type { AdminGroup, GroupStandings, GroupsBoard, Page, StudentRow } from "@/lib/types";
 
 /** SPEC §16 D3: a group carries a track + stage, never a course. */
-export type GroupPayload = { name: string; description?: string; track?: CourseTrack; stage?: CourseStage; schedule_text?: string };
+export type GroupPayload = { name: string; description?: string; track?: CourseTrack; stage?: CourseStage; schedule_text?: string; color_key?: number };
 
 /** One of the four stages (admin الدروس tabs). `course_id` is null while the stage is duplicated. */
 export type Stage = {
@@ -153,7 +153,7 @@ export function useMoveMember(groupId: number) {
   });
 }
 
-export type MoveTarget = { group_id: number } | { new_group: { name: string; track: CourseTrack; stage: CourseStage; schedule_text: string } };
+export type MoveTarget = { group_id: number } | { new_group: { name: string; track: CourseTrack; stage: CourseStage; schedule_text: string; color_key?: number } };
 
 /** SPEC §16 D4 "انقليهم لجروب جديد": the students move with their points. */
 export function useMoveStudents() {

@@ -58,7 +58,7 @@ export default function ParentLoginPage() {
   }
 
   return (
-    <div className="flex min-h-dvh justify-center bg-bg text-text">
+    <div className="ds-wash flex min-h-dvh justify-center text-text">
       <main className="flex w-full max-w-[480px] flex-col gap-[22px] px-[22px] pb-7 pt-8">
         <Brand />
 

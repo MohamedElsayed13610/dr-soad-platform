@@ -32,6 +32,8 @@ const bottomNav: NavItem[] = [
 
 const itemClass =
   "flex w-[76px] flex-col items-center gap-[3px] rounded-[16px] py-2 text-[10.5px] leading-tight transition-[background,transform] duration-200 hover:scale-[1.06]";
+// Design v2: the rail is light in light mode (surface + border) and deep in dark mode (--rail tokens).
+const idle = "text-rail-muted hover:bg-rail-hover hover:text-rail-fg";
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -53,7 +55,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         href={item.href}
         onClick={() => setMobileOpen(false)}
         aria-current={active ? "page" : undefined}
-        className={`${itemClass} ${active ? "bg-accent text-on-accent" : "text-on-dark-muted hover:bg-on-dark-line"}`}
+        className={`${itemClass} ${active ? "bg-accent text-on-accent" : idle}`}
       >
         <item.icon size={20} aria-hidden />
         {item.label}
@@ -62,23 +64,23 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   };
 
   const rail = (
-    <nav aria-label="قائمة الإدارة" className="flex h-full w-[92px] flex-col items-center gap-1 overflow-y-auto bg-deep py-[18px]">
+    <nav aria-label="قائمة الإدارة" className="flex h-full w-[92px] flex-col items-center gap-1 overflow-y-auto border-e border-rail-line bg-rail py-[18px]">
       <Link href="/admin" aria-label="الرئيسية" className="mb-3" onClick={() => setMobileOpen(false)}>
         <Brand compact />
       </Link>
       {visible(mainNav).map(link)}
       <div className="mt-auto flex flex-col items-center gap-1 pt-3">
         {visible(bottomNav).map(link)}
-        <ThemeToggle className={`${itemClass} text-on-dark-muted hover:bg-on-dark-line`} />
+        <ThemeToggle className={`${itemClass} ${idle}`} />
         {me ? (
-          <Link href="/change-password" title={me.full_name} className={`${itemClass} text-on-dark-muted hover:bg-on-dark-line`}>
+          <Link href="/change-password" title={me.full_name} className={`${itemClass} ${idle}`}>
             <span className="flex size-6 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-on-accent" aria-hidden>
               {me.full_name.charAt(0)}
             </span>
             حسابي
           </Link>
         ) : null}
-        <button type="button" onClick={() => logout.mutate()} className={`${itemClass} text-on-dark-muted hover:bg-on-dark-line`}>
+        <button type="button" onClick={() => logout.mutate()} className={`${itemClass} ${idle}`}>
           <LogOut size={20} aria-hidden />
           خروج
         </button>
@@ -87,7 +89,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-dvh bg-bg">
+    <div className="ds-wash flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh shrink-0 lg:block">{rail}</aside>
 
       {mobileOpen ? <button aria-label="إغلاق القائمة" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-40 bg-black/40 lg:hidden" /> : null}

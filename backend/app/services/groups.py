@@ -41,7 +41,7 @@ def _to_outs(db: Session, groups: list[StudentGroup]) -> list[GroupOut]:
             id=g.id, name=g.name, description=g.description, members_count=counts.get(g.id, 0), courses=courses.get(g.id, []),
             course_id=course.id if course else None, course_title=course.title if course else None,
             track=course.track.value if course else None, stage=course.stage.value if course else None,
-            schedule_text=g.schedule_text or "",
+            schedule_text=g.schedule_text or "", color_key=g.color_key,
         ))
     return out
 
@@ -71,6 +71,15 @@ def group_detail(db: Session, group: StudentGroup) -> GroupOut:
     return _to_out(db, group)
 
 
+COLOR_KEYS = 8
+
+
+def next_color_key(db: Session, academy_id: int) -> int:
+    """Round-robin (PHASE-R R5.2): the colour after the newest group's, so neighbours differ."""
+    last = db.scalar(select(StudentGroup.color_key).where(StudentGroup.academy_id == academy_id).order_by(StudentGroup.id.desc()).limit(1))
+    return 0 if last is None else (last + 1) % COLOR_KEYS
+
+
 def _new_group(db: Session, academy_id: int, payload: GroupCreate, actor: User, request: Request | None) -> StudentGroup:
     """Create and audit a group with its stage (SPEC §16 D3). The caller commits."""
     stages.check_stage(db, academy_id, CourseTrack(payload.track), CourseStage(payload.stage))
@@ -80,6 +89,7 @@ def _new_group(db: Session, academy_id: int, payload: GroupCreate, actor: User, 
     group = StudentGroup(
         academy_id=academy_id, name=name, name_search=normalize_search_text(name), description=payload.description.strip(),
         schedule_text=payload.schedule_text.strip(),
+        color_key=payload.color_key if payload.color_key is not None else next_color_key(db, academy_id),
     )
     db.add(group)
     db.flush()
@@ -110,6 +120,8 @@ def update_group(db: Session, academy_id: int, group: StudentGroup, payload: Gro
         group.description = payload.description.strip()
     if "schedule_text" in sent:
         group.schedule_text = payload.schedule_text.strip()
+    if "color_key" in sent and payload.color_key is not None:
+        group.color_key = payload.color_key
     # The stage is changed, never cleared: leaving track + stage out keeps it.
     summary = {}
     if payload.track and payload.stage:

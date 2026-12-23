@@ -106,7 +106,7 @@ def group_cards(db: Session, groups: list[StudentGroup]) -> list[GroupCard]:
             members_count=count, progress_done=round(per_student), progress_total=total,
             progress_percent=min(100, round(per_student / total * 100)) if total else 0,
             attendance_percent=round(attended / marked * 100) if marked else None,
-            average_percent=round(avg, 1) if avg is not None else None,
+            average_percent=round(avg, 1) if avg is not None else None, color_key=g.color_key,
         ))
     return cards
 

@@ -155,7 +155,7 @@ def student_report_detail(db: Session, academy_id: int, student_id: int) -> Stud
     student = get_student_or_404(db, academy_id, student_id)
     profile = student.student_profile
 
-    groups = [StudentGroupSummary(id=m.group.id, name=m.group.name) for m in sorted(student.group_memberships, key=lambda m: m.group.name.lower())]
+    groups = [StudentGroupSummary(id=m.group.id, name=m.group.name, color_key=m.group.color_key) for m in sorted(student.group_memberships, key=lambda m: m.group.name.lower())]
 
     course_ids = accessible_course_ids(db, student.id)
     titles = dict(db.execute(select(Course.id, Course.title).where(Course.id.in_(course_ids))).all()) if course_ids else {}

@@ -110,6 +110,7 @@ def child_overview(db: Session, parent: User, child_id: int | None) -> ParentChi
         grade_level=profile.grade_level.value if profile and profile.grade_level else None,
         course_title=course.title if course else None, track=stats.track,
         stage=stats.current_stage, group_name=group.name if group else None,
+        group_color_key=group.color_key if group else None,
         schedule_text=group.schedule_text if group else "",
         month_attended=attended, month_total=month_total, month_absent=month_absent, last_absence=absence,
         exams=_exams(db, child), sessions=sessions,

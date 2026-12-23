@@ -19,6 +19,8 @@ class GroupIn(BaseModel):
     track: TrackL | None = None
     stage: StageL | None = None
     schedule_text: str = Field(default="", max_length=200)
+    # PHASE-R R5.2: the box / folder colour pair (0–7). Left out: kept on PATCH, round-robin on create.
+    color_key: int | None = Field(default=None, ge=0, le=7)
 
     @model_validator(mode="after")
     def _track_with_stage(self) -> "GroupIn":
@@ -50,6 +52,7 @@ class GroupOut(BaseModel):
     track: Literal["est", "sat"] | None = None
     stage: Literal["basics", "advanced"] | None = None
     schedule_text: str = ""
+    color_key: int = 0
 
 
 class GroupMembersAdd(BaseModel):
@@ -87,6 +90,7 @@ class GroupCard(BaseModel):
     progress_percent: int
     attendance_percent: int | None
     average_percent: float | None
+    color_key: int = 0
 
 
 class GroupsBoardOut(BaseModel):
@@ -125,6 +129,7 @@ class NewGroupIn(BaseModel):
     track: TrackL
     stage: StageL
     schedule_text: str = Field(default="", max_length=200)
+    color_key: int | None = Field(default=None, ge=0, le=7)
 
 
 class MoveTarget(BaseModel):

@@ -37,7 +37,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
   const isActive = (item: NavItem) => under(item.href) || (item.also ?? []).some(under);
 
   return (
-    <div className="min-h-dvh bg-bg">
+    <div className="ds-wash min-h-dvh">
       <header className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-3 px-4 py-4 sm:gap-4 sm:px-8 sm:py-[22px]">
         <Link href="/dashboard" aria-label="الرئيسية">
           <Brand />
@@ -65,7 +65,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
 
       <nav
         aria-label="القائمة"
-        className="fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-16px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-[28px] border border-on-dark-line bg-[color-mix(in_srgb,var(--theme-bg-deep)_88%,transparent)] p-2 shadow-[0_24px_50px_-20px_rgb(42_12_48/0.6)] backdrop-blur-[16px] sm:bottom-6 sm:gap-1.5 sm:p-2.5"
+        className="fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-16px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-[28px] border border-rail-line bg-dock p-2 shadow-[var(--dock-shadow)] backdrop-blur-[16px] sm:bottom-6 sm:gap-1.5 sm:p-2.5"
         style={{ marginBottom: "env(safe-area-inset-bottom)" }}
       >
         {dock.map((item) => {
@@ -76,7 +76,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={`flex shrink-0 flex-col items-center gap-1 rounded-[20px] px-2.5 py-2.5 text-[11px] transition-[transform,background] duration-[250ms] ease-[var(--ease)] hover:-translate-y-2.5 hover:scale-[1.12] sm:px-[13px] sm:text-xs ${
-                active ? "bg-accent text-on-accent" : "text-on-dark-muted hover:bg-on-dark-line"
+                active ? "bg-accent text-on-accent" : "text-rail-muted hover:bg-rail-hover hover:text-rail-fg"
               }`}
             >
               <item.icon size={20} aria-hidden />

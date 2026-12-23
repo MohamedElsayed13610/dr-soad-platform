@@ -1,5 +1,7 @@
 // Parent portal (design Parent-Portal, SPEC §12): the overview's types and the text it shows.
-// No runtime imports, so the unit tests can load it directly.
+// Pure (only the pure palette module), so the unit tests can load it directly.
+
+import { groupPair, pairBackground, type ObjectPair } from "@/lib/object-palette";
 
 export interface ParentKid {
   id: number;
@@ -31,6 +33,8 @@ export interface ParentOverview {
   track: "est" | "sat" | null;
   stage: "basics" | "advanced" | null;
   group_name: string | null;
+  /** The group's object colour pair (lib/object-palette.ts); null without a group. */
+  group_color_key: number | null;
   schedule_text: string;
   basics_average: number | null;
   lessons_done: number | null;
@@ -200,14 +204,17 @@ export function parentStats(
   ];
 }
 
-/** The child's folder colors by track (design v2 Parent `c`): [base, glow]. */
-export function folderColors(track: ParentOverview["track"]): readonly [string, string] {
-  return track === "sat" ? ["#0A7C92", "#123E82"] : ["#0C8060", "#0A4F6B"];
+type FolderInput = Pick<ParentOverview, "group_color_key" | "track">;
+
+/** The child's folder pair: their group's colour (PHASE-R R5.2); without a group, the track's as in
+ *  design v2 Parent (EST green, SAT teal). */
+export function folderPair(o: FolderInput): ObjectPair {
+  if (o.group_color_key !== null && o.group_color_key !== undefined) return groupPair(o.group_color_key);
+  return groupPair(o.track === "sat" ? 3 : 0);
 }
 
-export function folderBackground(track: ParentOverview["track"]): string {
-  const [base, glow] = folderColors(track);
-  return `radial-gradient(ellipse at 4% 125%, ${glow} 0%, ${glow} 34%, transparent 82%), ${base}`;
+export function folderBackground(o: FolderInput): string {
+  return pairBackground(folderPair(o));
 }
 
 /** البيزكس → الأدفانسد → الامتحان: which bars are full. */
