@@ -1,16 +1,18 @@
 import { expect, test, type Page } from "@playwright/test";
-import { STUDENT, createImageExam, expiredAccessToken, storedAnswers } from "./support";
+import { FILES_ORIGIN, STUDENT, createImageExam, expiredAccessToken, storedAnswers } from "./support";
 
 /**
  * One real attempt, driven through the UI as the seeded student DS-000001:
- *   a) autosave shows "تم الحفظ ✓" and the answers are in the database
+ *   a) autosave shows "اتحفظ ✓" and the answers are in the database
  *   b) a page reload mid-exam resumes, later answers still save, and every answer is scored
  *   c) an expired access token is refreshed transparently -- no redirect to /login
  *   d) every question image loads (preloaded up front), including after navigating/reloading
  *   e) the header's Arabic save text renders (screenshot in e2e/.artifacts/exam-header.png)
  */
 
-const SAVED = "تم الحفظ ✓";
+// The runner as redesigned in P3 / R6 (design Exam): a full-screen paper, choices as radios, a
+// bead strip with السابق / التالي, "سلّم الامتحان" in the top bar.
+const SAVED = /اتحفظ ✓/;
 const QUESTIONS = 4;
 
 type AttemptPayload = {
@@ -30,9 +32,10 @@ async function attemptPayload(page: Page, attemptId: number): Promise<AttemptPay
 /** Clicks a choice and waits for the debounced autosave round-trip and the "saved" indicator. */
 async function answer(page: Page, label: string) {
   const saved = page.waitForResponse((r) => r.request().method() === "PUT" && r.url().includes("/answers") && r.status() === 200);
-  await page.getByRole("button", { name: label, exact: true }).click();
+  const choices = page.getByRole("radiogroup", { name: "الاختيارات" });
+  await choices.getByRole("radio").filter({ has: page.locator("span", { hasText: new RegExp(`^${label}$`) }) }).click();
   await saved;
-  await expect(page.getByText(SAVED, { exact: true })).toBeVisible();
+  await expect(page.getByText(SAVED)).toBeVisible();
 }
 
 async function goToQuestion(page: Page, index: number) {
@@ -65,7 +68,7 @@ test("student exam: autosave, resume after reload, token refresh, images", async
   const objectPath = (url: string) => url.split("?")[0]!;
   const refreshStatuses: number[] = [];
   page.on("response", (r) => {
-    if (r.url().startsWith("http://localhost:9000/")) imageStatus.set(objectPath(r.url()), r.status());
+    if (r.url().startsWith(`${FILES_ORIGIN}/`)) imageStatus.set(objectPath(r.url()), r.status());
     if (r.url().endsWith("/api/v1/auth/refresh")) refreshStatuses.push(r.status());
   });
 
@@ -80,7 +83,7 @@ test("student exam: autosave, resume after reload, token refresh, images", async
   let attemptId = 0;
   await test.step("start the image exam", async () => {
     await page.goto(`/exams/${exam.examId}`);
-    await page.getByRole("button", { name: "بدء الامتحان", exact: true }).click();
+    await page.getByRole("button", { name: "ابدأ الامتحان", exact: true }).click();
     await page.waitForURL(/\/exams\/attempt\/\d+$/);
     attemptId = Number(page.url().match(/attempt\/(\d+)$/)![1]);
     await expect(page.getByText(`سؤال 1 من ${QUESTIONS}`, { exact: true })).toBeVisible();
@@ -112,9 +115,9 @@ test("student exam: autosave, resume after reload, token refresh, images", async
   });
 
   await test.step("e) the header renders the Arabic save text", async () => {
-    const header = page.locator("div.sticky").first();
+    const header = page.locator("header").filter({ has: page.getByRole("timer") });
     await header.screenshot({ path: "e2e/.artifacts/exam-header.png" });
-    const saved = header.getByText(SAVED, { exact: true });
+    const saved = header.getByText(SAVED);
     await expect(saved).toBeVisible();
     expect(await page.locator("html").getAttribute("dir")).toBe("rtl");
     // The text is drawn with a loaded web font (not a missing-glyph fallback) and has real width.
@@ -130,7 +133,7 @@ test("student exam: autosave, resume after reload, token refresh, images", async
     // the timer and save status must not end up hidden under the site's own sticky top bar.
     await page.setViewportSize({ width: 390, height: 700 });
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    for (const target of [saved, header.getByText(/\d{2}:\d{2}/)]) {
+    for (const target of [saved, header.getByRole("timer")]) {
       const hidden = await target.evaluate((el) => {
         const r = el.getBoundingClientRect();
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -145,7 +148,7 @@ test("student exam: autosave, resume after reload, token refresh, images", async
   await test.step("b) reload mid-exam: answers survive and numbering continues", async () => {
     await page.reload();
     await expect(page.getByText(`سؤال 1 من ${QUESTIONS}`, { exact: true })).toBeVisible();
-    await expect(page.getByText("· تمت الإجابة على 2", { exact: true })).toBeVisible();
+    await expect(page.getByText(`حلّيت 2 · فاضل ${QUESTIONS - 2}`, { exact: true })).toBeVisible();
     payload = await attemptPayload(page, attemptId); // image URLs are re-signed on every load
     await goToQuestion(page, 2);
     await expectQuestionImageLoaded(page, payload.questions[2]!.image_url!);
@@ -173,15 +176,15 @@ test("student exam: autosave, resume after reload, token refresh, images", async
     await page.reload();
     await expect(page.getByText(`سؤال 1 من ${QUESTIONS}`, { exact: true })).toBeVisible();
     expect(page.url()).toMatch(/\/exams\/attempt\/\d+$/);
-    await expect(page.getByText(`· تمت الإجابة على ${QUESTIONS}`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`حلّيت ${QUESTIONS} · فاضل 0`, { exact: true })).toBeVisible();
   });
 
   await test.step("b) submit: every answer is scored", async () => {
     await goToQuestion(page, QUESTIONS - 1);
-    await page.getByRole("button", { name: "تسليم الامتحان", exact: true }).first().click();
-    await page.getByRole("button", { name: "تأكيد", exact: true }).click();
+    await page.getByRole("button", { name: "سلّم الامتحان", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "سلّم", exact: true }).click();
+    await page.waitForURL(/\/exams\/attempt\/\d+\/report$/);
     await expect(page.getByText("100%", { exact: true })).toBeVisible();
-    await expect(page.getByText(`${QUESTIONS} من ${QUESTIONS} نقطة`, { exact: true })).toBeVisible();
     const rows = await storedAnswers(attemptId);
     expect(payload.questions.map((q) => rows.get(q.id))).toEqual(payload.questions.map((_, i) => choiceFor(i)));
   });

@@ -24,7 +24,18 @@ docker compose -f docker-compose.dev.yml -f docker-compose.e2e.yml rm -sf backen
 docker compose -f docker-compose.dev.yml exec postgres dropdb -U drsoad drsoad_e2e
 ```
 
-Environment overrides: `E2E_BASE_URL` (default `http://localhost:3001`), `E2E_DATABASE_URL`
+Two specs:
+
+- `exam-runner.spec.ts`: one real attempt as `DS-000001` (autosave «اتحفظ ✓», resume after a reload, an
+  expired token refreshed, every question image loaded, submit scores 100%).
+- `screens.spec.ts` (PHASE-R R6): the public, admin and student screens at 1280 and 390, light and dark. Each
+  must not scroll sideways or log console errors; screenshots go to `e2e/.artifacts/screens/`.
+  Run one alone with `npx playwright test e2e/screens.spec.ts`.
+
+Run them against `next dev` (as the E2E stack does): a production build's CSP refuses `http:` images.
+
+Environment overrides: `E2E_BASE_URL` (default `http://localhost:3001`), `E2E_FILES_ORIGIN` (where the
+browser loads question images; default `http://localhost:9000`), `E2E_DATABASE_URL`
 (default `postgresql://drsoad:drsoad@localhost:5432/drsoad_e2e`; must name a `*_e2e` database —
 it's only used for read-only checks), `E2E_JWT_SECRET` (must equal the E2E backend's
 `SECRET_KEY`; used to mint an already-expired access token).

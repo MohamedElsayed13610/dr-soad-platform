@@ -313,7 +313,7 @@ written, so R4 only moves them behind the new parent login.
     (FLIP from the old item), the notebook grows into the video box, reduced motion: nothing scripted and the rise
     1 ms; chart with synthetic numbers (in the browser only) at 1280 light and 390 dark. Only console error: the
     preview's plain-http file store blocked by the production `img-src https:` (expected locally).
-- [ ] R6 page-by-page pass (desktop and phone)
+- [x] R6 page-by-page pass (desktop and phone)
   - [x] Part 1 student exams (DECISIONS R6-1…R6-6): the list (three tabs + counts in `?tab=`, `ExamPaper` cards,
     empty text per tab, WhatsApp ask on a late paper; backend `kind` on cards), the pre-start paper (checklist, one
     button, a handed-in exam goes to its report), the one-page report in the design's order (backend: time used,
@@ -375,6 +375,7 @@ written, so R4 only moves them behind the new parent login.
     (new test in `test_query_counts.py`); attendance pills, circles and status choices 44 px. Preview: `/admin/live`,
     `/admin/attendance`, `/admin/attendance/6` at 1280 light / dark, 390 and 360 dark: no sideways scroll, no small
     text, no small targets, no console errors. Backend 486 passed (49 files); unit 140; lint, build clean.
-  - [ ] Playwright screenshot specs at 390 / 1280 in both themes; bring `e2e/exam-runner.spec.ts` up to the current
-    runner (it still looks for «تم الحفظ ✓» and «سؤال 1 من 4», gone since the P3 runner redesign)
+  - [x] Part 8 Playwright (DECISIONS R6-29): new `e2e/screens.spec.ts` (3 public, 12 admin, 8 student screens at 1280 and
+    390, light and dark: 6 tests, 92 screenshots) and `e2e/exam-runner.spec.ts` brought up to the current runner. Both
+    green on an isolated E2E stack (`drsoad_e2e`, backend :8001, `next dev` :3001), stopped afterwards.
 - [ ] R7 cleanup

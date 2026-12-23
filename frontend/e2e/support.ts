@@ -4,6 +4,8 @@ import { request, type APIRequestContext } from "@playwright/test";
 import { Client } from "pg";
 
 export const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3001";
+// Where the browser loads question images from (the storage's public endpoint).
+export const FILES_ORIGIN = process.env.E2E_FILES_ORIGIN ?? "http://localhost:9000";
 // Read-only verification queries. Refuses anything but a dedicated *_e2e database, so a
 // misconfigured run can never point these at the dev database.
 const DATABASE_URL = process.env.E2E_DATABASE_URL ?? "postgresql://drsoad:drsoad@localhost:5432/drsoad_e2e";
