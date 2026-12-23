@@ -10,6 +10,7 @@ from datetime import timedelta
 
 from fastapi import Request
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import ConflictError, NotFoundError
@@ -22,8 +23,10 @@ from app.models.exams import (
     ExamAnswer,
     ExamAttempt,
     ExamAttemptEvent,
+    ExamKind,
     ExamQuestion,
 )
+from app.models.groups import GroupMembership, StudentGroup
 from app.models.identity import StudentProfile, User
 from app.schemas.admin_attempts import (
     AdminAttemptAnswerOut,
@@ -31,6 +34,9 @@ from app.schemas.admin_attempts import (
     AdminAttemptEventOut,
     AdminAttemptRow,
     AttemptStudentOut,
+    LateStudentOut,
+    LateStudentsOut,
+    ReopenForStudentIn,
 )
 from app.schemas.common import Page
 from app.services.audit import record_audit
@@ -216,3 +222,67 @@ def grant_new_attempt(db: Session, academy_id: int, attempt: ExamAttempt, reason
     record_audit(db, academy_id=academy_id, actor=actor, action="exam.attempt.new_attempt", entity_type="exam_attempt", entity_id=str(new_attempt.id), summary={"reason": reason, "extra_minutes": extra_minutes, "previous_attempt_id": attempt.id}, request=request)
     db.commit()
     return get_attempt_detail(db, academy_id, new_attempt)
+
+
+# ------------------------------------------------------------- PHASE-R R6 late students + reopen ----
+
+def _late_ids(db: Session, exam: Exam) -> set[int]:
+    """Who the exam was for (the course roster, narrowed to its group) and who has no try at all:
+    nothing handed in, nothing open. Empty while the window is open or for a practice quiz."""
+    from app.services.live_sessions import audience_ids
+
+    if exam.kind == ExamKind.practice or not exam.ends_at or utcnow() <= exam.ends_at:
+        return set()
+    roster = audience_ids(db, exam.course_id, exam.group_id)
+    if not roster:
+        return set()
+    tried = set(db.scalars(
+        select(ExamAttempt.user_id).where(ExamAttempt.exam_id == exam.id, ExamAttempt.user_id.in_(roster), ExamAttempt.status != AttemptStatus.superseded)
+    ).all())
+    return roster - tried
+
+
+def late_students(db: Session, exam: Exam) -> LateStudentsOut:
+    closed = bool(exam.kind != ExamKind.practice and exam.ends_at and utcnow() > exam.ends_at)
+    ids = _late_ids(db, exam)
+    if not ids:
+        return LateStudentsOut(window_closed=closed, items=[])
+    rows = db.execute(
+        select(User.id, User.full_name, User.student_code, StudentProfile.phone, StudentGroup.name)
+        .outerjoin(StudentProfile, StudentProfile.user_id == User.id)
+        .outerjoin(GroupMembership, GroupMembership.user_id == User.id)
+        .outerjoin(StudentGroup, StudentGroup.id == GroupMembership.group_id)
+        .where(User.id.in_(ids))
+        .order_by(User.full_name, User.id)
+    ).all()
+    return LateStudentsOut(window_closed=closed, items=[
+        LateStudentOut(student_id=uid, full_name=name, student_code=code, phone=phone or "", group_name=group)
+        for uid, name, code, phone, group in rows
+    ])
+
+
+def reopen_for_student(db: Session, academy_id: int, exam: Exam, payload: ReopenForStudentIn, actor: User, request: Request | None) -> AdminAttemptDetail:
+    """«افتحي الامتحان للطالب ده تاني»: a granted try for a late student. Like grant_new_attempt, it
+    lets them in after the window closed; starting it runs the normal timer (+ extra minutes)."""
+    if payload.student_id not in _late_ids(db, exam):
+        raise ConflictError(code="STUDENT_NOT_LATE", message="الطالب ده مش متأخر عن الامتحان ده")
+    now = utcnow()
+    attempt = ExamAttempt(
+        exam_id=exam.id, user_id=payload.student_id, attempt_no=_attempts_used(db, exam.id, payload.student_id) + 1,
+        status=AttemptStatus.granted, started_at=now, expires_at=now, extra_minutes=payload.extra_minutes,
+        granted_by=actor.id, granted_reason=payload.reason,
+    )
+    db.add(attempt)
+    try:
+        db.flush()
+    except IntegrityError:
+        # A second click raced this one: the partial unique index keeps one open try per student.
+        db.rollback()
+        raise ConflictError(code="ATTEMPT_ALREADY_OPEN", message="الامتحان اتفتح للطالب ده خلاص") from None
+    db.add(ExamAttemptEvent(attempt_id=attempt.id, event_type=AttemptEventType.new_attempt, detail=payload.reason, actor_id=actor.id))
+    record_audit(
+        db, academy_id=academy_id, actor=actor, action="exam.attempt.reopen", entity_type="exam_attempt", entity_id=str(attempt.id),
+        summary={"exam_id": exam.id, "student_id": payload.student_id, "reason": payload.reason, "extra_minutes": payload.extra_minutes}, request=request,
+    )
+    db.commit()
+    return get_attempt_detail(db, academy_id, attempt)

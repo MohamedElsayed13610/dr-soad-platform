@@ -1,7 +1,7 @@
 // SPEC §11: wa.me links only, Egyptian numbers normalised.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { credentialsMessage, normalizeEgyptPhone, waLink, absentMessage, followUpMessage, lateMessage, sessionWhen, localPhone, portalInviteMessage, renewalReminder, monthlyReportMessage } from "../src/lib/whatsapp.ts";
+import { credentialsMessage, normalizeEgyptPhone, waLink, absentMessage, followUpMessage, lateMessage, sessionWhen, localPhone, portalInviteMessage, renewalReminder, monthlyReportMessage, reopenedMessage } from "../src/lib/whatsapp.ts";
 
 test("Egyptian numbers become 20…; other formats are cleaned", () => {
   assert.equal(normalizeEgyptPhone("010 2345 6789"), "201023456789");
@@ -69,4 +69,12 @@ test("monthly report message", () => {
   const withLink = monthlyReportMessage({ ...base, link: "https://x/parent/reports" });
   assert.match(withLink, /تقرير نوفمبر 2026 لـ يوسف خالد:\nالحضور: 7 \/ 8\nمتوسط الكويزات: 81%\nغياب حصة 22 نوفمبر\.\nالتقرير كامل في بوابة ولي الأمر: https:\/\/x\/parent\/reports\nفريق B/);
   assert.doesNotMatch(monthlyReportMessage({ ...base, link: null }), /بوابة/);
+});
+
+test("the message after opening an exam again", () => {
+  assert.equal(
+    reopenedMessage("يحيى سامح", "Quiz 3", "Dr. Soad"),
+    "أهلاً يا يحيى، فتحتلك امتحان «Quiz 3» تاني على Dr. Soad. ادخل حلّه من صفحة الامتحانات، والوقت بيبدأ من أول ما تدوس ابدأ.",
+  );
+  assert.match(reopenedMessage("Omar", "Q", ""), /على المنصة\./);
 });

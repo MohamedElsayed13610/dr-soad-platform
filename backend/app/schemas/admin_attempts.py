@@ -94,3 +94,27 @@ class ExtraTimeIn(BaseModel):
 class NewAttemptIn(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
     extra_minutes: int = Field(default=0, ge=0, le=360)
+
+
+# ------------------------------------------------------------- PHASE-R R6 late students + reopen ----
+
+
+class LateStudentOut(BaseModel):
+    """A student who should have taken the exam, the window closed, and has no try at all."""
+
+    student_id: int
+    full_name: str
+    student_code: str | None
+    phone: str
+    group_name: str | None
+
+
+class LateStudentsOut(BaseModel):
+    window_closed: bool
+    items: list[LateStudentOut]
+
+
+class ReopenForStudentIn(BaseModel):
+    student_id: int
+    reason: str = Field(default="فتحتهوله تاني", min_length=1, max_length=500)
+    extra_minutes: int = Field(default=0, ge=0, le=360)

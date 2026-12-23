@@ -79,18 +79,18 @@ export default function BankPage() {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-4">
           <div className="w-full min-w-0 lg:w-auto lg:flex-1">
             <div className="text-[13px] text-text-muted">بنك الأسئلة · {track.toUpperCase()}</div>
-            <h1 className="mt-0.5 text-[28px] font-bold">
+            <h1 className="m-0 mt-0.5 font-display text-[36px] font-normal leading-tight">
               <bdi dir={lessonId === "none" ? "rtl" : "ltr"}>{title}</bdi>{" "}
-              <span className="font-num text-lg text-accent">{count} سؤال</span>
+              <span className="font-num font-sans text-lg font-bold text-accent">{count} سؤال</span>
             </h1>
           </div>
-          <button type="button" disabled={!lessons.data || !!noCourse} onClick={() => setImportOpen(true)} className="ds-press h-11 rounded-[14px] border border-border bg-surface px-4 text-sm text-text disabled:opacity-50">
-            استيراد Excel
+          <button type="button" disabled={!lessons.data || !!noCourse} onClick={() => setImportOpen(true)} className="ds-press min-h-12 rounded-[15px] border border-border bg-surface px-4 text-sm font-semibold text-text disabled:opacity-50">
+            استوردي من Excel
           </button>
-          <button type="button" disabled={typeof lessonId !== "number"} onClick={() => setBulkOpen(true)} className="ds-press h-11 rounded-[14px] border border-border bg-surface px-4 text-sm text-text disabled:opacity-50">
-            رفع صور + مفتاح إجابة
+          <button type="button" disabled={typeof lessonId !== "number"} onClick={() => setBulkOpen(true)} className="ds-press min-h-12 rounded-[15px] border border-border bg-surface px-4 text-sm font-semibold text-text disabled:opacity-50">
+            ارفعي صور + مفتاح إجابة
           </button>
-          <button type="button" disabled={!lessons.data || !!noCourse} onClick={() => setEditing("new")} className="ds-press h-11 rounded-[14px] bg-accent px-[18px] text-sm font-semibold text-on-accent disabled:opacity-50">
+          <button type="button" disabled={!lessons.data || !!noCourse} onClick={() => setEditing("new")} className="ds-press min-h-12 rounded-[15px] bg-accent px-[18px] text-sm font-semibold text-on-accent disabled:opacity-50">
             + سؤال جديد
           </button>
         </div>
@@ -102,7 +102,7 @@ export default function BankPage() {
               type="button"
               aria-pressed={filter === key}
               onClick={() => setFilter(key)}
-              className={cn("h-9 rounded-full border px-3.5 text-[13px] transition-colors", filter === key ? "border-primary bg-primary text-primary-fg" : "border-border bg-surface text-text")}
+              className={cn("min-h-11 rounded-full border px-4 text-sm transition-colors", filter === key ? "border-primary bg-primary text-primary-fg" : "border-border bg-surface text-text")}
             >
               {label}
             </button>
@@ -117,7 +117,7 @@ export default function BankPage() {
 
         {lessons.error ? (
           <div className="mt-6">
-            <ErrorState message={lessons.error instanceof ApiError ? lessons.error.message : "تعذر تحميل البنك"} onRetry={() => lessons.refetch()} />
+            <ErrorState message={lessons.error instanceof ApiError ? lessons.error.message : "مقدرناش نحمّل البنك، جرّبي تاني"} onRetry={() => lessons.refetch()} />
           </div>
         ) : noCourse ? (
           <p className="mt-6 rounded-[22px] border-[1.5px] border-dashed border-border p-6 text-sm text-text-muted">
@@ -155,7 +155,7 @@ export default function BankPage() {
               role="tab"
               aria-selected={track === t}
               onClick={() => switchTrack(t)}
-              className={cn("ds-pill flex-1 rounded-full py-2 text-[13px] [--pill:var(--primary)]", track === t ? "text-primary-fg" : "text-text-muted")}
+              className={cn("ds-pill min-h-11 flex-1 rounded-full text-sm font-semibold [--pill:var(--primary)]", track === t ? "text-primary-fg" : "text-text-muted")}
             >
               {t.toUpperCase()}
             </button>
@@ -221,7 +221,7 @@ function LessonItem({ title, count, active, arabic, onPick }: { title: string; c
       aria-current={active ? "true" : undefined}
       onClick={onPick}
       className={cn(
-        "flex flex-none items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
+        "flex min-h-11 flex-none items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors",
         active ? "bg-primary text-primary-fg" : "hover:bg-primary-soft",
       )}
     >

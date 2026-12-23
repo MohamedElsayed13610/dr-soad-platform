@@ -8,7 +8,15 @@ from app.core.errors import ValidationAppError
 from app.core.uploads import read_capped
 from app.db.session import get_db
 from app.models.identity import User
-from app.schemas.admin_attempts import AdminAttemptDetail, AdminAttemptRow, ExtraTimeIn, NewAttemptIn, UnlockAttemptIn
+from app.schemas.admin_attempts import (
+    AdminAttemptDetail,
+    AdminAttemptRow,
+    ExtraTimeIn,
+    LateStudentsOut,
+    NewAttemptIn,
+    ReopenForStudentIn,
+    UnlockAttemptIn,
+)
 from app.schemas.attempt_report import AttemptReport
 from app.schemas.common import Page
 from app.schemas.exams import (
@@ -196,6 +204,19 @@ def list_exam_attempts(
 ):
     exam = svc.get_exam_or_404(db, academy_id, exam_id)
     return attempts_svc.list_attempts(db, academy_id, exam, status, page, page_size)
+
+
+@router.get("/{exam_id}/late", response_model=LateStudentsOut)
+def list_late_students(exam_id: int, _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    """PHASE-R R6: who the exam was for and never took it, once its window closed."""
+    return attempts_svc.late_students(db, svc.get_exam_or_404(db, academy_id, exam_id))
+
+
+@router.post("/{exam_id}/reopen", response_model=AdminAttemptDetail, status_code=201)
+def reopen_for_student(exam_id: int, payload: ReopenForStudentIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    """«افتحي الامتحان للطالب ده تاني»: a granted try for one late student (audited)."""
+    exam = svc.get_exam_or_404(db, academy_id, exam_id)
+    return attempts_svc.reopen_for_student(db, academy_id, exam, payload, admin, request)
 
 
 def _exam_for_question(db: Session, academy_id: int, question_id: int):

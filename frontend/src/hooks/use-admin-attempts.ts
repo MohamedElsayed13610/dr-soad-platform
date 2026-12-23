@@ -7,6 +7,7 @@ import type {
   AdminAttemptDetail,
   AdminAttemptRow,
   ExtraTimeIn,
+  LateStudents,
   NewAttemptIn,
   Page,
   UnlockAttemptIn,
@@ -62,4 +63,24 @@ export function useGrantExtraTime(attemptId: number) {
 
 export function useGrantNewAttempt(attemptId: number) {
   return useAttemptMutation(attemptId, (payload: NewAttemptIn) => api.post<AdminAttemptDetail>(`/admin/attempts/${attemptId}/new-attempt`, payload));
+}
+
+/** PHASE-R R6: who the exam was for and never took it, once its window closed. */
+export function useLateStudents(examId: number) {
+  return useQuery<LateStudents>({
+    queryKey: ["admin", "exams", examId, "late"],
+    queryFn: () => api.get<LateStudents>(`/admin/exams/${examId}/late`),
+  });
+}
+
+/** «افتحي الامتحان للطالب ده تاني»: a granted try for one late student. */
+export function useReopenForStudent(examId: number) {
+  const queryClient = useQueryClient();
+  return useMutation<AdminAttemptDetail, Error, { student_id: number; extra_minutes?: number }>({
+    mutationFn: (payload) => api.post<AdminAttemptDetail>(`/admin/exams/${examId}/reopen`, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "exams", examId, "late"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "exams", examId, "attempts"] });
+    },
+  });
 }

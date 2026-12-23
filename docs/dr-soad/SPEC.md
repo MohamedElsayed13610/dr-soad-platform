@@ -191,6 +191,10 @@ Design: `Exam.dc.html`.
   prev/next. Keep server timer, autosave and violation lock.
 - Reference sheet button (image uploaded in settings). No calculator (Desmos was dropped,
   see DECISIONS.md).
+- After the deadline the exam is locked (QUESTIONS 3). The admin's exam page, «المحاولات», lists
+  «اللي فاتهم الامتحان» (it was for them, they never tried it) with «افتحي الامتحان للطالب ده
+  تاني»: a granted try that starts the normal timer when the student presses «ابدأ», and a ready
+  wa.me message to tell them (PHASE-R R6).
 
 ### 6.4 Results (shown right after submit, with correct answers)
 Design: v2 `Exams.dc.html` (`start="report"`); PHASE-R R6 and D9 (this section was updated to match).

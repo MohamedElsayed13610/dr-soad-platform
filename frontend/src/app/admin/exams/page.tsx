@@ -2,34 +2,39 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileText, Plus, Search } from "lucide-react";
+import { FileText, Search } from "lucide-react";
 import { FormEvent, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Input, Label } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatCairo } from "@/lib/cairo-time";
-import { StageSelect, useStageFilterOptions } from "@/components/courses/stage-select";
+import { StageSelect } from "@/components/courses/stage-select";
+import { ExamPaper } from "@/components/objects/exam-paper";
 import { parseStageKey } from "@/lib/courses";
 import { useCreateExam, useExams, type ExamFilters } from "@/hooks/use-exams";
+import { adminPaper, byStage, examsCount } from "@/lib/admin-exams";
 import { ApiError } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
-const ALL = "__all__";
-const STATE_LABEL: Record<string, string> = { draft: "مسودة", upcoming: "قادم", available: "متاح", ended: "انتهى" };
-const STATE_TONE: Record<string, "neutral" | "info" | "success" | "danger"> = { draft: "neutral", upcoming: "info", available: "success", ended: "danger" };
+const STATES: { key: ExamFilters["state"]; label: string }[] = [
+  { key: undefined, label: "الكل" },
+  { key: "available", label: "مفتوح دلوقتي" },
+  { key: "upcoming", label: "لسه ما بدأش" },
+  { key: "draft", label: "مسودة" },
+  { key: "ended", label: "خلص" },
+];
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-x-6 gap-y-[30px]";
 
+/** «الامتحانات» (PHASE-R R6): the exams as clipped papers, grouped by stage. */
 export default function AdminExamsPage() {
   const router = useRouter();
-  const [filters, setFilters] = useState<ExamFilters>({ page: 1, page_size: 25 });
+  const [filters, setFilters] = useState<ExamFilters>({ page: 1, page_size: 100 });
   const [createOpen, setCreateOpen] = useState(false);
 
   const { data, isLoading, error, refetch } = useExams(filters);
-  const stageOptions = useStageFilterOptions();
   const createExam = useCreateExam();
 
   async function handleCreate(e: FormEvent<HTMLFormElement>) {
@@ -50,92 +55,96 @@ export default function AdminExamsPage() {
     }
   }
 
+  const shelves = byStage(data?.items ?? []);
+  const filtered = !!filters.q || !!filters.state;
+
   return (
-    <div className="ds-admin-page">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-6">
-        <div>
-          <span className="text-overline text-primary">EXAMS</span>
-          <h1 className="mt-1 text-h1">الامتحانات</h1>
-          <p className="mt-1 text-body-sm text-text-muted">يُنشأ الامتحان كمسودة، ثم تنتقل مباشرة لإضافة الأسئلة.</p>
+    <div className="flex flex-col gap-[18px]">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1">
+          <h1 className="m-0 font-display text-[40px] font-normal leading-tight">الامتحانات</h1>
+          <p className="mt-1 text-[15px] text-text-muted">الامتحان بيتعمل مسودة، وبعدين تضيفي الأسئلة وتنشريه.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => setCreateOpen(true)}><Plus size={17} /> امتحان يدوي</Button>
-          <Button asChild variant="secondary"><Link href="/admin/exams/new-mock"><Plus size={17} /> موك جديد</Link></Button>
-          <Button asChild><Link href="/admin/exams/new"><Plus size={17} /> امتحان بيزكس جديد</Link></Button>
+          <Link href="/admin/exams/new" className="ds-press inline-flex min-h-12 items-center rounded-[15px] bg-accent px-5 text-[15px] font-semibold text-on-accent">
+            + كويز بيزكس
+          </Link>
+          <Link href="/admin/exams/new-mock" className="ds-press inline-flex min-h-12 items-center rounded-[15px] border border-border bg-surface px-5 text-[15px] font-semibold">
+            + موك
+          </Link>
+          <button type="button" onClick={() => setCreateOpen(true)} className="ds-press inline-flex min-h-12 items-center rounded-[15px] border border-border bg-surface px-5 text-[15px] font-semibold">
+            امتحان من الصفر
+          </button>
         </div>
-      </header>
+      </div>
 
-      <section className="mt-6 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[220px] flex-1">
-          <Search size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-text-subtle" />
-          <Input className="ps-9" placeholder="ابحث عن امتحان..." defaultValue={filters.q} onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value, page: 1 }))} />
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[220px] flex-[1_1_260px]">
+          <Search size={17} aria-hidden className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-text-muted" />
+          <Input
+            aria-label="دوّري على امتحان"
+            className="h-12 rounded-[15px] ps-11"
+            placeholder="دوّري باسم الامتحان"
+            defaultValue={filters.q}
+            onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value, page: 1 }))}
+          />
         </div>
-        <Select value={filters.state || ALL} onValueChange={(v) => setFilters((f) => ({ ...f, state: v === ALL ? undefined : v, page: 1 }))}>
-          <SelectTrigger className="w-36"><SelectValue placeholder="الحالة" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>كل الحالات</SelectItem>
-            <SelectItem value="draft">مسودة</SelectItem>
-            <SelectItem value="upcoming">قادم</SelectItem>
-            <SelectItem value="available">متاح</SelectItem>
-            <SelectItem value="ended">انتهى</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select value={filters.course_id ? String(filters.course_id) : ALL} onValueChange={(v) => setFilters((f) => ({ ...f, course_id: v === ALL ? undefined : Number(v), page: 1 }))}>
-          <SelectTrigger className="w-48"><SelectValue placeholder="المرحلة" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>كل المراحل</SelectItem>
-            {stageOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </section>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="حالة الامتحان">
+          {STATES.map((st) => (
+            <button
+              key={st.label}
+              type="button"
+              aria-pressed={filters.state === st.key}
+              onClick={() => setFilters((f) => ({ ...f, state: st.key, page: 1 }))}
+              className={cn(
+                "min-h-12 rounded-[15px] border px-4 text-sm font-medium transition-colors",
+                filters.state === st.key ? "border-accent bg-accent text-on-accent" : "border-border bg-surface text-text hover:border-border-strong",
+              )}
+            >
+              {st.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      <section className="mt-6">
-        {error ? <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل الامتحانات"} onRetry={() => refetch()} /> : null}
-        {isLoading ? (
-          <div className="flex flex-col gap-2">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-20 w-full" />)}</div>
-        ) : (data?.items.length || 0) === 0 ? (
-          <EmptyState icon={FileText} title="لا توجد امتحانات" description="أنشئ أول امتحان." action={<Button onClick={() => setCreateOpen(true)}><Plus size={16} /> إنشاء امتحان</Button>} />
-        ) : (
-          <>
-            <div className="flex flex-col gap-2">
-              {data?.items.map((exam) => (
-                <Link key={exam.id} href={`/admin/exams/${exam.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4 hover:shadow-[var(--shadow-1)]">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-h3">{exam.title}</h3>
-                      <Badge tone={STATE_TONE[exam.state]}>{STATE_LABEL[exam.state]}</Badge>
-                      {exam.kind === "mock" ? <Badge tone="info">موك</Badge> : null}
-                      {exam.group_name ? <Badge tone="neutral">{exam.group_name}</Badge> : null}
-                    </div>
-                    <p className="mt-1 text-caption text-text-muted">
-                      {exam.course_title} · {exam.question_count} سؤال · {exam.total_points} نقطة
-                      {exam.starts_at ? ` · يبدأ ${formatCairo(exam.starts_at)}` : ""}
-                    </p>
-                  </div>
-                  <div className="text-end text-caption text-text-muted">
-                    <div>{exam.attempts_count} محاولة</div>
-                    {exam.average_score !== null ? <div>متوسط {Math.round(exam.average_score)}%</div> : null}
-                    {exam.locked_count > 0 ? <div className="text-danger-fg">{exam.locked_count} مقفلة</div> : null}
-                  </div>
-                </Link>
-              ))}
-            </div>
-            <div className="mt-4">
-              <Pagination page={data?.page || 1} pageSize={data?.page_size || 25} total={data?.total || 0} onPageChange={(p) => setFilters((f) => ({ ...f, page: p }))} />
-            </div>
-          </>
-        )}
-      </section>
+      {error ? (
+        <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الامتحانات، جرّبي تاني"} onRetry={() => refetch()} />
+      ) : isLoading ? (
+        <div className={GRID}>{[1, 2, 3].map((i) => <Skeleton key={i} className="h-[284px] w-full rounded-[14px]" />)}</div>
+      ) : !shelves.length ? (
+        <EmptyState
+          icon={FileText}
+          title={filtered ? "مفيش امتحان بالبيانات دي" : "لسه مفيش امتحانات"}
+          description={filtered ? "جربي كلمة تانية أو شيلي الفلتر." : "اعملي أول كويز من «+ كويز بيزكس»."}
+        />
+      ) : (
+        <>
+          {shelves.map((shelf) => (
+            <section key={shelf.key} aria-label={shelf.title} className="flex flex-col gap-3">
+              <h2 className="m-0 flex items-baseline gap-2 font-display text-[28px] font-normal leading-tight">
+                <span dir="ltr">{shelf.title}</span>
+                <span className="font-sans text-sm text-text-muted">{examsCount(shelf.items.length)}</span>
+              </h2>
+              <div className={GRID}>
+                {shelf.items.map((exam, i) => <ExamPaper key={exam.id} {...adminPaper(exam)} index={i} />)}
+              </div>
+            </section>
+          ))}
+          {(data?.total ?? 0) > (data?.page_size ?? 100) ? (
+            <Pagination page={data?.page || 1} pageSize={data?.page_size || 100} total={data?.total || 0} onPageChange={(page) => setFilters((f) => ({ ...f, page }))} />
+          ) : null}
+        </>
+      )}
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>إنشاء امتحان جديد</DialogTitle>
-            <DialogDescription>سيتم إنشاؤه كمسودة غير منشورة حتى تضيف الأسئلة وتنشره بنفسك.</DialogDescription>
+            <DialogTitle>امتحان من الصفر</DialogTitle>
+            <DialogDescription>بيتعمل مسودة مش منشورة، لحد ما تضيفي الأسئلة وتنشريه.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreate} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="title">عنوان الامتحان</Label>
+              <Label htmlFor="title">اسم الامتحان</Label>
               <Input id="title" name="title" required minLength={2} placeholder="مثال: EST English Unit 3" />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -148,7 +157,7 @@ export default function AdminExamsPage() {
                 <Input id="duration_minutes" name="duration_minutes" type="number" min={1} max={600} defaultValue={30} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label htmlFor="passing_score">درجة النجاح (%)</Label>
+                <Label htmlFor="passing_score">النجاح من (%)</Label>
                 <Input id="passing_score" name="passing_score" type="number" min={0} max={100} defaultValue={50} />
               </div>
               <div className="flex flex-col gap-1.5">
@@ -157,7 +166,7 @@ export default function AdminExamsPage() {
               </div>
             </div>
             {createExam.error ? <p className="text-body-sm text-danger-fg">{(createExam.error as ApiError).message}</p> : null}
-            <Button loading={createExam.isPending}>إنشاء وفتح محرر الامتحان</Button>
+            <Button loading={createExam.isPending}>اعمليه وافتحيه</Button>
           </form>
         </DialogContent>
       </Dialog>

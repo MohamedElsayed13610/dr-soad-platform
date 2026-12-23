@@ -128,11 +128,13 @@ export function paperView(exam: StudentExamCard, asker: Asker): PaperView {
       href: null,
     };
   }
-  const started = exam.status === "in_progress";
+  // A try the admin opened again (granted) has not started: its clock runs from «ابدأ».
+  const reopened = exam.open_attempt_status === "granted";
+  const started = exam.status === "in_progress" && !reopened;
   return {
     ...base,
-    state: started ? "بدأته" : "مفتوح",
-    when: exam.ends_at ? `لحد ${cairoDayDateTime(exam.ends_at)}` : "مفتوح من غير ميعاد",
+    state: reopened ? "اتفتحلك تاني" : started ? "بدأته" : "مفتوح",
+    when: reopened ? "د. سعاد فتحتهولك تاني" : exam.ends_at ? `لحد ${cairoDayDateTime(exam.ends_at)}` : "مفتوح من غير ميعاد",
     cta: started ? "كمّل الامتحان" : "ابدأ الامتحان",
     action: "go",
     href: `/exams/${exam.id}`,
@@ -140,8 +142,8 @@ export function paperView(exam: StudentExamCard, asker: Asker): PaperView {
 }
 
 /** The rules before an exam, as a short checklist (R6: "rules as a short checklist"). */
-export function preStartRules(exam: Pick<StudentExamCard, "status" | "question_count" | "duration" | "max_attempts" | "attempts_used">): string[] {
-  const started = exam.status === "in_progress";
+export function preStartRules(exam: Pick<StudentExamCard, "status" | "question_count" | "duration" | "max_attempts" | "attempts_used"> & { open_attempt_status?: StudentExamCard["open_attempt_status"] }): string[] {
+  const started = exam.status === "in_progress" && exam.open_attempt_status !== "granted";
   const left = exam.max_attempts - exam.attempts_used;
   return [
     started

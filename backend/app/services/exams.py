@@ -151,7 +151,10 @@ def list_exams(db: Session, academy_id: int, q: str | None, course_id: int | Non
         return Page[AdminExamRow](items=[], total=total, page=page, page_size=page_size)
 
     exam_ids = [e.id for e in page_items]
-    course_titles = dict(db.execute(select(Course.id, Course.title).where(Course.id.in_({e.course_id for e in page_items}))).all())
+    courses = {cid: (title, track, stage) for cid, title, track, stage in db.execute(
+        select(Course.id, Course.title, Course.track, Course.stage).where(Course.id.in_({e.course_id for e in page_items}))
+    ).all()}
+    course_titles = {cid: c[0] for cid, c in courses.items()}
     group_ids = {e.group_id for e in page_items if e.group_id}
     group_names = dict(db.execute(select(StudentGroup.id, StudentGroup.name).where(StudentGroup.id.in_(group_ids))).all()) if group_ids else {}
 
@@ -184,6 +187,9 @@ def list_exams(db: Session, academy_id: int, q: str | None, course_id: int | Non
     items = [
         AdminExamRow(
             id=e.id, title=e.title, kind=e.kind.value, course_title=course_titles.get(e.course_id, ""),
+            track=courses[e.course_id][1].value if e.course_id in courses and courses[e.course_id][1] else None,
+            stage=courses[e.course_id][2].value if e.course_id in courses and courses[e.course_id][2] else None,
+            duration_minutes=e.duration_minutes or 0,
             group_name=group_names.get(e.group_id) if e.group_id else None,
             state=_state_of(e, now), question_count=question_counts.get(e.id, 0), total_points=total_points_map.get(e.id, 0),
             attempts_count=attempts_count_map.get(e.id, 0), average_score=avg_score_map.get(e.id), locked_count=locked_count_map.get(e.id, 0),

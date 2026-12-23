@@ -352,7 +352,16 @@ written, so R4 only moves them behind the new parent login.
     (`preview-r6-admin.mjs`, `preview-r6-groups.mjs`): `/admin/groups` and three group files (full, empty, no stage)
     at 1280 light / dark, 390 and 360 dark: no sideways scroll, no text under 12 px, no console errors; a box opens
     its file, +10 moves the points, the move dialog lists the other groups. Backend 482 passed (48 files).
-  - [ ] Admin exams / bank + the per-student reopen (migration 0027)
+  - [x] Part 5 admin exams / bank + the per-student reopen (DECISIONS R6-22…R6-24): `GET /admin/exams/{id}/late`,
+    `POST /admin/exams/{id}/reopen` (tests in `test_exam_reopen_r6.py`: late only after the window closed, tried and
+    outside students refused, the granted try shows as open for the student and starts with 20 + 10 minutes, a second
+    reopen refused, audited, admin only); exam rows carry track / stage / minutes. No migration. Frontend: papers by
+    stage, the exam page's paper hero and pill tabs, attempts as cards on phones with «اللي فاتهم الامتحان» (five
+    shown, the rest on demand, wa.me after reopening), Egyptian copy in the tabs and the bank, 44 px targets. Unit
+    `admin-exams.test.ts` (2), `student-exams.test.ts` (+ the reopened paper), `whatsapp.test.ts` (+1). Preview
+    (`preview-r6-admin.mjs`): the list, an exam's settings / questions / attempts (one exam's window closed for the
+    check, then put back) and the bank at 1280 light / dark, 390 and 360 dark: no sideways scroll, no text under
+    12 px, no small targets left besides the shell's theme switch, no console errors. Backend 484 passed (49 files).
   - [ ] Reports, announcements, settings («النقط»), login, landing
   - [ ] Copy pass; Playwright screenshot specs at 390 / 1280 in both themes
 - [ ] R7 cleanup

@@ -137,3 +137,9 @@ export function monthlyReportMessage(p: {
     .filter(Boolean)
     .join("\n");
 }
+
+/** After «افتحي الامتحان للطالب ده تاني»: tell the student it's open again (sent by her, from wa.me). */
+export function reopenedMessage(name: string, examTitle: string, brand: string): string {
+  const first = name.trim().split(/\s+/)[0] || name;
+  return `أهلاً يا ${first}، فتحتلك امتحان «${examTitle}» تاني على ${brand || "المنصة"}. ادخل حلّه من صفحة الامتحانات، والوقت بيبدأ من أول ما تدوس ابدأ.`;
+}

@@ -52,6 +52,10 @@ test("the paper's words, button and link (design v2 Exams)", () => {
     ["مفتوح", "لحد الخميس 24 ديسمبر، 9:00 م", "ابدأ الامتحان", "go", "/exams/4", "quiz", "10 أسئلة · 15 دقيقة"]);
   const started = paperView(card(3, "in_progress", { kind: "mock" }), asker);
   assert.deepEqual([started.state, started.cta, started.kind], ["بدأته", "كمّل الامتحان", "mock"]);
+  // Opened again by the admin after it closed: not started yet, so no running clock.
+  const again = paperView(card(6, "in_progress", { open_attempt_status: "granted", ends_at: "2026-12-21T19:00:00Z" }), asker);
+  assert.deepEqual([again.state, again.when, again.cta, again.action, again.late], ["اتفتحلك تاني", "د. سعاد فتحتهولك تاني", "ابدأ الامتحان", "go", false]);
+  assert.equal(preStartRules(card(6, "in_progress", { open_attempt_status: "granted" }))[0], "10 أسئلة في 15 دقيقة، والوقت بيعدّ من أول ما تبدأ.");
   const soon = paperView(card(1, "upcoming", { starts_at: "2026-12-26T15:00:00Z" }), asker);
   assert.deepEqual([soon.when, soon.cta, soon.action, soon.href], ["هيفتح السبت 26 ديسمبر، 5:00 م", "لسه شوية", "quiet", null]);
 

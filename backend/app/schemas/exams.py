@@ -55,6 +55,10 @@ class AdminExamRow(BaseModel):
     title: str
     kind: ExamKindL = "basic"
     course_title: str
+    # PHASE-R R6: the exams list groups the papers by stage.
+    track: Literal["est", "sat"] | None = None
+    stage: Literal["basics", "advanced"] | None = None
+    duration_minutes: int = 0
     group_name: str | None
     state: ExamStateL
     question_count: int

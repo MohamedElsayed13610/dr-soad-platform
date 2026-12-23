@@ -720,6 +720,10 @@ export interface AdminExamRow {
   title: string;
   kind: ExamKind;
   course_title: string;
+  /** PHASE-R R6: the list groups the papers by stage. */
+  track: "est" | "sat" | null;
+  stage: "basics" | "advanced" | null;
+  duration_minutes: number;
   group_name: string | null;
   state: ExamState;
   question_count: number;
@@ -1757,4 +1761,18 @@ export interface GroupFile {
   sessions: { session_id: number; title: string; starts_at: string; attended: number; marked: number }[];
   /** Course order. */
   lessons: { lesson_id: number; title: string; average: number }[];
+}
+
+// PHASE-R R6 «افتحي الامتحان للطالب ده تاني» (GET /admin/exams/{id}/late).
+export interface LateStudent {
+  student_id: number;
+  full_name: string;
+  student_code: string | null;
+  phone: string;
+  group_name: string | null;
+}
+
+export interface LateStudents {
+  window_closed: boolean;
+  items: LateStudent[];
 }

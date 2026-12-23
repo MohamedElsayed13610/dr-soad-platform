@@ -48,7 +48,7 @@ export function QuestionsTab({ exam }: { exam: AdminExamDetail }) {
         done += batch.length;
         setBatchProgress({ done, total: list.length });
       } catch (err) {
-        setBatchErrors((prev) => [...prev, err instanceof ApiError ? err.message : "فشل رفع مجموعة من الصور"]);
+        setBatchErrors((prev) => [...prev, err instanceof ApiError ? err.message : "مجموعة صور ما اترفعتش، جرّبي تاني"]);
         done += batch.length;
         setBatchProgress({ done, total: list.length });
       }
@@ -85,29 +85,29 @@ export function QuestionsTab({ exam }: { exam: AdminExamDetail }) {
             className={`flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-8 text-center transition-colors ${dragging ? "border-primary bg-primary-soft" : "border-border hover:bg-surface-2"}`}
           >
             <UploadCloud size={28} className="text-primary" />
-            <p className="text-body-sm">اسحب صور الأسئلة هنا أو اضغط للاختيار</p>
-            <p className="text-caption text-text-subtle">WebP / PNG / JPEG — تُضغط تلقائيًا لأقل من 800 كيلوبايت، وتُرفع بحد أقصى 10 لكل دفعة</p>
+            <p className="text-body-sm">اسحبي صور الأسئلة هنا أو دوسي تختاريها</p>
+            <p className="text-caption text-text-subtle">WebP / PNG / JPEG، بتتصغّر لوحدها لأقل من 800 كيلوبايت، و10 صور بالكتير كل مرة</p>
             <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" multiple className="hidden" onChange={(e) => e.target.files && handleFiles(e.target.files)} />
           </div>
 
           {batchProgress ? (
             <div className="flex items-center gap-2 rounded-md bg-primary-soft px-4 py-2.5 text-body-sm text-primary-soft-fg">
               <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-              جاري رفع {batchProgress.done}/{batchProgress.total} صورة...
+              بنرفع {batchProgress.done}/{batchProgress.total} صورة…
             </div>
           ) : null}
           {batchErrors.map((err, i) => (
             <p key={i} className="rounded-md bg-danger-soft px-4 py-2.5 text-body-sm text-danger-fg">{err}</p>
           ))}
 
-          <Button variant="secondary" size="sm" className="self-start" onClick={() => setManualOpen(true)}>
-            <Plus size={15} /> إضافة سؤال نصي يدويًا
+          <Button variant="secondary" className="self-start rounded-[14px]" onClick={() => setManualOpen(true)}>
+            <Plus size={15} /> ضيفي سؤال مكتوب
           </Button>
         </div>
       ) : null}
 
       {questions.length === 0 ? (
-        <p className="mt-6 rounded-lg border border-dashed border-border py-10 text-center text-body-sm text-text-muted">لا يوجد أسئلة بعد.</p>
+        <p className="mt-6 rounded-lg border border-dashed border-border py-10 text-center text-body-sm text-text-muted">لسه مفيش أسئلة.</p>
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {questions.map((question, index) => (
@@ -148,7 +148,7 @@ function QuestionCard({ examId, question, locked, isFirst, isLast, onMove }: {
         ) : (
           <div className="flex flex-col items-center gap-1 p-3 text-center">
             <FileImage size={20} className="text-text-subtle" />
-            <p className="line-clamp-3 text-body-sm">{question.prompt_text || "بدون نص"}</p>
+            <p className="line-clamp-3 text-body-sm">{question.prompt_text || "من غير نص"}</p>
           </div>
         )}
         <span className="absolute start-2 top-2 flex size-7 items-center justify-center rounded-full bg-surface-raised text-caption font-bold shadow-[var(--shadow-1)]">
@@ -163,7 +163,7 @@ function QuestionCard({ examId, question, locked, isFirst, isLast, onMove }: {
           <select
             value={question.topic}
             onChange={(e) => updateQuestion.mutate({ id: question.id, topic: e.target.value })}
-            className="h-8 flex-1 rounded-md border border-border bg-surface px-2 text-caption"
+            className="h-11 flex-1 rounded-md border border-border bg-surface px-2 text-sm"
           >
             <option value={question.topic}>{question.topic}</option>
             {["General", "Algebra", "Geometry", "Grammar", "Reading", "Science"].filter((t) => t !== question.topic).map((t) => <option key={t} value={t}>{t}</option>)}
@@ -174,7 +174,7 @@ function QuestionCard({ examId, question, locked, isFirst, isLast, onMove }: {
             value={question.difficulty}
             onChange={(e) => updateQuestion.mutate({ id: question.id, difficulty: e.target.value as "easy" | "medium" | "hard" })}
             disabled={locked}
-            className="h-8 rounded-md border border-border bg-surface px-2 text-caption disabled:opacity-50"
+            className="h-11 rounded-md border border-border bg-surface px-2 text-sm disabled:opacity-50"
           >
             <option value="easy">سهل</option>
             <option value="medium">متوسط</option>
@@ -183,27 +183,27 @@ function QuestionCard({ examId, question, locked, isFirst, isLast, onMove }: {
           <Input
             type="number" min={0} max={100} defaultValue={question.points} disabled={locked}
             onBlur={(e) => { const v = Number(e.target.value); if (v !== question.points) updateQuestion.mutate({ id: question.id, points: v }); }}
-            className="h-8 w-16 px-2 text-caption"
+            className="h-11 w-16 px-2 text-sm"
           />
           <span className="text-caption text-text-subtle">نقطة</span>
         </div>
         <div className="mt-auto flex items-center justify-between">
           <div className="flex items-center gap-0.5">
-            <Button variant="ghost" size="icon" className="size-7" disabled={isFirst} onClick={() => onMove(-1)} aria-label="نقل لأعلى"><ChevronUp size={14} /></Button>
-            <Button variant="ghost" size="icon" className="size-7" disabled={isLast} onClick={() => onMove(1)} aria-label="نقل لأسفل"><ChevronDown size={14} /></Button>
+            <Button variant="ghost" size="icon" className="size-11" disabled={isFirst} onClick={() => onMove(-1)} aria-label="طلّعيه لفوق"><ChevronUp size={14} /></Button>
+            <Button variant="ghost" size="icon" className="size-11" disabled={isLast} onClick={() => onMove(1)} aria-label="نزّليه لتحت"><ChevronDown size={14} /></Button>
           </div>
-          <Button variant="ghost" size="icon" className="size-7" disabled={locked} onClick={() => setConfirmDelete(true)} aria-label="حذف"><Trash2 size={14} className="text-danger-fg" /></Button>
+          <Button variant="ghost" size="icon" className="size-11" disabled={locked} onClick={() => setConfirmDelete(true)} aria-label="امسحي السؤال"><Trash2 size={14} className="text-danger-fg" /></Button>
         </div>
       </div>
 
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
-        title={`حذف السؤال ${question.position}`}
+        title={`تمسحي سؤال ${question.position}؟`}
         destructive
         loading={deleteQuestion.isPending}
         onConfirm={async () => { await deleteQuestion.mutateAsync(question.id); setConfirmDelete(false); }}
-        description="لا يمكن التراجع عن هذا الإجراء."
+        description="السؤال مش هيرجع بعد ما يتمسح."
       />
     </div>
   );
@@ -226,7 +226,7 @@ function ManualQuestionForm({ examId, onDone }: { examId: number; onDone: () => 
         difficulty: String(form.get("difficulty") || "medium") as "easy" | "medium" | "hard",
         points: Number(form.get("points") || 1),
       });
-      toast.success("تم إضافة السؤال");
+      toast.success("السؤال اتضاف");
       onDone();
     } catch {
       // surfaced via create.error below
@@ -236,12 +236,12 @@ function ManualQuestionForm({ examId, onDone }: { examId: number; onDone: () => 
   return (
     <DialogContent side="end">
       <DialogHeader>
-        <DialogTitle>إضافة سؤال نصي</DialogTitle>
-        <DialogDescription>أدخل نص السؤال والاختيارات الأربعة، وحدد الإجابة الصحيحة.</DialogDescription>
+        <DialogTitle>سؤال مكتوب</DialogTitle>
+        <DialogDescription>اكتبي السؤال والاختيارات الأربعة، واختاري الإجابة الصح.</DialogDescription>
       </DialogHeader>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="prompt_text">نص السؤال</Label>
+          <Label htmlFor="prompt_text">السؤال</Label>
           <Input id="prompt_text" name="prompt_text" required minLength={1} autoFocus />
         </div>
         {LABELS.map((label) => (
@@ -251,7 +251,7 @@ function ManualQuestionForm({ examId, onDone }: { examId: number; onDone: () => 
           </div>
         ))}
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="correct_label">الإجابة الصحيحة</Label>
+          <Label htmlFor="correct_label">الإجابة الصح</Label>
           <select id="correct_label" name="correct_label" defaultValue="A" className="h-11 rounded-md border border-border bg-surface px-3 text-body-sm">
             {LABELS.map((label) => <option key={label} value={label}>{label}</option>)}
           </select>
@@ -262,7 +262,7 @@ function ManualQuestionForm({ examId, onDone }: { examId: number; onDone: () => 
             <Input id="topic" name="topic" defaultValue="General" />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="points">النقاط</Label>
+            <Label htmlFor="points">الدرجة</Label>
             <Input id="points" name="points" type="number" min={0} max={100} defaultValue={1} />
           </div>
         </div>
@@ -275,7 +275,7 @@ function ManualQuestionForm({ examId, onDone }: { examId: number; onDone: () => 
           </select>
         </div>
         {create.error ? <p className="text-body-sm text-danger-fg">{(create.error as ApiError).message}</p> : null}
-        <Button loading={create.isPending}>إضافة السؤال</Button>
+        <Button loading={create.isPending}>ضيفي السؤال</Button>
       </form>
     </DialogContent>
   );

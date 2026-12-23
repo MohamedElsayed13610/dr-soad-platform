@@ -50,10 +50,10 @@ export function QuestionCard({ q, onEdit, onDelete, delay = 0 }: { q: BankQuesti
         <span>اتستخدم في {q.used_in_exams} امتحان</span>
       </div>
       <div className="absolute left-6 top-6 flex gap-1.5 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100 lg:opacity-0">
-        <button type="button" onClick={onEdit} aria-label="تعديل" title="تعديل" className="ds-press flex size-[34px] items-center justify-center rounded-[10px] bg-primary text-primary-fg">
+        <button type="button" onClick={onEdit} aria-label="عدّلي السؤال" title="عدّلي السؤال" className="ds-press flex size-11 items-center justify-center rounded-[12px] bg-primary text-primary-fg">
           <Pencil size={15} aria-hidden />
         </button>
-        <button type="button" onClick={onDelete} aria-label="حذف" title="حذف" className="ds-press flex size-[34px] items-center justify-center rounded-[10px] bg-danger-soft text-danger-fg">
+        <button type="button" onClick={onDelete} aria-label="امسحي السؤال" title="امسحي السؤال" className="ds-press flex size-11 items-center justify-center rounded-[12px] bg-danger-soft text-danger-fg">
           <Trash2 size={15} aria-hidden />
         </button>
       </div>
