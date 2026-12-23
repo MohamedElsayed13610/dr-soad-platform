@@ -36,7 +36,9 @@ def _attendance_summary(db: Session, user_id: int) -> AttendanceSummaryOut:
 
 
 def _next_exam(cards: list[StudentExamCard]) -> StudentExamCard | None:
-    candidates = [c for c in cards if c.status in ("in_progress", "available", "upcoming")]
+    """The home's «الكويز / الموك الجاي»: her own stage's exams only; review ones (an Advanced
+    student's Basics quizzes, practice with no points, QUESTIONS 12) stay on «الامتحانات»."""
+    candidates = [c for c in cards if c.status in ("in_progress", "available", "upcoming") and not c.review]
     if not candidates:
         return None
     return sorted(candidates, key=lambda c: (_STATUS_URGENCY[c.status], c.starts_at or c.ends_at or utcnow()))[0]

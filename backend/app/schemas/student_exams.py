@@ -26,6 +26,9 @@ class StudentExamCard(BaseModel):
     kind: Literal["basic", "mock", "practice", "challenge"] = "basic"
     course_title: str
     group_name: str | None
+    # QUESTIONS 12: an exam of a course she has as review (an Advanced group's Basics, D5) stays open
+    # as practice and earns no points.
+    review: bool = False
     status: StudentExamStatusL
     duration: int
     question_count: int

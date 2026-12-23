@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { examTab, examsIn, examsSummary, paperView, parseExamTab, preStartRules, questionsLabel, reopenMessage } from "../src/lib/student-exams.ts";
+import { examTab, examsIn, examsSummary, paperView, parseExamTab, PRACTICE_NOTE, preStartRules, questionsLabel, reopenMessage } from "../src/lib/student-exams.ts";
 import type { StudentExamCard, StudentExamStatus } from "../src/lib/types.ts";
 
 const card = (id: number, status: StudentExamStatus, extra: Partial<StudentExamCard> = {}): StudentExamCard => ({
@@ -81,4 +81,11 @@ test("the rules before an exam", () => {
   assert.equal(preStartRules(card(1, "available")).length, 4);
   assert.equal(preStartRules(card(1, "in_progress", { max_attempts: 3 }))[0], "الوقت شغال من ساعة ما بدأت، كمّل من مكان ما وقفت.");
   assert.equal(preStartRules(card(1, "in_progress", { max_attempts: 3 })).length, 4);
+});
+
+test("an Advanced student's Basics quiz says it is practice with no points (QUESTIONS 12)", () => {
+  assert.equal(paperView(card(4, "available", { review: true }), asker).meta, `10 أسئلة · 15 دقيقة · ${PRACTICE_NOTE}`);
+  assert.equal(paperView(card(4, "available"), asker).meta, "10 أسئلة · 15 دقيقة");
+  assert.match(preStartRules(card(1, "available", { review: true })).at(-1)!, /مش بيجيب نقط/);
+  assert.equal(preStartRules(card(1, "available")).length, 4);
 });

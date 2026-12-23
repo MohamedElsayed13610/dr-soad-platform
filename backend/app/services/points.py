@@ -7,7 +7,8 @@ Points come from three sources, plus the teacher's own changes:
   (present → absent) changes or removes it (`settle`).
 - `lesson_first_watch`: the first full watch of a recorded lesson (services/lesson_watch.py).
 - `exam_first_attempt`: the first finished attempt of a quiz or mock, `round(score % × max)`.
-  A reopened exam's later attempts award nothing.
+  A reopened exam's later attempts award nothing, and neither does an exam of a course she has
+  as review (an Advanced group's Basics: practice only, QUESTIONS 12).
 - `manual_adjust`: the teacher's pencil / ±10, stored as the change and who made it.
 
 `group_points.points` stays the running total that standings, snapshots and stickers read. Every
@@ -32,6 +33,7 @@ from app.models.exams import AttemptStatus, Exam, ExamAttempt, ExamKind
 from app.models.groups import GroupMembership, GroupPoints, PointEvent, PointKind
 from app.models.live import AttendanceRecord, AttendanceStatus, LiveSession
 from app.schemas.points import PointEventOut
+from app.services.access import course_grants
 
 REF_SESSION = "live_session"
 REF_LESSON = "lesson"
@@ -183,8 +185,11 @@ def lesson_watched(db: Session, academy_id: int, user_id: int, lesson: Lesson) -
 
 def exam_finished(db: Session, attempt: ExamAttempt, exam: Exam) -> int:
     """After an attempt is graded (submit or time-out). Only the student's first finished attempt
-    of this exam counts, even if it scored nothing; quizzes and mocks only."""
+    of this exam counts, even if it scored nothing; quizzes and mocks only, and not her review
+    stage's (QUESTIONS 12)."""
     if exam.kind not in (ExamKind.basic, ExamKind.mock):
+        return 0
+    if course_grants(db, attempt.user_id).get(exam.course_id, False):
         return 0
     earlier = db.scalar(
         select(ExamAttempt.id).where(

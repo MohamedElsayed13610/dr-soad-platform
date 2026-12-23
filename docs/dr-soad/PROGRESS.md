@@ -37,6 +37,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | R5 Design system v2 | done — backend 472 passed (all 46 files in 5 batches, after part 3), ruff clean (9 old findings), unit 119/119, lint + build green, preview checked (motion, charts, reduced motion) | R5 (1/3), R5 (2/3), R5 (3/3) |
 | R6 Page-by-page pass | done — 8 parts; backend 486 passed (49 files in 5 batches), ruff clean (9 old findings), unit 140/140, lint + build green, every screen previewed at 1280 / 390 / 360, Playwright green (screens + exam runner) | R6 (1/n) … R6 (8/8) |
 | R7 Cleanup | done — 3 parts; backend 482 passed (49 files in 5 batches), ruff `F,E9` clean, unit 141/141, lint + build green, Playwright screens + exam runner + the click-through green; tables listed in QUESTIONS 11, nothing dropped | R7 (1/3), R7 (2/3), R7 (3/3) |
+| Owner answers | Q12 done: Basics quizzes are practice with no points for an Advanced student (DECISIONS Q-1); 6 checked, course 1 stays; backup for 7–9/11 taken and checked, the drop not written yet (QUESTIONS, top) | Q (1/1) |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`

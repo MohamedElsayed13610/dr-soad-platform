@@ -8,6 +8,21 @@ Only things that really need you. Everything else is decided and logged in `DECI
 - WhatsApp number for the landing page and the wa.me buttons (Settings → WhatsApp link).
 - Real student results for the landing page (placeholders for now).
 
+## Answered 2026-12-23 (the owner's words, passed on by the other working session)
+- **1** point values «تمام», **3** locked until the admin reopens «آه», **4** sticker thresholds «نسيبها», **5** the
+  lesson materials row «تفضل», **10** the parent home wording «تمام»: all kept as they are.
+- **12** «تفضل ظاهرة كتدريب بس من غير نقط»: done (DECISIONS Q-1).
+- **6** «آه بعد ما تتأكد إن رقم 1 مفيهوش دروس أو امتحانات أو مجموعات مربوطة بيه». Checked read-only in the preview
+  data: course 1 has 1 section with 1 lesson («Linear Equations», no video, the old `is_preview` flag set) and the
+  1 old direct enrolment (DS-000001). Nothing else points at it: no exams or attempts, no group or group grant, no
+  live session, announcement, materials, watches, bank or exam questions, mistakes. The condition is not met, so
+  course 1 stays. **Remove that lesson first, or keep the course?**
+- **7, 8, 11** drop `enrollments`, `lesson_progress`, `lessons.is_preview` «آه بعد نسخة احتياطية من الداتابيز», and
+  **9** clear the 4 parent passwords «آه». The backup is taken and checked: `drsoad_preview-20261223-1408-before-q-drops.dump` in
+  `projects/dr-soad-backups/` (outside the repo), restored into a scratch database with the same 40 tables and row
+  counts (one more scheduler `job_runs` row was written after the dump). The drop itself is **not written yet**:
+  this session's permission check stopped it, so it waits for your go-ahead in that session.
+
 ## Open questions
 ### Phase R (default used until you answer)
 1. **Point values:** on time 20, late 10, absent 0, first lesson watch 20, quiz max 50, mock max 100. OK?
@@ -53,4 +68,4 @@ Only things that really need you. Everything else is decided and logged in `DECI
    the Basics stage for review (§16 D5 names only the lessons, read-only «مراجعة»), so the Basics quizzes still show
    under «الحالية» and can be taken (a first attempt earns points), and the home card can offer one as the next
    exam. Kept as it is; the card now calls it «الكويز الجاي», never «الموك الجاي» (DECISIONS R7-6). Hide the Basics
-   quizzes once a student is in Advanced, or keep them as practice?
+   quizzes once a student is in Advanced, or keep them as practice? **Answered:** practice, no points (above).

@@ -817,6 +817,8 @@ export interface StudentExamCard {
   kind?: "basic" | "mock" | "practice" | "challenge";
   course_title: string;
   group_name: string | null;
+  /** QUESTIONS 12: her review stage's exam (an Advanced student's Basics quiz): practice, no points. */
+  review?: boolean;
   status: StudentExamStatus;
   duration: number;
   question_count: number;

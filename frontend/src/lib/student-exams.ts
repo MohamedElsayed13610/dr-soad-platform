@@ -82,12 +82,15 @@ export function reopenMessage(title: string, asker: Pick<Asker, "name" | "code">
   return `أهلاً يا دكتورة، أنا ${first}${asker.code ? ` (${asker.code})` : ""}. امتحان «${title}» قفل قبل ما أحله، ممكن تفتحيهولي تاني؟`;
 }
 
+/** An Advanced student's Basics quiz (QUESTIONS 12): still open, as practice that pays no points. */
+export const PRACTICE_NOTE = "تدريب من غير نقط";
+
 /** The words, button and link on one exam's paper (design v2 Exams `exams`). */
 export function paperView(exam: StudentExamCard, asker: Asker): PaperView {
   const base = {
     kind: (exam.kind === "mock" ? "mock" : "quiz") as ExamKind,
     title: exam.title,
-    meta: `${questionsLabel(exam.question_count)} · ${exam.duration} دقيقة`,
+    meta: [questionsLabel(exam.question_count), `${exam.duration} دقيقة`, exam.review ? PRACTICE_NOTE : null].filter(Boolean).join(" · "),
     external: false,
     late: false,
     score: null,
@@ -142,7 +145,7 @@ export function paperView(exam: StudentExamCard, asker: Asker): PaperView {
 }
 
 /** The rules before an exam, as a short checklist (R6: "rules as a short checklist"). */
-export function preStartRules(exam: Pick<StudentExamCard, "status" | "question_count" | "duration" | "max_attempts" | "attempts_used"> & { open_attempt_status?: StudentExamCard["open_attempt_status"] }): string[] {
+export function preStartRules(exam: Pick<StudentExamCard, "status" | "question_count" | "duration" | "max_attempts" | "attempts_used"> & { open_attempt_status?: StudentExamCard["open_attempt_status"]; review?: boolean }): string[] {
   const started = exam.status === "in_progress" && exam.open_attempt_status !== "granted";
   const left = exam.max_attempts - exam.attempts_used;
   return [
@@ -153,5 +156,6 @@ export function preStartRules(exam: Pick<StudentExamCard, "status" | "question_c
     "خليك في صفحة الامتحان: الخروج منها بيتسجل.",
     "لو الوقت خلص، اللي حليته بيتسلم لوحده.",
     ...(!started && exam.max_attempts > 1 ? [left <= 1 ? "دي آخر محاولة ليك." : `فاضلك ${left} محاولات.`] : []),
+    ...(exam.review ? ["ده تدريب على البيزكس: درجته بتظهر في التقرير بس مش بيجيب نقط."] : []),
   ];
 }

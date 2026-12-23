@@ -124,7 +124,10 @@ def _attempts_used(db: Session, exam_id: int, user_id: int) -> int:
     ) or 0
 
 
-def _cards(db: Session, user: User, exams: list[Exam], course_titles: dict[int, str], group_names: dict[int, str]) -> list[StudentExamCard]:
+def _cards(
+    db: Session, user: User, exams: list[Exam], course_titles: dict[int, str], group_names: dict[int, str],
+    review_course_ids: frozenset[int] = frozenset(),
+) -> list[StudentExamCard]:
     """Cards for many exams with a fixed number of queries: attempts and questions are aggregated
     per exam with GROUP BY (plus one DISTINCT ON for each exam's latest finished attempt) instead
     of five queries per exam."""
@@ -163,6 +166,7 @@ def _cards(db: Session, user: User, exams: list[Exam], course_titles: dict[int, 
         cards.append(StudentExamCard(
             id=exam.id, title=exam.title, kind=exam.kind.value, course_title=course_titles.get(exam.course_id, ""),
             group_name=group_names.get(exam.group_id) if exam.group_id else None,
+            review=exam.course_id in review_course_ids,
             status=_student_status(now, exam, status.value if status else None, attempts_used),
             duration=exam.duration_minutes, question_count=question_count, total_points=int(total_points),
             passing_score=exam.passing_score, max_attempts=exam.max_attempts, attempts_used=attempts_used,
@@ -191,16 +195,20 @@ def list_my_exams(
     course_titles = course_titles_for(db, {e.course_id for e in eligible}, known_titles)
     group_ids = {e.group_id for e in eligible if e.group_id}
     group_names = dict(db.execute(select(StudentGroup.id, StudentGroup.name).where(StudentGroup.id.in_(group_ids))).all()) if group_ids else {}
-    return _cards(db, user, eligible, course_titles, group_names)
+    return _cards(db, user, eligible, course_titles, group_names, access.review_course_ids)
 
 
 def get_pre_start(db: Session, academy_id: int, user: User, exam_id: int) -> ExamPreStartOut:
     exam = db.scalar(select(Exam).where(Exam.id == exam_id, Exam.academy_id == academy_id))
-    if not exam or not _is_eligible(db, user, exam):
+    access = load_student_access(db, user)
+    if not exam or not _eligible(user, exam, access):
         raise NotFoundError(code="EXAM_NOT_FOUND", message="الامتحان ده مش موجود أو مش متاح ليك")
     course = db.get(Course, exam.course_id)
     group = db.get(StudentGroup, exam.group_id) if exam.group_id else None
-    card = _cards(db, user, [exam], {exam.course_id: course.title} if course else {}, {group.id: group.name} if group else {})[0]
+    card = _cards(
+        db, user, [exam], {exam.course_id: course.title} if course else {}, {group.id: group.name} if group else {},
+        access.review_course_ids,
+    )[0]
     return ExamPreStartOut(**card.model_dump(), description=exam.description)
 
 
