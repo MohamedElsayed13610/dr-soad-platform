@@ -11,6 +11,7 @@ import { ApiError } from "@/lib/api";
 import { formatCairo } from "@/lib/cairo-time";
 import type { StudentNotificationOut } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { textDir } from "@/lib/objects";
 
 /** Dr. Soad's announcements to her, her stage or her group (PHASE-R R6): an unread one is a button
  *  that marks it read; a read one is just the message. */
@@ -97,7 +98,7 @@ function Body({ n, unread }: { n: StudentNotificationOut; unread?: boolean }) {
       ) : null}
       <span className="mt-2 block text-xs text-text-muted">
         {formatCairo(n.created_at)}
-        {n.group_name ? <> · <bdi>{n.group_name}</bdi></> : null}
+        {n.group_name ? <> · <bdi dir={textDir(n.group_name)}>{n.group_name}</bdi></> : null}
       </span>
       {unread ? <span className="sr-only">، دوس عشان تعلّمه إنه اتقرا</span> : null}
     </>

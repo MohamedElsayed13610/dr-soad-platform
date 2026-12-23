@@ -55,6 +55,8 @@ const nextConfig: NextConfig = {
       { source: "/courses/:id/lessons/:lessonId", destination: "/lessons/:lessonId", permanent: false },
       { source: "/admin/courses", destination: "/admin/lessons", permanent: false },
       { source: "/admin/courses/:path*", destination: "/admin/lessons", permanent: false },
+      // PHASE-R R6: the Excel import is the third tab of «إضافة طلبة».
+      { source: "/admin/students/import", destination: "/admin/students/new?tab=excel", permanent: false },
     ];
   },
   async headers() {

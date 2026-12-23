@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { KeyRound, LogOut } from "lucide-react";
-import type { ReactNode } from "react";
 import { FileHeader } from "@/components/objects/file-header";
 import { ErrorState } from "@/components/ui/error-state";
+import { Panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLogout } from "@/hooks/use-auth";
@@ -12,6 +12,7 @@ import { useMyProfile } from "@/hooks/use-dashboard";
 import { ApiError } from "@/lib/api";
 import { groupPair } from "@/lib/object-palette";
 import { subscriptionChip } from "@/lib/student-profile";
+import { textDir } from "@/lib/objects";
 
 const row = "ds-press flex min-h-[52px] w-full items-center gap-3 rounded-2xl bg-surface-2 px-4 text-[15px] font-semibold";
 
@@ -38,7 +39,7 @@ export default function ProfilePage() {
         <div className="flex flex-wrap gap-2 text-sm">
           {me.group_name ? (
             <span className="rounded-full bg-white/20 px-3 py-1">
-              جروب <bdi>{me.group_name}</bdi>
+              جروب <bdi dir={textDir(me.group_name)}>{me.group_name}</bdi>
             </span>
           ) : (
             <span className="rounded-full bg-white/20 px-3 py-1">لسه مش في جروب</span>
@@ -71,15 +72,6 @@ export default function ProfilePage() {
         </div>
       </Panel>
     </div>
-  );
-}
-
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="rounded-[24px] border border-border bg-surface p-[18px] shadow-[var(--shadow-1)] sm:p-[22px]">
-      <h2 className="mb-3 font-display text-2xl font-normal">{title}</h2>
-      {children}
-    </section>
   );
 }
 

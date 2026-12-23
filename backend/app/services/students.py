@@ -2,25 +2,34 @@
 
 from __future__ import annotations
 
+import re
+
 
 from fastapi import Request
 from sqlalchemy import String, and_, case, cast, func, or_, select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import ConflictError, NotFoundError, ValidationAppError
+from app.core.phone import normalize_phone
 from app.core.search import normalize_search_text
 from app.core.security import generate_password, hash_password
 from app.models.courses import Course
-from app.models.exams import ExamAttempt
-from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership, StudentGroup
+from app.core.stickers import STICKER_NAMES, thresholds_or_default
+from app.models.academy import AcademySettings
+from app.models.exams import AttemptStatus, Exam, ExamAttempt
+from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership, GroupPoints, StudentGroup
 from app.models.identity import GradeLevel, StudentProfile, SubscriptionStatus, User, UserRole
 from app.models.live import AttendanceRecord
 from app.services.access import effective_subscription_status
+from app.services.exam_scope import scored
 from app.services import group_points
 from app.services.audit import record_audit
 from app.schemas.common import Page
 from app.schemas.students import (
     DeletePreviewOut,
+    QuickAddIn,
+    QuickAddOut,
+    QuickAddRow,
     StudentBulkAction,
     StudentCreate,
     StudentDetail,
@@ -69,6 +78,7 @@ def student_filter_stmt(
     group_id: int | None,
     course_id: int | None,
     active: bool | None = None,
+    no_group: bool = False,
 ):
     """The (User, StudentProfile) filter shared by the admin student list and the admin reports
     list (ARCHITECTURE.md §5.3) -- kept in one place so the two never drift on what a filter means."""
@@ -79,13 +89,16 @@ def student_filter_stmt(
     )
     if q:
         needle = f"%{normalize_search_text(q)}%"
-        stmt = stmt.where(
-            or_(
-                User.full_name_search.ilike(needle),
-                func.upper(User.student_code).ilike(f"%{q.strip().upper()}%"),
-                func.lower(func.coalesce(User.email, "")).ilike(f"%{q.strip().lower()}%"),
-            )
-        )
+        matches = [
+            User.full_name_search.ilike(needle),
+            func.upper(User.student_code).ilike(f"%{q.strip().upper()}%"),
+            func.lower(func.coalesce(User.email, "")).ilike(f"%{q.strip().lower()}%"),
+        ]
+        digits = "".join(ch for ch in q if ch.isdigit())
+        if len(digits) >= 3:  # design v2: «دوري بالاسم أو الموبايل» -- spaces in a stored number don't matter
+            for phone in (StudentProfile.phone, StudentProfile.guardian_phone):
+                matches.append(func.replace(func.coalesce(phone, ""), " ", "").like(f"%{digits}%"))
+        stmt = stmt.where(or_(*matches))
     if grade:
         stmt = stmt.where(StudentProfile.grade_level == GradeLevel(grade))
     if subscription:
@@ -96,6 +109,8 @@ def student_filter_stmt(
         stmt = stmt.where(
             User.id.in_(select(GroupMembership.user_id).where(GroupMembership.group_id == group_id))
         )
+    if no_group:
+        stmt = stmt.where(User.id.not_in(select(GroupMembership.user_id)))
     if course_id:
         group_ids = (
             select(GroupMembership.user_id)
@@ -119,8 +134,9 @@ def list_students(
     sort: str | None,
     page: int,
     page_size: int,
+    no_group: bool = False,
 ) -> Page[StudentRow]:
-    stmt = student_filter_stmt(academy_id, q=q, grade=grade, subscription=subscription, group_id=group_id, course_id=course_id, active=active)
+    stmt = student_filter_stmt(academy_id, q=q, grade=grade, subscription=subscription, group_id=group_id, course_id=course_id, active=active, no_group=no_group)
 
     total = db.scalar(select(func.count()).select_from(stmt.with_only_columns(User.id).subquery())) or 0
 
@@ -158,7 +174,45 @@ def list_students(
             courses_counts[uid] = courses_counts.get(uid, 0) + count
 
     items = [_to_row(row.User, row.StudentProfile, groups_counts.get(row.User.id, 0), courses_counts.get(row.User.id, 0)) for row in rows]
+    _add_folder_facts(db, academy_id, items)
     return Page[StudentRow](items=items, total=total, page=page, page_size=page_size)
+
+
+_FINISHED = (AttemptStatus.submitted, AttemptStatus.expired)
+
+
+def _add_folder_facts(db: Session, academy_id: int, items: list[StudentRow]) -> None:
+    """The folder's tab and paper sheet (design v2 Main `students`): group, colour, points, top
+    sticker and average. Three queries for the page, whatever its size."""
+    ids = [r.id for r in items]
+    if not ids:
+        return
+    first: dict[int, tuple] = {}
+    for uid, gid, name, color, pts in db.execute(
+        select(GroupMembership.user_id, StudentGroup.id, StudentGroup.name, StudentGroup.color_key, GroupPoints.points)
+        .join(StudentGroup, StudentGroup.id == GroupMembership.group_id)
+        .outerjoin(GroupPoints, and_(GroupPoints.group_id == GroupMembership.group_id, GroupPoints.user_id == GroupMembership.user_id))
+        .where(GroupMembership.user_id.in_(ids))
+        .order_by(GroupMembership.user_id, StudentGroup.id)
+    ).all():
+        first.setdefault(uid, (gid, name, color, pts or 0))
+    averages = {
+        uid: round(float(avg))
+        for uid, avg in db.execute(
+            select(ExamAttempt.user_id, func.avg(ExamAttempt.percentage))
+            .join(Exam, Exam.id == ExamAttempt.exam_id)
+            .where(ExamAttempt.user_id.in_(ids), ExamAttempt.status.in_(_FINISHED), ExamAttempt.superseded_by_id.is_(None), scored())
+            .group_by(ExamAttempt.user_id)
+        ).all()
+    }
+    settings = db.get(AcademySettings, academy_id)
+    thresholds = thresholds_or_default(settings.sticker_thresholds if settings else None)
+    for row in items:
+        if row.id in first:
+            row.group_id, row.group_name, row.group_color, row.points = first[row.id]
+            unlocked = [name for name, t in zip(STICKER_NAMES, thresholds) if row.points >= t]
+            row.sticker = unlocked[-1] if unlocked else None
+        row.average_percent = averages.get(row.id)
 
 
 def get_student_or_404(db: Session, academy_id: int, student_id: int) -> User:
@@ -292,6 +346,74 @@ def create_student(
     db.commit()
     db.refresh(student)
     return student, generated
+
+
+# ------------------------------------------------------------------ PHASE-R R6 quick add ----
+
+QUICK_MESSAGES = {
+    "ready": "جاهز",
+    "created": "اتضاف",
+    "name": "اكتبي الاسم",
+    "phone_missing": "الموبايل ناقص",
+    "phone_invalid": "رقم الموبايل مش كامل",
+    "phone_taken": "الرقم ده متسجل قبل كده",
+}
+_EG_MOBILE = re.compile(r"201[0125]\d{8}")
+
+
+def local_mobile(normalized: str) -> str:
+    """«0100 123 4567» from `20100…` (design v2 Main `nice`)."""
+    local = "0" + normalized[2:]
+    return f"{local[:4]} {local[4:7]} {local[7:]}"
+
+
+def quick_add(db: Session, academy_id: int, payload: QuickAddIn, actor: User, request: Request | None) -> QuickAddOut:
+    """Check every row the way design v2 Main does (a name; an Egyptian mobile; not a number a student
+    already has, here or higher up the list), then -- unless dry_run -- add the good ones into the
+    group, each with a generated password shown once. Bad rows are left for the teacher to fix."""
+    if payload.group_id is not None and not db.scalar(
+        select(StudentGroup.id).where(StudentGroup.id == payload.group_id, StudentGroup.academy_id == academy_id)
+    ):
+        raise NotFoundError(code="GROUP_NOT_FOUND", message="الجروب ده مش موجود")
+    taken = {
+        n for n in (
+            normalize_phone(phone) for phone in db.scalars(
+                select(StudentProfile.phone).join(User, User.id == StudentProfile.user_id)
+                .where(User.academy_id == academy_id, User.role == UserRole.student)
+            ).all()
+        ) if n
+    }
+    rows: list[QuickAddRow] = []
+    for item in payload.students:
+        name = " ".join(item.full_name.split())
+        number = normalize_phone(item.phone)
+        if len(name) < 2:
+            status = "name"
+        elif not item.phone.strip():
+            status = "phone_missing"
+        elif not number or not _EG_MOBILE.fullmatch(number):
+            status = "phone_invalid"
+        elif number in taken:
+            status = "phone_taken"
+        else:
+            status = "ready"
+            taken.add(number)
+        phone = local_mobile(number) if status in ("ready", "phone_taken") and number else item.phone.strip()
+        rows.append(QuickAddRow(status=status, message=QUICK_MESSAGES[status], full_name=name, phone=phone))
+    if payload.dry_run:
+        return QuickAddOut(rows=rows)
+    for row, item in zip(rows, payload.students):
+        if row.status != "ready":
+            continue
+        student, generated = create_student(
+            db, academy_id,
+            StudentCreate(full_name=row.full_name, phone=row.phone, address=item.address.strip(),
+                          group_ids=[payload.group_id] if payload.group_id else []),
+            actor, request,
+        )
+        row.status, row.message = "created", QUICK_MESSAGES["created"]
+        row.student_id, row.student_code, row.generated_password = student.id, student.student_code, generated
+    return QuickAddOut(rows=rows)
 
 
 def update_student(db: Session, academy_id: int, student: User, payload: StudentUpdate, actor: User, request: Request | None) -> User:

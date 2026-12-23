@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { morphCard } from "@/lib/motion";
-import { examKindColor, paperActionClass, percentLabel, scoreFill, type ExamKind, type PaperAction } from "@/lib/objects";
+import { examKindColor, paperActionClass, percentLabel, scoreFill, textDir, type ExamKind, type PaperAction } from "@/lib/objects";
 import { cn } from "@/lib/utils";
 
 export type ExamPaperProps = {
@@ -49,7 +49,7 @@ export function ExamPaper({ kind, title, meta, state, when, cta, action, href, e
           <span dir="ltr" className="rounded-[9px] px-3 py-[3px] font-bold text-white" style={{ background: color }}>{kindLabel}</span>
           {state && !late ? <span className="text-obj-paper-muted">{state}</span> : null}
         </span>
-        <strong dir="ltr" className={cn("text-right font-display text-[28px] font-normal leading-tight", done && "pl-[84px]")}>{title}</strong>
+        <strong dir={textDir(title)} className={cn("text-right font-display text-[28px] font-normal leading-tight", done && "pl-[84px]")}>{title}</strong>
         <span className="text-sm text-obj-paper-muted">{meta}</span>
         <span className="border-t border-dashed border-obj-paper-line pt-2 text-sm font-semibold">{when}</span>
         <span className={cn("mt-auto flex min-h-12 items-center justify-center rounded-[14px] border-2 text-base font-bold", paperActionClass(action))}>{cta}</span>

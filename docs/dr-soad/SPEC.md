@@ -295,12 +295,14 @@ Design: `Admin-Attendance.dc.html`, `Student-Live.dc.html`.
   lessons done, attendance, points + rank, quiz % trend, progress per section, lesson map.
   Advanced: average scaled, best mock, mocks done, attendance, points, scaled-score trend,
   my mocks, lesson performance in mocks.
-- **Student profile for admin** (`Admin-Student.dc.html`): header with contacts and portal
-  status, KPIs, scores per stage (tab), lesson levels, attendance history squares,
-  teacher notes, exam history.
-- **Add student** (`Admin-AddStudent.dc.html`): student info, grade (G10–G12), track,
-  starting stage, group, parent info + portal toggle, subscription end + status, generated
-  student code + temp password preview card, WhatsApp buttons.
+- **Student profile for admin**: since Phase R the v2 student file (`design/v2/Main` `student`,
+  DECISIONS R6-16): file tab + hero in the group's colours, six numbers, score against the group,
+  every answer, every result, level per lesson by difficulty, eight weeks of practice, the last
+  12 sessions, points ±10 and stickers, then points history, teacher notes, lessons.
+- **Add student**: since Phase R the quick add (`design/v2/Main` `add` / `paste`, DECISIONS R6-15):
+  group, then one by one with Enter, a pasted list checked line by line, or the Excel import;
+  code + password shown once with a wa.me button and «تراجع». The form with every field
+  (`Admin-AddStudent.dc.html`) stays behind «عايزة تكتبي كل بياناته؟».
 - **Reports** (`Admin-Reports.dc.html`): group performance, attendance grid, parent monthly
   report (preview + per-parent WhatsApp button), exam results, subscriptions. Export Excel
   and PDF with the existing `excel_style.py` / `pdf_report.py` (Arabic font already there).

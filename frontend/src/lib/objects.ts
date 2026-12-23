@@ -47,3 +47,10 @@ export function paperActionClass(action: PaperAction): string {
       return "border-obj-paper-line bg-transparent text-obj-paper-muted";
   }
 }
+
+/** The direction to set on a name or title that mixes scripts: right-to-left as soon as it has an Arabic
+ *  letter («EST بيزكس · السبت» reads like the design), left-to-right for a Latin-only one («Quiz · Functions»),
+ *  so a long one is cut at its end, not its start. */
+export function textDir(text: string): "rtl" | "ltr" {
+  return /[\u0600-\u06FF]/.test(text) ? "rtl" : "ltr";
+}

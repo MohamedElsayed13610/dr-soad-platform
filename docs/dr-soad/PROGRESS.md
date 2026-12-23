@@ -332,7 +332,17 @@ written, so R4 only moves them behind the new parent login.
     highlight on «المزيد» on أخطائي) and seven at 1280; every student page at 360 dark and the runner with 50 questions
     + the reference sheet (bottom sheet): no sideways scroll, no text under 12 px, no visible target under 40 px;
     notifications with two real rows (tap marks one read); no console errors.
-  - [ ] Admin home, students folders, student file
+  - [x] Part 3 admin home, students folders, quick add, student file (DECISIONS R6-13…R6-17): `/admin/dashboard` gains
+    today / open exams / groups / needs / latest results (test `test_admin_home_today_open_exams_needs_and_latest_results`);
+    student rows carry the folder facts, phone search, `no_group`; `POST /admin/students/quick` with `dry_run`; the
+    overview's `file` block and richer exam rows (tests in `test_students_folders_r6.py`: folder facts, quick add, admin
+    only, the file blocks). Frontend: home, folders / table with picking, quick add (three tabs, undo, wa.me), the
+    student file; Excel import is a tab. Unit `admin-home.test.ts` (4), `student-folders.test.ts` (3), `quick-add.test.ts`
+    (2), `student-file.test.ts` (3), `objects.test.ts` (+1); the old score-bar test went with its helper. Preview
+    (`preview-r6-admin.mjs`, `preview-r6-students.mjs`): `/admin`, `/admin/students`, the quick add, two student files
+    at 1280 light / dark, 390 and 360 dark: no sideways scroll, no text under 12 px, no console errors; the quick add
+    by keyboard, a duplicate number caught, the sample list's statuses, undo. Targets under 40 px left: the shell's
+    theme switch (all admin pages) and the old exam page (its redesign is the exams part).
   - [ ] Groups shelves, group file
   - [ ] Admin exams / bank + the per-student reopen (migration 0027)
   - [ ] Reports, announcements, settings («النقط»), login, landing

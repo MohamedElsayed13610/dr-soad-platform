@@ -172,10 +172,10 @@ export function AddStudentForm() {
           <div className="text-[13px] text-text-muted">
             <Link href="/admin/students" className="hover:text-text">الطلبة</Link> / جديد
           </div>
-          <h1 className="mt-0.5 text-[28px] font-bold">إضافة طالب</h1>
+          <h1 className="mt-0.5 font-display text-[34px] font-normal leading-tight">طالب بكل بياناته</h1>
         </div>
-        <Link href="/admin/students/import" className="ds-press flex h-11 items-center rounded-[14px] border border-border bg-surface px-4 text-sm text-text">
-          استيراد من Excel
+        <Link href="/admin/students/new" className="ds-press flex h-11 items-center rounded-[14px] border border-border bg-surface px-4 text-sm text-text">
+          الإضافة السريعة
         </Link>
       </div>
 

@@ -1,82 +1,119 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Download,
-  FileSpreadsheet,
-  KeyRound,
-  Search,
-  Trash2,
-  UserCog,
-  UserPlus,
-  UsersRound,
-  FolderInput,
-} from "lucide-react";
-import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Download, FileSpreadsheet, KeyRound, Search, Trash2, UserCog } from "lucide-react";
+import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
+import { StudentFolder } from "@/components/objects/student-folder";
+import { FolderSkeleton } from "@/components/objects/skeletons";
+import { GroupFormDialog, type GroupFormValues } from "@/components/groups/group-form-dialog";
+import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/ui/empty-state";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusBadge } from "@/components/status-badge";
-import { GroupFormDialog, type GroupFormValues } from "@/components/groups/group-form-dialog";
 import { useGroups, useMoveStudents } from "@/hooks/use-groups";
-import {
-  useBulkAction,
-  useDeletePreview,
-  useDeleteStudent,
-  useResetPassword,
-  useStudents,
-  type StudentFilters,
-} from "@/hooks/use-students";
+import { useBulkAction, useDeletePreview, useDeleteStudent, useResetPassword, useStudents } from "@/hooks/use-students";
 import { api, ApiError, saveBlob } from "@/lib/api";
-import { pickedLabel, studentCount } from "@/lib/groups";
-import type { StudentRow } from "@/lib/types";
+import { studentCount } from "@/lib/groups";
+import { morphName } from "@/lib/motion";
+import { groupPair } from "@/lib/object-palette";
+import { SUBSCRIPTION_WORD, folderOf, parseFolderFilters, pickedText, studentsSub } from "@/lib/student-folders";
+import type { StudentRow, SubscriptionStatus } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { textDir } from "@/lib/objects";
 
-const GRADES = ["G10", "G11", "G12"] as const;
 const ALL = "__all__";
+const FOLDERS_PAGE = 48;
+const TABLE_PAGE = 25;
 
+/** PHASE-R R6 `students` row (design v2 Main `students`): folders with search, group chips and a selection
+ *  mode; a compact table for bulk work (from 640 px; phones only get the folders). Filters live in the URL. */
 export default function AdminStudentsPage() {
-  const [filters, setFilters] = useState<StudentFilters>({ page: 1, page_size: 25 });
+  return (
+    <Suspense fallback={<FoldersLoading />}>
+      <StudentsScreen />
+    </Suspense>
+  );
+}
+
+function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const id = window.setTimeout(() => setV(value), ms);
+    return () => window.clearTimeout(id);
+  }, [value, ms]);
+  return v;
+}
+
+function StudentsScreen() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const table = params.get("view") === "table";
+  const url = parseFolderFilters(params);
+  const [q, setQ] = useState("");
+  const query = useDebounced(q.trim(), 250);
+
+  const [picking, setPicking] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [resetTarget, setResetTarget] = useState<StudentRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<StudentRow | null>(null);
+  const [bulkDelete, setBulkDelete] = useState(false);
   const [generatedPassword, setGeneratedPassword] = useState<{ name: string; password: string } | null>(null);
   const [bulkGroupOpen, setBulkGroupOpen] = useState(false);
   const [newGroupOpen, setNewGroupOpen] = useState(false);
-  const moveStudents = useMoveStudents();
 
-  const { data, isLoading, error, refetch } = useStudents(filters);
+  const { data, isLoading, error, refetch } = useStudents({
+    q: query || undefined, group_id: url.group_id, no_group: url.no_group, subscription: url.subscription,
+    page: url.page, page_size: table ? TABLE_PAGE : FOLDERS_PAGE,
+  });
   const { data: groupsPage } = useGroups();
+  const moveStudents = useMoveStudents();
   const deleteStudent = useDeleteStudent();
   const resetPassword = useResetPassword();
   const bulkAction = useBulkAction();
   const deletePreview = useDeletePreview(deleteTarget?.id ?? null);
 
-  const students = data?.items || [];
-  // Derived, not synced via an effect: the group-picker dialog can only be opened from the
-  // bulk-action bar (itself hidden once selected.size is 0), but if the selection empties out
-  // while it's still open (e.g. the user deselected everyone), this closes it on the next render
-  // instead of letting a stale "open" state allow a request with an empty student_ids.
+  const students = data?.items ?? [];
+  const groups = groupsPage?.items ?? [];
+  const filtered = !!(query || url.group_id || url.no_group || url.subscription);
+  // The selection bar: in picking mode on the folders, or as soon as something is ticked in the table.
+  const barOpen = picking || (table && selected.size > 0);
+  // Derived, not synced via an effect: if the selection empties while a dialog is open, it closes.
   const groupDialogOpen = bulkGroupOpen && selected.size > 0;
 
-  function toggleAll() {
-    if (selected.size === students.length) setSelected(new Set());
-    else setSelected(new Set(students.map((s) => s.id)));
+  function setParams(patch: Record<string, string | null>) {
+    const next = new URLSearchParams(params);
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === null) next.delete(k);
+      else next.set(k, v);
+    }
+    if (!("page" in patch)) next.delete("page");
+    const qs = next.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }
+
   function toggleOne(id: number) {
     setSelected((prev) => {
       const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
+  }
+  function toggleAll() {
+    setSelected(selected.size === students.length ? new Set() : new Set(students.map((s) => s.id)));
+  }
+  function stopPicking() {
+    setPicking(false);
+    setSelected(new Set());
   }
 
   async function handleReset(password?: string) {
@@ -84,10 +121,10 @@ export default function AdminStudentsPage() {
     try {
       const result = await resetPassword.mutateAsync({ id: resetTarget.id, password });
       if (result.generated_password) setGeneratedPassword({ name: resetTarget.full_name, password: result.generated_password });
-      else toast.success("تم تحديث كلمة المرور");
+      else toast.success("الباسورد اتغيّر");
       setResetTarget(null);
     } catch {
-      // toast already shown globally (app/providers.tsx MutationCache)
+      // the global MutationCache shows the toast (app/providers.tsx)
     }
   }
 
@@ -95,54 +132,41 @@ export default function AdminStudentsPage() {
     if (!deleteTarget) return;
     try {
       await deleteStudent.mutateAsync(deleteTarget.id);
-      toast.success(`تم حذف ${deleteTarget.full_name}`);
+      toast.success(`اتمسح ${deleteTarget.full_name}`);
       setDeleteTarget(null);
     } catch {
-      // toast already shown globally
+      // shown globally
     }
   }
 
-  // Both bulk actions guard against an empty selection before calling the API at all — the bar
-  // that exposes them is already hidden when nothing is selected, but this covers the dialog
-  // still being open after the selection changed underneath it (e.g. the user deselected
-  // everyone while "إضافة لمجموعة" was open).
+  // Every bulk action guards an empty selection itself: the buttons are disabled then, and a dialog left
+  // open after the selection emptied must never send an empty list.
   async function runBulk(action: "activate" | "deactivate" | "delete") {
     if (selected.size === 0) return;
     try {
       const result = await bulkAction.mutateAsync({ student_ids: [...selected], action });
-      toast.success(`تم تنفيذ الإجراء على ${result.affected} طالب`);
-      setSelected(new Set());
+      toast.success(`اتعمل على ${studentCount(result.affected)}`);
+      setBulkDelete(false);
+      stopPicking();
     } catch {
-      // toast already shown globally
+      // shown globally
     }
-  }
-
-  // Guards the dialog open itself, not just what happens after — so even a stale/late click that
-  // somehow still reaches this handler (the button is also `disabled` below, belt and suspenders)
-  // can never open it with nothing selected.
-  function openGroupDialog() {
-    if (selected.size === 0) return;
-    setBulkGroupOpen(true);
   }
 
   async function addSelectedToGroup(groupId: number) {
-    if (selected.size === 0) {
-      toast.error("لم يتم تحديد أي طالب");
-      setBulkGroupOpen(false);
-      return;
-    }
+    if (selected.size === 0) return setBulkGroupOpen(false);
     try {
       const result = await bulkAction.mutateAsync({ student_ids: [...selected], action: "add_to_group", group_id: groupId });
-      toast.success(`تمت إضافة ${result.affected} طالب للمجموعة`);
-      setSelected(new Set());
+      toast.success(`اتضاف ${studentCount(result.affected)} للجروب`);
       setBulkGroupOpen(false);
+      stopPicking();
     } catch {
-      // toast already shown globally
+      // shown globally
     }
   }
 
-  // «انقليهم لجروب جديد» (SPEC §16 D4, design v2 Main start="move"): one request makes the group
-  // and moves the picked students into it with their points.
+  // «انقليهم لجروب جديد» (SPEC §16 D4, design v2 Main start="move"): one request makes the group and moves
+  // the picked students into it with their points.
   function moveToNewGroup(values: GroupFormValues) {
     if (selected.size === 0) return setNewGroupOpen(false);
     moveStudents.mutate(
@@ -150,8 +174,8 @@ export default function AdminStudentsPage() {
       {
         onSuccess: ({ group, moved }) => {
           toast.success(`اتعمل ${group.name} واتنقل له ${studentCount(moved)}`);
-          setSelected(new Set());
           setNewGroupOpen(false);
+          stopPicking();
         },
       },
     );
@@ -162,169 +186,158 @@ export default function AdminStudentsPage() {
       const { blob, filename } = await api.getBlob(`/admin/students/export.xlsx`);
       saveBlob(blob, filename || "students.xlsx");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "تعذر تصدير الملف");
+      toast.error(err instanceof ApiError ? err.message : "مقدرناش نطلّع الملف، جرّبي تاني");
     }
   }
 
+  const chips: { key: string; label: string; on: boolean; color?: string; pick: () => void }[] = [
+    { key: "all", label: "الكل", on: !url.group_id && !url.no_group, pick: () => setParams({ group: null, no_group: null }) },
+    ...groups.map((g) => ({
+      key: `g${g.id}`, label: g.name, on: url.group_id === g.id, color: groupPair(g.color_key).front,
+      pick: () => setParams({ group: String(g.id), no_group: null }),
+    })),
+    { key: "none", label: "من غير جروب", on: !!url.no_group, pick: () => setParams({ group: null, no_group: "1" }) },
+  ];
+
   return (
-    <div className="ds-admin-page">
-      <header className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
+    <div className="pb-6">
+      <header className="flex flex-wrap items-end justify-between gap-3.5">
         <div>
-          <span className="text-overline text-primary">STUDENTS</span>
-          <h1 className="mt-1 text-h1">الطلاب</h1>
-          <p className="mt-1 text-body-sm text-text-muted">يتم توليد Student ID تلقائيًا عند الإنشاء. الصف بيانات بس، والدروس بتيجي من الجروب.</p>
+          <h1 className="font-display text-[34px] font-normal leading-tight sm:text-[44px]">الطلبة</h1>
+          <p className="text-sm text-text-muted">{data ? studentsSub(data.total, picking) : "\u00a0"}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onClick={exportExcel}>
-            <Download size={17} /> تصدير Excel
-          </Button>
-          <Button variant="secondary" asChild>
-            <Link href="/admin/students/import">
-              <FileSpreadsheet size={17} /> استيراد Excel
-            </Link>
-          </Button>
-          <Button asChild>
-            <Link href="/admin/students/new">
-              <UserPlus size={17} /> إضافة طالب
-            </Link>
-          </Button>
+          {!table ? (
+            <button
+              type="button"
+              aria-pressed={picking}
+              onClick={() => (picking ? stopPicking() : setPicking(true))}
+              className={cn(
+                "ds-press min-h-12 rounded-[15px] border-2 px-[18px] text-[15px] font-semibold",
+                picking ? "border-accent bg-accent text-on-accent" : "border-border-strong bg-surface text-text hover:border-accent",
+              )}
+            >
+              {picking ? "خلصت" : "اختاري طلبة"}
+            </button>
+          ) : null}
+          <Link href="/admin/students/new" className="ds-press inline-flex min-h-12 items-center rounded-[15px] bg-accent px-[18px] text-[15px] font-bold text-on-accent">
+            + طالب جديد
+          </Link>
         </div>
       </header>
 
-      <section className="mt-6 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[220px] flex-1">
-          <Search size={16} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-text-subtle" />
-          <Input
-            className="ps-9"
-            placeholder="ابحث بالاسم أو Student ID أو البريد..."
-            defaultValue={filters.q}
-            onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value, page: 1 }))}
-          />
+      <div className="mt-4 flex flex-wrap items-center gap-2.5">
+        <label className="relative min-w-[220px] flex-[1_1_260px]">
+          <span className="sr-only">دوري على طالب</span>
+          <Search size={17} aria-hidden className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
+          <Input className="h-12 rounded-[15px] ps-10" placeholder="دوري بالاسم أو الموبايل أو الكود" value={q} onChange={(e) => { setQ(e.target.value); if (url.page > 1) setParams({}); }} />
+        </label>
+        <Select value={url.subscription ?? ALL} onValueChange={(v) => setParams({ subscription: v === ALL ? null : v })}>
+          <SelectTrigger aria-label="الاشتراك" className="h-12 w-44 rounded-[15px]"><SelectValue placeholder="الاشتراك" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>كل الاشتراكات</SelectItem>
+            {(Object.keys(SUBSCRIPTION_WORD) as SubscriptionStatus[]).map((s) => (
+              <SelectItem key={s} value={s}>الاشتراك {SUBSCRIPTION_WORD[s]}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <div className="flex items-center gap-1 rounded-[15px] border border-border bg-surface p-1 max-sm:hidden" role="group" aria-label="طريقة العرض">
+          {[["folders", "فولدرات"], ["table", "جدول"]].map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={(v === "table") === table}
+              onClick={() => { stopPicking(); setParams({ view: v === "table" ? "table" : null }); }}
+              className={cn("min-h-10 rounded-[11px] px-3.5 text-sm font-semibold", (v === "table") === table ? "bg-primary text-primary-fg" : "text-text-muted hover:text-text")}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-        <Select value={filters.grade || ALL} onValueChange={(v) => setFilters((f) => ({ ...f, grade: v === ALL ? undefined : v, page: 1 }))}>
-          <SelectTrigger className="w-36"><SelectValue placeholder="الصف" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>كل الصفوف</SelectItem>
-            {GRADES.map((g) => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={filters.subscription || ALL} onValueChange={(v) => setFilters((f) => ({ ...f, subscription: v === ALL ? undefined : v, page: 1 }))}>
-          <SelectTrigger className="w-44"><SelectValue placeholder="الاشتراك" /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>كل الحالات</SelectItem>
-            <SelectItem value="active">نشط</SelectItem>
-            <SelectItem value="pending">قيد الانتظار</SelectItem>
-            <SelectItem value="expired">منتهي</SelectItem>
-            <SelectItem value="suspended">موقوف</SelectItem>
-          </SelectContent>
-        </Select>
-      </section>
-
-      {/* Always rendered (not just when selected.size > 0) — per explicit request, the bulk
-          buttons must be visibly present but disabled with nothing selected, not conditionally
-          absent. `disabled` is real DOM/browser-enforced, so no click ever reaches the handlers
-          below regardless of any state/race-condition bug in this component. */}
-      <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md bg-primary-soft px-4 py-3">
-        <span className="text-body-sm font-medium text-primary-soft-fg">{pickedLabel(selected.size)}</span>
-        <Button
-          size="sm"
-          disabled={selected.size === 0}
-          onClick={() => {
-            moveStudents.reset();
-            setNewGroupOpen(true);
-          }}
-        >
-          <FolderInput size={15} /> انقليهم لجروب جديد
-        </Button>
-        <Button size="sm" variant="secondary" disabled={selected.size === 0} onClick={openGroupDialog}>
-          <UsersRound size={15} /> إضافة لمجموعة
-        </Button>
-        <Button size="sm" variant="secondary" disabled={selected.size === 0} onClick={() => runBulk("activate")}>تفعيل</Button>
-        <Button size="sm" variant="secondary" disabled={selected.size === 0} onClick={() => runBulk("deactivate")}>إيقاف</Button>
-        <Button
-          size="sm"
-          variant="danger"
-          disabled={selected.size === 0}
-          onClick={() => { if (confirm(`حذف ${selected.size} طالب نهائيًا؟`)) runBulk("delete"); }}
-        >
-          <Trash2 size={15} /> حذف
-        </Button>
       </div>
 
-      <section className="mt-4">
-        {error ? <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل الطلاب"} onRetry={() => refetch()} /> : null}
+      <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="الجروبات">
+        {chips.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            aria-pressed={c.on}
+            onClick={c.pick}
+            className={cn(
+              "min-h-12 rounded-[15px] border px-4 text-sm font-medium transition-colors",
+              c.on ? (c.color ? "border-transparent text-white" : "border-accent bg-accent text-on-accent") : "border-border bg-surface text-text hover:border-border-strong",
+            )}
+            style={c.on && c.color ? { background: c.color } : undefined}
+          >
+            <bdi dir={textDir(c.label)}>{c.label}</bdi>
+          </button>
+        ))}
+      </div>
+
+      <section aria-label="الطلبة" className="mt-5">
+        {error ? <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الطلبة، جرّبي تاني"} onRetry={() => refetch()} /> : null}
         {isLoading ? (
-          <div className="flex flex-col gap-2">{[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
-        ) : students.length === 0 ? (
-          <EmptyState icon={UsersRound} title="لسه مفيش طلاب" description="أضف طالب أو استورد قائمة من Excel." action={<Button asChild><Link href="/admin/students/new"><UserPlus size={16} /> إضافة طالب</Link></Button>} />
+          <FoldersGridSkeleton />
+        ) : students.length === 0 && !error ? (
+          filtered ? (
+            <p className="py-10 text-center font-hand text-lg font-semibold text-text-muted">مفيش طالب بالبيانات دي. جربي أول حرفين من اسمه.</p>
+          ) : (
+            <div className="grid min-h-[180px] place-items-center gap-2 rounded-[26px] border-2 border-dashed border-border p-6 text-center">
+              <p className="font-hand text-xl font-semibold text-text-muted">لسه مفيش طلبة</p>
+              <Link href="/admin/students/new" className="inline-flex min-h-11 items-center font-semibold text-primary-soft-fg underline-offset-4 hover:underline">ضيفي أول طالب</Link>
+            </div>
+          )
         ) : (
           <>
-            <div className="hidden overflow-x-auto rounded-lg border border-border lg:block">
-              <table className="w-full text-body-sm">
-                <thead className="bg-surface-2 text-caption text-text-muted">
-                  <tr>
-                    <th className="w-10 p-3"><Checkbox checked={selected.size === students.length} onCheckedChange={toggleAll} /></th>
-                    <th className="p-3 text-start">الطالب</th>
-                    <th className="p-3 text-start ltr">Student ID</th>
-                    <th className="p-3 text-start">الصف</th>
-                    <th className="p-3 text-start">الاشتراك</th>
-                    <th className="p-3 text-start">المجموعات</th>
-                    <th className="p-3 text-start">الحساب</th>
-                    <th className="p-3 text-start">إجراء</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {students.map((s) => (
-                    <tr key={s.id} className="border-t border-border">
-                      <td className="p-3"><Checkbox checked={selected.has(s.id)} onCheckedChange={() => toggleOne(s.id)} /></td>
-                      <td className="p-3">
-                        <Link href={`/admin/students/${s.id}`} className="font-medium text-text hover:text-primary">{s.full_name}</Link>
-                        {s.address ? <div className="mt-0.5 max-w-[260px] truncate text-caption text-text-muted">{s.address}</div> : null}
-                      </td>
-                      <td className="p-3 ltr text-text-muted">{s.student_code || "—"}</td>
-                      <td className="p-3">{s.grade_level ? <Badge tone="neutral">{s.grade_level}</Badge> : <span className="text-text-subtle">—</span>}</td>
-                      <td className="p-3"><StatusBadge value={s.effective_subscription} /></td>
-                      <td className="p-3 text-text-muted">{s.groups_count}</td>
-                      <td className="p-3"><StatusBadge value={s.is_active} /></td>
-                      <td className="p-3">
-                        <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="sm" asChild title="تعديل"><Link href={`/admin/students/${s.id}`}><UserCog size={15} /></Link></Button>
-                          <Button variant="ghost" size="sm" onClick={() => setResetTarget(s)} title="إعادة تعيين كلمة المرور"><KeyRound size={15} /></Button>
-                          <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(s)} title="حذف"><Trash2 size={15} className="text-danger-fg" /></Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="flex flex-col gap-3 lg:hidden">
-              {students.map((s) => (
-                <div key={s.id} className="rounded-lg border border-border bg-surface p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <Checkbox checked={selected.has(s.id)} onCheckedChange={() => toggleOne(s.id)} />
-                    <Link href={`/admin/students/${s.id}`} className="flex-1 font-medium text-text">{s.full_name}</Link>
-                  </div>
-                  {s.address ? <p className="mt-1 text-caption text-text-muted">{s.address}</p> : null}
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <span className="text-caption ltr">{s.student_code}</span>
-                    {s.grade_level ? <Badge tone="neutral">{s.grade_level}</Badge> : null}
-                    <StatusBadge value={s.effective_subscription} />
-                  </div>
-                  <div className="mt-3 flex items-center gap-1">
-                    <Button variant="secondary" size="sm" asChild><Link href={`/admin/students/${s.id}`}>تعديل</Link></Button>
-                    <Button variant="secondary" size="sm" onClick={() => setResetTarget(s)}>كلمة المرور</Button>
-                    <Button variant="danger" size="sm" onClick={() => setDeleteTarget(s)}>حذف</Button>
-                  </div>
-                </div>
+            <div className={cn("grid grid-cols-[repeat(auto-fill,minmax(min(100%,256px),1fr))] gap-4", table && "sm:hidden")}>
+              {students.map((s, i) => (
+                <StudentFolder
+                  key={s.id}
+                  {...folderOf(s)}
+                  index={i}
+                  {...(picking
+                    ? { selected: selected.has(s.id), onToggle: () => toggleOne(s.id) }
+                    : { href: `/admin/students/${s.id}`, morph: morphName("student", s.id) })}
+                />
               ))}
             </div>
-
-            <Pagination page={data?.page || 1} pageSize={data?.page_size || 25} total={data?.total || 0} onPageChange={(p) => setFilters((f) => ({ ...f, page: p }))} />
+            {table ? (
+              <StudentsTable
+                students={students}
+                selected={selected}
+                onToggle={toggleOne}
+                onToggleAll={toggleAll}
+                onReset={setResetTarget}
+                onDelete={setDeleteTarget}
+              />
+            ) : null}
+            <Pagination page={data?.page || 1} pageSize={data?.page_size || FOLDERS_PAGE} total={data?.total || 0} onPageChange={(p) => setParams({ page: String(p) })} />
           </>
         )}
       </section>
+
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Button variant="secondary" asChild>
+          <Link href="/admin/students/new?tab=excel"><FileSpreadsheet size={17} aria-hidden /> ضيفي من Excel</Link>
+        </Button>
+        <Button variant="secondary" onClick={exportExcel}><Download size={17} aria-hidden /> نزّلي الطلبة Excel</Button>
+      </div>
+
+      {barOpen ? (
+        <div role="toolbar" aria-label="اللي اخترتيهم" className="ds-rise sticky bottom-5 z-10 mx-auto mt-5 flex w-fit max-w-full flex-wrap items-center justify-center gap-2.5 rounded-[20px] bg-accent px-3 py-2.5 text-on-accent shadow-[var(--shadow-2)]">
+          <strong className="px-1.5 text-[15px]">{pickedText(selected.size)}</strong>
+          <BarButton strong disabled={selected.size === 0} onClick={() => { moveStudents.reset(); setNewGroupOpen(true); }}>انقليهم لجروب جديد</BarButton>
+          <BarButton disabled={selected.size === 0} onClick={() => setBulkGroupOpen(true)}>ضيفيهم لجروب</BarButton>
+          {table ? (
+            <>
+              <BarButton disabled={selected.size === 0} onClick={() => runBulk("activate")}>افتحي الحساب</BarButton>
+              <BarButton disabled={selected.size === 0} onClick={() => runBulk("deactivate")}>اقفلي الحساب</BarButton>
+              <BarButton disabled={selected.size === 0} onClick={() => setBulkDelete(true)}>امسحيهم</BarButton>
+            </>
+          ) : null}
+          <BarButton onClick={stopPicking}>إلغاء</BarButton>
+        </div>
+      ) : null}
 
       <GroupFormDialog
         key={newGroupOpen ? "move-open" : "move-closed"}
@@ -338,50 +351,134 @@ export default function AdminStudentsPage() {
       />
 
       <Dialog open={groupDialogOpen} onOpenChange={setBulkGroupOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogTitle>إضافة {selected.size} طالب لمجموعة</DialogTitle>
+        <DialogContent className="sm:max-w-sm">
+          <DialogTitle>ضيفي {studentCount(selected.size)} لجروب</DialogTitle>
           <div className="mt-4 flex flex-col gap-2">
-            {(groupsPage?.items || []).map((g) => (
-              <button key={g.id} onClick={() => addSelectedToGroup(g.id)} className="rounded-md border border-border px-3.5 py-2.5 text-start text-body-sm hover:bg-surface-2">
-                {g.name}
+            {groups.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => addSelectedToGroup(g.id)}
+                className="flex min-h-12 items-center gap-3 rounded-[14px] border border-border px-3.5 text-start text-[15px] hover:bg-surface-2"
+              >
+                <span aria-hidden className="size-3 shrink-0 rounded-full" style={{ background: groupPair(g.color_key).front }} />
+                <bdi dir={textDir(g.name)}>{g.name}</bdi>
               </button>
             ))}
           </div>
         </DialogContent>
       </Dialog>
 
+      <ConfirmDialog
+        open={bulkDelete && selected.size > 0}
+        onOpenChange={setBulkDelete}
+        title={`تمسحي ${studentCount(selected.size)}؟`}
+        description="هيتمسح كل حاجة بتاعتهم ومش هترجع. أكوادهم مش هتتدّى لحد تاني."
+        confirmLabel="امسحيهم"
+        destructive
+        loading={bulkAction.isPending}
+        onConfirm={() => runBulk("delete")}
+      />
+
       <ResetPasswordDialog target={resetTarget} onClose={() => setResetTarget(null)} onReset={handleReset} loading={resetPassword.isPending} />
 
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title={`حذف ${deleteTarget?.full_name || ""}`}
+        title={`تمسحي ${deleteTarget?.full_name || ""}؟`}
         destructive
+        confirmLabel="امسحيه"
         loading={deleteStudent.isPending}
         onConfirm={handleDelete}
         description={
-          deletePreview.data ? (
-            <span>
-              سيتم حذف كل بياناته نهائيًا: {deletePreview.data.groups} عضوية مجموعة،{" "}
-              {deletePreview.data.attempts} محاولة امتحان، {deletePreview.data.attendance} سجل حضور.
-              كود الطالب لن يُستخدم لطالب آخر أبدًا.
-            </span>
-          ) : (
-            "جارٍ تحميل البيانات..."
-          )
+          deletePreview.data
+            ? `هيتمسح كل حاجة بتاعته ومش هترجع: ${deletePreview.data.groups} جروب، ${deletePreview.data.attempts} امتحان، ${deletePreview.data.attendance} حضور. كوده مش هيتدّى لطالب تاني.`
+            : "بنشوف هيتمسح إيه…"
         }
       />
 
       <Dialog open={!!generatedPassword} onOpenChange={(open) => !open && setGeneratedPassword(null)}>
         {generatedPassword ? (
-          <DialogContent className="max-w-sm text-center">
-            <DialogTitle>كلمة مرور {generatedPassword.name}</DialogTitle>
-            <p className="mt-1 text-body-sm text-text-muted">احفظها الآن — لن تظهر مرة أخرى.</p>
-            <p className="ltr mt-4 rounded-md bg-surface-2 py-3 text-h1 tracking-wider">{generatedPassword.password}</p>
-            <Button className="mt-4 w-full" onClick={() => setGeneratedPassword(null)}>تم</Button>
+          <DialogContent className="text-center sm:max-w-sm">
+            <DialogTitle>باسورد {generatedPassword.name} الجديد</DialogTitle>
+            <DialogDescription>احفظيه دلوقتي، مش هيظهر تاني.</DialogDescription>
+            <p dir="ltr" className="mt-4 rounded-[14px] bg-surface-2 py-3 font-num text-2xl tracking-wider">{generatedPassword.password}</p>
+            <Button className="mt-4 w-full" onClick={() => setGeneratedPassword(null)}>تمام</Button>
           </DialogContent>
         ) : null}
       </Dialog>
+    </div>
+  );
+}
+
+function BarButton({ children, onClick, disabled, strong }: { children: string; onClick: () => void; disabled?: boolean; strong?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(
+        "ds-press min-h-[46px] rounded-[14px] px-4 text-[15px] font-semibold disabled:opacity-50",
+        strong ? "bg-[#210A28] text-white" : "bg-white/55 text-[#210A28] hover:bg-white/80",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function StudentsTable({ students, selected, onToggle, onToggleAll, onReset, onDelete }: {
+  students: StudentRow[];
+  selected: Set<number>;
+  onToggle: (id: number) => void;
+  onToggleAll: () => void;
+  onReset: (s: StudentRow) => void;
+  onDelete: (s: StudentRow) => void;
+}) {
+  return (
+    <div className="overflow-x-auto rounded-[20px] border border-border bg-surface max-sm:hidden">
+      <table className="w-full text-sm">
+        <thead className="bg-surface-2 text-xs text-text-muted">
+          <tr>
+            <th className="w-12 p-3"><Checkbox aria-label="اختاري الكل" checked={students.length > 0 && selected.size === students.length} onCheckedChange={onToggleAll} /></th>
+            <th className="p-3 text-start">الطالب</th>
+            <th className="p-3 text-start">الكود</th>
+            <th className="p-3 text-start">الجروب</th>
+            <th className="p-3 text-start">الاشتراك</th>
+            <th className="p-3 text-start">الحساب</th>
+            <th className="p-3 text-start"><span className="sr-only">حاجات</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {students.map((s) => (
+            <tr key={s.id} className="border-t border-border">
+              <td className="p-3"><Checkbox aria-label={`اختاري ${s.full_name}`} checked={selected.has(s.id)} onCheckedChange={() => onToggle(s.id)} /></td>
+              <td className="p-3">
+                <Link href={`/admin/students/${s.id}`} className="font-semibold hover:text-primary-soft-fg">{s.full_name}</Link>
+                {s.phone ? <div dir="ltr" className="text-end text-xs text-text-muted">{s.phone}</div> : null}
+              </td>
+              <td dir="ltr" className="p-3 text-end font-num text-text-muted">{s.student_code || "—"}</td>
+              <td className="p-3">
+                {s.group_name ? (
+                  <span className="inline-flex items-center gap-2">
+                    <span aria-hidden className="size-2.5 rounded-full" style={{ background: groupPair(s.group_color).front }} />
+                    <bdi dir={textDir(s.group_name)}>{s.group_name}</bdi>
+                  </span>
+                ) : <span className="text-text-muted">من غير جروب</span>}
+              </td>
+              <td className="p-3"><StatusBadge value={s.effective_subscription} /></td>
+              <td className="p-3"><StatusBadge value={s.is_active} /></td>
+              <td className="p-3">
+                <div className="flex items-center gap-1">
+                  <Button variant="ghost" size="sm" asChild><Link href={`/admin/students/${s.id}`} aria-label={`ملف ${s.full_name}`}><UserCog size={16} aria-hidden /></Link></Button>
+                  <Button variant="ghost" size="sm" onClick={() => onReset(s)} aria-label={`باسورد جديد لـ ${s.full_name}`}><KeyRound size={16} aria-hidden /></Button>
+                  <Button variant="ghost" size="sm" onClick={() => onDelete(s)} aria-label={`امسحي ${s.full_name}`}><Trash2 size={16} aria-hidden className="text-danger-fg" /></Button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -390,9 +487,9 @@ function ResetPasswordDialog({ target, onClose, onReset, loading }: { target: St
   return (
     <Dialog open={!!target} onOpenChange={(open) => !open && onClose()}>
       {target ? (
-        <DialogContent className="max-w-sm">
-          <DialogTitle>إعادة تعيين كلمة مرور {target.full_name}</DialogTitle>
-          <p className="mt-1 text-body-sm text-text-muted">اتركها فارغة لتوليد كلمة مرور تلقائيًا.</p>
+        <DialogContent className="sm:max-w-sm">
+          <DialogTitle>باسورد جديد لـ {target.full_name}</DialogTitle>
+          <DialogDescription>سيبيها فاضية ونعمل واحد لوحدنا.</DialogDescription>
           <form
             className="mt-4 flex flex-col gap-3"
             onSubmit={(e) => {
@@ -401,11 +498,29 @@ function ResetPasswordDialog({ target, onClose, onReset, loading }: { target: St
               onReset(password || undefined);
             }}
           >
-            <Input name="password" dir="ltr" minLength={8} placeholder="كلمة مرور جديدة (اختياري)" />
-            <Button loading={loading}>تأكيد</Button>
+            <Input name="password" dir="ltr" minLength={8} placeholder="الباسورد الجديد (لو عايزة)" aria-label="الباسورد الجديد" />
+            <Button loading={loading}>غيّري الباسورد</Button>
           </form>
         </DialogContent>
       ) : null}
     </Dialog>
+  );
+}
+
+function FoldersGridSkeleton() {
+  return (
+    <div aria-busy className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,256px),1fr))] gap-4">
+      {Array.from({ length: 8 }, (_, i) => <FolderSkeleton key={i} className={i > 1 ? "max-sm:hidden" : undefined} />)}
+    </div>
+  );
+}
+
+function FoldersLoading() {
+  return (
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-12 w-40" />
+      <Skeleton className="h-12 w-full rounded-[15px]" />
+      <FoldersGridSkeleton />
+    </div>
   );
 }

@@ -1,25 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { byDifficulty, byTopic, reportNotes, resultBarLabel, resultParts, scaledBlock, type ReportAudience, type Share } from "@/lib/report";
 import type { AttemptReport } from "@/lib/types";
+import { Panel } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 import { ReportHero } from "./report-hero";
 import { AnswerReview } from "./report-review";
 import { ScaledScore } from "./scaled-score";
-
-function Panel({ title, aside, className, children }: { title: string; aside?: string; className?: string; children: ReactNode }) {
-  return (
-    <section className={cn("min-w-0 rounded-[24px] border border-border bg-surface p-[18px] shadow-[var(--shadow-1)] sm:p-[22px]", className)}>
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-2xl font-normal">{title}</h2>
-        {aside ? <span className="text-[13px] text-text-muted">{aside}</span> : null}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 /** One page, in the design's order (PHASE-R R6, D9; design v2 Exams `report`): the paper → a mock's
  *  scaled score → «أهم الملاحظات» → «صح وغلط» with «بالصعوبة» → the level in each part of the lesson →

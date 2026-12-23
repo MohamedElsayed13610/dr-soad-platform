@@ -13,7 +13,7 @@ import { portalInviteMessage, waLink } from "@/lib/whatsapp";
 const SEEN = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
 
 /** The student file's header: "● بوابة ولي الأمر شغالة" / "مقفولة"; opens the switch (Phase R4). */
-export function PortalChip({ data, brand }: { data: StudentOverview; brand: string }) {
+export function PortalChip({ data, brand, className }: { data: StudentOverview; brand: string; className?: string }) {
   const [open, setOpen] = useState(false);
   const on = data.parent_portal.open;
   return (
@@ -21,7 +21,7 @@ export function PortalChip({ data, brand }: { data: StudentOverview; brand: stri
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={cn("rounded-full px-2.5 py-0.5 text-[13px] underline-offset-4 hover:underline", on ? "text-success-on-dark" : "text-on-dark-muted")}
+        className={cn("rounded-full px-2.5 py-0.5 text-[13px] underline-offset-4 hover:underline", on ? "text-success-on-dark" : "text-on-dark-muted", className)}
       >
         {on ? "● بوابة ولي الأمر شغالة" : "○ بوابة ولي الأمر مقفولة"}
       </button>
@@ -54,7 +54,7 @@ function PortalDialog({ open, onOpenChange, data, brand }: { open: boolean; onOp
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>بوابة ولي الأمر</DialogTitle>
           <DialogDescription>

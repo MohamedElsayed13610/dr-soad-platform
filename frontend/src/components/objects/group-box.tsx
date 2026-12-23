@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { morphCard } from "@/lib/motion";
 import { pairBackground, type ObjectPair } from "@/lib/object-palette";
-import { boxTabs } from "@/lib/objects";
+import { boxTabs, textDir } from "@/lib/objects";
 import { cn } from "@/lib/utils";
 
 export type GroupBoxProps = {
@@ -48,7 +48,7 @@ export function GroupBox({ name, when, pair, members, progressText, progress, co
       >
         <span aria-hidden className="h-3.5 w-[72px] self-center rounded-[7px] bg-black/45 shadow-[inset_0_2px_3px_rgb(0_0_0/0.55),0_1px_0_rgb(255_255_255/0.22)]" />
         <span className="flex flex-col gap-[3px] rounded-[9px] border-2 border-obj-paper-line bg-obj-paper px-3 pb-2.5 pt-[7px] text-obj-paper-ink shadow-[0_2px_0_rgb(0_0_0/0.2)]">
-          <strong className="truncate font-display text-[26px] font-normal leading-tight"><bdi>{name}</bdi></strong>
+          <strong dir={textDir(name)} className="truncate text-right font-display text-[26px] font-normal leading-tight">{name}</strong>
           <span className="truncate text-[13px] text-obj-paper-muted">{when || "لسه من غير ميعاد"}</span>
           <span className="flex justify-between gap-2 text-xs text-obj-paper-muted">
             <span>{progressText}</span>

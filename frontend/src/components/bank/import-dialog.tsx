@@ -37,7 +37,7 @@ export function ImportDialog({ track, lessonId, lessonName, onDone }: { track: C
   }
 
   return (
-    <DialogContent className="max-w-2xl">
+    <DialogContent className="sm:max-w-2xl">
       <DialogHeader>
         <DialogTitle>استيراد Excel</DialogTitle>
         <DialogDescription>

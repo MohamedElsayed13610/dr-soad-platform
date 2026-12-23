@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, ArrowRight, CheckCircle2, Lock, Trash2 } from "lucide-react";
-import { FormEvent, useState } from "react";
+import { FormEvent, Suspense, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,8 +26,22 @@ import { AttemptsTab } from "./attempts-tab";
 const STATE_LABEL: Record<string, string> = { draft: "مسودة", upcoming: "قادم", available: "متاح", ended: "انتهى" };
 const STATE_TONE: Record<string, "neutral" | "info" | "success" | "danger"> = { draft: "neutral", upcoming: "info", available: "success", ended: "danger" };
 
+const TABS = ["settings", "questions", "answer-key", "attempts"] as const;
+
+// `?tab=attempts` opens a tab straight away (the admin home's «شوفي مين سلّم», PHASE-R R6); reading the
+// URL needs a Suspense boundary.
 export default function ExamBuilderPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+      <ExamBuilderScreen />
+    </Suspense>
+  );
+}
+
+function ExamBuilderScreen() {
   const params = useParams<{ id: string }>();
+  const wanted = useSearchParams().get("tab");
+  const startTab = TABS.find((t) => t === wanted) ?? "settings";
   const examId = Number(params.id);
   const router = useRouter();
 
@@ -119,7 +133,7 @@ export default function ExamBuilderPage() {
         </div>
       ) : null}
 
-      <Tabs defaultValue="settings" dir="rtl" className="mt-6">
+      <Tabs defaultValue={startTab} dir="rtl" className="mt-6">
         <TabsList>
           <TabsTrigger value="settings">الإعدادات</TabsTrigger>
           <TabsTrigger value="questions">الأسئلة ({exam.question_count})</TabsTrigger>

@@ -20,7 +20,13 @@ const pathOf = (pts: Pt[]) => pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1
  *  average dashed, the newest (or hovered) value labelled on whichever side keeps clear of both lines.
  *  Drawn at the card's real width so text stays readable on a phone; hover / focus a point for its
  *  exam; a table carries the same numbers for screen readers. */
-export function TrendChart({ stage, points, max }: { stage: AnalyticsStage; points: AnalyticsPoint[]; max: number }) {
+export function TrendChart({ stage, points, max, who = "إنت" }: {
+  stage: AnalyticsStage;
+  points: AnalyticsPoint[];
+  max: number;
+  /** Her line's name: «إنت» on her own page, «الطالب» on the admin's student file. */
+  who?: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(680);
   const [active, setActive] = useState<number | null>(null);
@@ -86,7 +92,7 @@ export function TrendChart({ stage, points, max }: { stage: AnalyticsStage; poin
             <div className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-muted">
               <span className="flex items-center gap-1.5">
                 <i aria-hidden className="h-[3px] w-5 rounded-full bg-[var(--chart-line)]" />
-                إنت
+                {who}
               </span>
               <span className="flex items-center gap-1.5">
                 <svg aria-hidden width="22" height="4" className="stroke-text-muted">
@@ -161,25 +167,28 @@ export function TrendChart({ stage, points, max }: { stage: AnalyticsStage; poin
               )}
             </div>
           ) : null}
-          <table className="sr-only">
-            <caption>{advanced ? "سكور كل موك" : "نسبة كل كويز"}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{advanced ? "الموك" : "الكويز"}</th>
-                <th scope="col">إنت</th>
-                {hasRef ? <th scope="col">متوسط الجروب</th> : null}
-              </tr>
-            </thead>
-            <tbody>
-              {points.map((p) => (
-                <tr key={p.attempt_id}>
-                  <th scope="row">{p.title}</th>
-                  <td>{format(p.value)}</td>
-                  {hasRef ? <td>{p.group_avg == null ? "—" : format(p.group_avg)}</td> : null}
+          {/* A table ignores sr-only's 1px width, so a wrapper hides it (it pushed a 360 px page sideways). */}
+          <div className="sr-only">
+            <table>
+              <caption>{advanced ? "سكور كل موك" : "نسبة كل كويز"}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{advanced ? "الموك" : "الكويز"}</th>
+                  <th scope="col">{who}</th>
+                  {hasRef ? <th scope="col">متوسط الجروب</th> : null}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {points.map((p) => (
+                  <tr key={p.attempt_id}>
+                    <th scope="row">{p.title}</th>
+                    <td>{format(p.value)}</td>
+                    {hasRef ? <td>{p.group_avg == null ? "—" : format(p.group_avg)}</td> : null}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </div>

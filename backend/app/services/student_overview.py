@@ -4,17 +4,30 @@ SPEC §6.2). Teacher notes (P6) join in their phase."""
 
 from __future__ import annotations
 
-from sqlalchemy import func, select
+from collections import defaultdict
+from datetime import timedelta
+
+from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session
 
-from app.models.courses import Course
-from app.models.exams import AttemptStatus, Exam, ExamAttempt, ExamKind
+from app.core.stickers import STICKER_NAMES, thresholds_or_default
+from app.core.time import to_cairo, utcnow
+from app.models.academy import AcademySettings
+from app.models.courses import Course, Lesson, Section
+from app.models.exams import AttemptStatus, Exam, ExamAnswer, ExamAttempt, ExamChoice, ExamKind, ExamQuestion
+from app.models.groups import GroupMembership
 from app.models.identity import User
 from app.models.live import AttendanceRecord, AttendanceStatus, LiveSession
+from app.models.mistakes import StudentMistake
+from app.schemas.analytics import AnalyticsPoint
+from app.schemas.dashboard import NextStickerOut, StickerOut
 from app.schemas.students import (
     OverviewAttendanceOut,
+    OverviewDayOut,
     OverviewExamOut,
+    OverviewFileOut,
     OverviewGroupOut,
+    OverviewLessonLevel,
     OverviewPointsOut,
     OverviewSessionOut,
     OverviewStageAttendanceOut,
@@ -24,13 +37,172 @@ from app.schemas.students import (
 from app.services import students as students_svc
 from app.services.group_points import _member_points, _ranked
 from app.services.live_sessions import _rate
+from app.services import group_points
 from app.services.analytics import correct_counts
 from app.services.exam_scope import scored
 from app.services.scaled import load_scale
 
 RECENT_SESSIONS = 34
 RECENT_EXAMS = 20
+TREND_CAP = 12
+ACTIVITY_WEEKS = 8
 _FINISHED = (AttemptStatus.submitted, AttemptStatus.expired)
+
+
+def _current_scored(user_ids):
+    """Graded, scored attempts that still count: a re-opened exam counts its newest try only.
+    Needs Exam joined (scored() looks at the exam's kind)."""
+    return and_(
+        ExamAttempt.user_id.in_(user_ids), ExamAttempt.status.in_(_FINISHED), ExamAttempt.superseded_by_id.is_(None), scored(),
+    )
+
+
+def _answer_counts(db: Session, attempt_ids: list[int]) -> dict[int, tuple[int, int, int]]:
+    """Per attempt: (questions, answered, right) against the current key, like the report."""
+    if not attempt_ids:
+        return {}
+    answered = case((ExamAnswer.choice_id.is_not(None), 1), else_=0)
+    right = case((ExamChoice.id.is_not(None), 1), else_=0)
+    rows = db.execute(
+        select(ExamAttempt.id, func.count(ExamQuestion.id), func.sum(answered), func.sum(right))
+        .select_from(ExamAttempt)
+        .join(ExamQuestion, ExamQuestion.exam_id == ExamAttempt.exam_id)
+        .outerjoin(ExamAnswer, and_(ExamAnswer.attempt_id == ExamAttempt.id, ExamAnswer.question_id == ExamQuestion.id))
+        .outerjoin(ExamChoice, and_(ExamChoice.id == ExamAnswer.choice_id, ExamChoice.is_correct.is_(True)))
+        .where(ExamAttempt.id.in_(attempt_ids))
+        .group_by(ExamAttempt.id)
+    ).all()
+    return {aid: (int(n or 0), int(done or 0), int(ok or 0)) for aid, n, done, ok in rows}
+
+
+def _group_exam_averages(db: Session, group_id: int | None, exam_ids: set[int]) -> dict[int, int]:
+    """The group's average on each exam: every member's try that counts."""
+    if group_id is None or not exam_ids:
+        return {}
+    members = select(GroupMembership.user_id).where(GroupMembership.group_id == group_id)
+    rows = db.execute(
+        select(ExamAttempt.exam_id, func.avg(ExamAttempt.percentage))
+        .join(Exam, Exam.id == ExamAttempt.exam_id)
+        .where(_current_scored(members), ExamAttempt.exam_id.in_(exam_ids))
+        .group_by(ExamAttempt.exam_id)
+    ).all()
+    return {exam_id: round(float(avg)) for exam_id, avg in rows}
+
+
+def _lesson_levels(db: Session, attempt_ids: list[int]) -> list[OverviewLessonLevel]:
+    """Right / all per lesson and difficulty, over the attempts' questions (skipped counts as not right)."""
+    if not attempt_ids:
+        return []
+    right = case((ExamChoice.id.is_not(None), 1), else_=0)
+    rows = db.execute(
+        select(Lesson.id, Lesson.title, ExamQuestion.difficulty, func.count(ExamQuestion.id), func.sum(right))
+        .select_from(ExamAttempt)
+        .join(ExamQuestion, ExamQuestion.exam_id == ExamAttempt.exam_id)
+        .join(Lesson, Lesson.id == ExamQuestion.lesson_id)
+        .join(Section, Section.id == Lesson.section_id)
+        .outerjoin(ExamAnswer, and_(ExamAnswer.attempt_id == ExamAttempt.id, ExamAnswer.question_id == ExamQuestion.id))
+        .outerjoin(ExamChoice, and_(ExamChoice.id == ExamAnswer.choice_id, ExamChoice.is_correct.is_(True)))
+        .where(ExamAttempt.id.in_(attempt_ids))
+        .group_by(Lesson.id, Lesson.title, ExamQuestion.difficulty, Section.position, Lesson.position)
+        .order_by(Section.position, Lesson.position, Lesson.id)
+    ).all()
+    levels: dict[int, OverviewLessonLevel] = {}
+    sums: dict[int, list[int]] = {}
+    for lesson_id, title, difficulty, n, ok in rows:
+        level = levels.setdefault(lesson_id, OverviewLessonLevel(lesson_id=lesson_id, title=title, percentage=0))
+        setattr(level, difficulty.value, round(int(ok or 0) / n * 100) if n else None)
+        total = sums.setdefault(lesson_id, [0, 0])
+        total[0] += n
+        total[1] += int(ok or 0)
+    for lesson_id, (n, ok) in sums.items():
+        levels[lesson_id].percentage = round(ok / n * 100) if n else 0
+    return list(levels.values())
+
+
+def _stickers(db: Session, academy_id: int, points: int) -> tuple[list[StickerOut], NextStickerOut | None]:
+    row = db.get(AcademySettings, academy_id)
+    thresholds = thresholds_or_default(row.sticker_thresholds if row else None)
+    stickers = [StickerOut(name=n, threshold=t, unlocked=points >= t) for n, t in zip(STICKER_NAMES, thresholds)]
+    for i, sticker in enumerate(stickers):
+        if not sticker.unlocked:
+            floor = thresholds[i - 1] if i else 0
+            span = sticker.threshold - floor
+            return stickers, NextStickerOut(
+                name=sticker.name, points_needed=sticker.threshold - points,
+                progress_percent=max(0, min(100, round((points - floor) / span * 100))) if span else 0,
+            )
+    return stickers, None
+
+
+def _file(db: Session, student: User, group_id: int | None, points: int | None) -> OverviewFileOut:
+    """The design's analytics blocks in a fixed number of queries, whatever the history's length."""
+    attempts = db.execute(
+        select(ExamAttempt, Exam.title)
+        .join(Exam, Exam.id == ExamAttempt.exam_id)
+        .where(_current_scored([student.id]), ExamAttempt.submitted_at.is_not(None))
+        .order_by(ExamAttempt.submitted_at, ExamAttempt.id)
+    ).all()
+    ids = [a.id for a, _ in attempts]
+    out = OverviewFileOut(exams_count=len(ids))
+    if points is not None:
+        out.stickers, out.next_sticker = _stickers(db, student.academy_id, points)
+    mistakes = db.execute(
+        select(func.count(StudentMistake.id), func.count(StudentMistake.resolved_at)).where(StudentMistake.user_id == student.id)
+    ).one()
+    out.mistakes_total, out.mistakes_closed = int(mistakes[0]), int(mistakes[1])
+    out.days = _days(db, student.id)
+    if group_id is not None:
+        members = select(GroupMembership.user_id).where(GroupMembership.group_id == group_id)
+        averages = db.scalars(
+            select(func.avg(ExamAttempt.percentage)).join(Exam, Exam.id == ExamAttempt.exam_id)
+            .where(_current_scored(members)).group_by(ExamAttempt.user_id)
+        ).all()
+        if averages:
+            out.group_average = round(sum(float(v) for v in averages) / len(averages))
+    if not ids:
+        return out
+
+    values = [a.percentage for a, _ in attempts]
+    out.average = round(sum(values) / len(values))
+    best, best_title = max(attempts, key=lambda row: (row[0].percentage, row[0].submitted_at))
+    out.best_percentage, out.best_title = best.percentage, best_title
+    out.last_percentage = values[-1]
+    out.last_change = values[-1] - values[-2] if len(values) > 1 else None
+
+    shown = attempts[-TREND_CAP:]
+    exam_avg = _group_exam_averages(db, group_id, {a.exam_id for a, _ in shown})
+    out.trend = [
+        AnalyticsPoint(exam_id=a.exam_id, attempt_id=a.id, title=title, value=a.percentage, submitted_at=a.submitted_at, group_avg=exam_avg.get(a.exam_id))
+        for a, title in shown
+    ]
+
+    counts = _answer_counts(db, ids)
+    total = sum(c[0] for c in counts.values())
+    done = sum(c[1] for c in counts.values())
+    ok = sum(c[2] for c in counts.values())
+    out.correct, out.wrong, out.skipped = ok, done - ok, total - done
+    seconds = sum(max(0.0, (a.submitted_at - a.started_at).total_seconds()) for a, _ in attempts if a.started_at)
+    out.seconds_per_question = round(seconds / done) if done else None
+    out.lessons = _lesson_levels(db, ids)
+    return out
+
+
+def _days(db: Session, student_id: int) -> list[OverviewDayOut]:
+    """Answered questions per Cairo day, 8 Saturday-weeks ending this one (practice and reviews included)."""
+    first = group_points.week_start() - timedelta(weeks=ACTIVITY_WEEKS - 1)
+    rows = db.execute(
+        select(ExamAttempt.submitted_at, func.count(ExamAnswer.id))
+        .join(ExamAnswer, and_(ExamAnswer.attempt_id == ExamAttempt.id, ExamAnswer.choice_id.is_not(None)))
+        .where(
+            ExamAttempt.user_id == student_id, ExamAttempt.status.in_(_FINISHED),
+            ExamAttempt.submitted_at >= utcnow() - timedelta(weeks=ACTIVITY_WEEKS, days=1),
+        )
+        .group_by(ExamAttempt.id, ExamAttempt.submitted_at)
+    ).all()
+    per_day: dict = defaultdict(int)
+    for submitted_at, n in rows:
+        per_day[to_cairo(submitted_at).date()] += n
+    return [OverviewDayOut(day=first + timedelta(days=i), answered=per_day.get(first + timedelta(days=i), 0)) for i in range(ACTIVITY_WEEKS * 7)]
 
 
 def _attendance(db: Session, student_id: int) -> OverviewAttendanceOut:
@@ -120,25 +292,30 @@ def student_overview(db: Session, student: User) -> StudentOverviewOut:
         advanced.mocks = len(scaled)
 
     exam_rows = db.execute(
-        select(ExamAttempt, Exam.title, Course.title, Course.stage)
+        select(ExamAttempt, Exam.title, Course.title, Course.stage, Exam.duration_minutes)
         .join(Exam, Exam.id == ExamAttempt.exam_id)
         .join(Course, Course.id == Exam.course_id)
         .where(ExamAttempt.user_id == student.id, ExamAttempt.status.in_(_FINISHED), scored())
         .order_by(ExamAttempt.submitted_at.desc().nulls_last(), ExamAttempt.id.desc())
         .limit(RECENT_EXAMS)
     ).all()
-    exams = [
-        OverviewExamOut(
+    row_counts = _answer_counts(db, [a.id for a, *_ in exam_rows])
+    row_avg = _group_exam_averages(db, group_out.id if group_out else None, {a.exam_id for a, *_ in exam_rows})
+    exams = []
+    for a, exam_title, course_title, stage, duration in exam_rows:
+        n, done, ok = row_counts.get(a.id, (0, 0, 0))
+        exams.append(OverviewExamOut(
             attempt_id=a.id, exam_title=exam_title, course_title=course_title, stage=stage.value if stage else None,
             score_points=a.score_points, total_points=a.total_points, percentage=a.percentage, passed=a.passed,
             submitted_at=a.submitted_at, scaled=scaled.get(a.id),
-        )
-        for a, exam_title, course_title, stage in exam_rows
-    ]
+            correct=ok, wrong=done - ok, skipped=n - done, duration_minutes=duration, group_avg=row_avg.get(a.exam_id),
+            minutes=max(0, round((a.submitted_at - a.started_at).total_seconds() / 60)) if a.submitted_at and a.started_at else None,
+        ))
 
     from app.services import parents as parents_svc
 
     return StudentOverviewOut(
         student=detail, group=group_out, points=points_out, attendance=_attendance(db, student.id), stages=stages, exams=exams,
         parent_portal=parents_svc.portal_status(db, student), notes=parents_svc.list_notes(db, student.id, limit=20),
+        file=_file(db, student, group_out.id if group_out else None, points_out.points if points_out else None),
     )

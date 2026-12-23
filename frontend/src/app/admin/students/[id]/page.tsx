@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { FileText, KeyRound, MessageCircle, Pencil, Trash2 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { KeyRound, MapPin, MessageCircle, Phone, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { AccessCard, AttendanceCard, ExamsCard, KpiTiles, NotesCard, ScoresCard } from "@/components/students/profile-cards";
+import { FileHeader } from "@/components/objects/file-header";
+import { AccessCard, NotesCard } from "@/components/students/profile-cards";
+import { Activity, AnswersSplit, AttendanceStrip, FileKpis, LessonLevels, PointsBlock, ResultsTable, ScoreAgainstGroup } from "@/components/students/file-blocks";
 import { StudentPointsHistory } from "@/components/points/points-history";
 import { PortalChip } from "@/components/students/parent-portal";
 import { StudentFormDrawer } from "@/components/students/student-form";
@@ -14,27 +17,37 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBranding } from "@/hooks/use-branding";
+import { useSetPoints } from "@/hooks/use-groups";
 import { useDeletePreview, useDeleteStudent, useResetPassword, useStudentOverview, useUpdateStudent } from "@/hooks/use-students";
 import { api, ApiError, saveBlob } from "@/lib/api";
+import { morphName } from "@/lib/motion";
+import { groupPair } from "@/lib/object-palette";
+import { textDir } from "@/lib/objects";
+import { fileNote, levelWord } from "@/lib/student-file";
+import { NO_GROUP_PAIR } from "@/lib/student-folders";
 import { subscriptionChip } from "@/lib/student-profile";
 import type { StudentDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { credentialsMessage, greetingMessage, waLink } from "@/lib/whatsapp";
 
-const CHIP = { success: "bg-success-soft text-success-fg", warning: "bg-warning-soft text-warning-fg", danger: "bg-danger-soft text-danger-fg" } as const;
-const GRADE_LABEL = { G10: "Grade 10", G11: "Grade 11", G12: "Grade 12" } as const;
-const heroButton = "ds-press flex h-11 items-center gap-2 rounded-[14px] px-4 text-[13px]";
+const heroChip = "inline-flex min-h-11 items-center gap-2 rounded-[14px] bg-black/25 px-[15px] text-[15px] font-medium text-white";
+const heroButton = "ds-press inline-flex min-h-12 items-center gap-2 rounded-[15px] px-5 font-semibold";
+const quietButton = "ds-press inline-flex min-h-11 items-center gap-2 rounded-[14px] px-3.5 text-sm text-white/85 hover:bg-black/20";
+const CAIRO_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" });
 
-/** Admin student profile (design/Admin-Student.dc.html). Lesson levels (P3) and the parent
- *  portal + shared notes (P6) join in their phases. */
+/** «ملف الطالب» (PHASE-R R6, design v2 Main `student`): the file tab and the hero in the group's
+ *  colours, six numbers, the score against the group, every answer, every result, the level per lesson,
+ *  eight weeks of practice, attendance, points and stickers; then the points history, notes and lessons. */
 export default function StudentProfilePage() {
   const studentId = Number(useParams<{ id: string }>().id);
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { data, isLoading, error, refetch } = useStudentOverview(studentId);
   const { data: branding } = useBranding();
   const update = useUpdateStudent(studentId);
   const resetPassword = useResetPassword();
   const deleteStudent = useDeleteStudent();
+  const setPoints = useSetPoints(data?.group?.id ?? 0);
   const [editOpen, setEditOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [password, setPassword] = useState<string | null>(null);
@@ -44,25 +57,21 @@ export default function StudentProfilePage() {
   if (isLoading) {
     return (
       <div className="flex flex-col gap-4">
-        <Skeleton className="h-44 w-full rounded-[30px]" />
-        <Skeleton className="h-28 w-full rounded-[22px]" />
-        <Skeleton className="h-72 w-full rounded-[26px]" />
+        <Skeleton className="h-64 w-full rounded-[30px]" />
+        <Skeleton className="h-24 w-full rounded-[24px]" />
+        <Skeleton className="h-72 w-full rounded-[24px]" />
       </div>
     );
   }
-  if (error || !data) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل ملف الطالب"} onRetry={() => refetch()} />;
+  if (error || !data) return <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل ملف الطالب، جرّبي تاني"} onRetry={() => refetch()} />;
 
   const student: StudentDetail = data.student;
+  const file = data.file;
   const brand = branding?.display_name ?? "";
   const chip = subscriptionChip(student.effective_subscription, student.subscription_expires_at);
-  const meta = [
-    data.group?.course_title,
-    student.grade_level ? GRADE_LABEL[student.grade_level] : null,
-    data.group?.name,
-    data.group?.schedule_text,
-    data.group ? "لايف أونلاين" : "مش في جروب",
-  ].filter(Boolean);
-  const guardianWa = waLink(student.guardian_phone, greetingMessage(student.full_name, brand));
+  const pair = data.group ? groupPair(data.group.color_key) : NO_GROUP_PAIR;
+  const average = file?.average ?? null;
+  const wa = waLink(student.guardian_phone, greetingMessage(student.full_name, brand)) ?? waLink(student.phone, greetingMessage(student.full_name, brand));
 
   async function handleUpdate(payload: Parameters<typeof update.mutateAsync>[0]) {
     try {
@@ -98,10 +107,21 @@ export default function StudentProfilePage() {
     try {
       const { blob, filename } = await api.getBlob(`/admin/reports/students/${studentId}.pdf`);
       saveBlob(blob, filename || `student-${studentId}-report.pdf`);
+      toast.success("نزل التقرير PDF، ابعتيه لولي الأمر");
     } catch {
-      toast.error("تعذر تحميل التقرير");
+      toast.error("مقدرناش ننزّل التقرير، جرّبي تاني");
     } finally {
       setDownloading(false);
+    }
+  }
+
+  async function stepPoints(delta: number) {
+    if (!data?.points) return;
+    try {
+      await setPoints.mutateAsync({ studentId, points: Math.max(0, data.points.points + delta) });
+      await queryClient.invalidateQueries({ queryKey: ["admin", "students", studentId, "overview"] });
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : "مقدرناش نغيّر النقط، جرّبي تاني");
     }
   }
 
@@ -110,83 +130,97 @@ export default function StudentProfilePage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="text-[13px] text-text-muted">
-        <Link href="/admin/students" className="hover:text-text">الطلبة</Link> / ملف الطالب
-      </div>
+      <Link href="/admin/students" className="inline-flex min-h-11 items-center self-start rounded-[14px] border border-border bg-surface px-[18px] text-[15px]">
+        → الطلبة
+      </Link>
 
-      <section className="ds-rise relative flex flex-wrap items-center gap-[22px] overflow-hidden rounded-[30px] bg-deep px-7 py-[26px] text-on-dark">
-        <div aria-hidden className="pointer-events-none absolute -left-[120px] -top-[200px] size-[420px] rounded-full bg-accent opacity-[0.26] blur-[70px]" />
-        <span className="relative flex size-[86px] flex-none items-center justify-center rounded-[28px] bg-[var(--brand-200)] text-4xl font-bold text-primary">
-          {student.full_name.trim().charAt(0) || "؟"}
-        </span>
-        <div className="relative min-w-0 flex-[1_1_300px]">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[28px] font-bold">{student.full_name}</h1>
-            <span className="rounded-full bg-on-dark-tint px-2.5 py-1 font-num text-[13px]" dir="ltr">
-              {student.student_code}
+      <FileHeader
+        label="ملف الطالب"
+        tag={student.student_code ?? undefined}
+        pair={pair}
+        title={student.full_name}
+        morph={morphName("student", student.id)}
+        aside={
+          <div className="self-center px-2 text-center sm:px-6">
+            <strong dir="ltr" className="block font-num text-[88px] font-bold leading-none tracking-[-4px] sm:text-[132px] sm:tracking-[-5px]">
+              {average == null ? "–" : `${average}%`}
+            </strong>
+            <span className="font-display text-[26px]">{levelWord(average)}</span>
+          </div>
+        }
+      >
+        <div className="flex flex-wrap gap-2">
+          {student.phone ? (
+            <span className={heroChip}>
+              <Phone size={17} aria-hidden /> <span dir="ltr" className="font-num">{student.phone}</span>
             </span>
-            <span className={cn("rounded-full px-2.5 py-1 text-xs", CHIP[chip.tone])}>{chip.text}</span>
-            {!student.is_active ? <span className="rounded-full bg-danger-soft px-2.5 py-1 text-xs text-danger-fg">الحساب مقفول</span> : null}
-          </div>
-          <div className="mt-1.5 text-sm text-on-dark-muted">
-            {meta.map((part, i) => (
-              <span key={i}>
-                {i ? " · " : null}
-                <bdi dir={/[\u0600-\u06FF]/.test(String(part)) ? "rtl" : "ltr"}>{part}</bdi>
-              </span>
-            ))}
-          </div>
-          <div className="mt-2.5 flex flex-wrap gap-4 text-[13px] text-on-dark-accent">
-            {student.phone ? <span dir="ltr">{student.phone}</span> : null}
-            {student.guardian_name || student.guardian_phone ? (
-              <span>
-                ولي الأمر: {student.guardian_name || student.guardian_relation || "—"}
-                {student.guardian_phone ? (
-                  <>
-                    {" · "}
-                    <span dir="ltr">{student.guardian_phone}</span>
-                  </>
-                ) : null}
-              </span>
-            ) : null}
-            {student.school ? <span>{student.school}</span> : null}
-            <PortalChip data={data} brand={brand} />
-          </div>
+          ) : null}
+          {student.address ? (
+            <span className={heroChip}>
+              <MapPin size={17} aria-hidden /> {student.address}
+            </span>
+          ) : null}
+          {data.group ? (
+            <Link href={`/admin/groups/${data.group.id}`} className={cn(heroChip, "hover:bg-black/35")}>
+              <bdi dir={textDir(data.group.name)}>{data.group.name}</bdi>
+            </Link>
+          ) : (
+            <span className={heroChip}>من غير جروب</span>
+          )}
+          <span className={cn(heroChip, "bg-white/90 font-semibold text-[#210A28]")}>الاشتراك {chip.text}</span>
+          {!student.is_active ? <span className={cn(heroChip, "bg-danger-soft text-danger-fg")}>الحساب مقفول</span> : null}
+          <PortalChip data={data} brand={brand} className={cn(heroChip, "no-underline hover:bg-black/35")} />
         </div>
-        <div className="relative flex flex-wrap gap-2">
-          {guardianWa ? (
-            <a href={guardianWa} target="_blank" rel="noreferrer" className={cn(heroButton, "bg-[#128C4B] text-white")}>
-              <MessageCircle size={17} aria-hidden /> واتساب ولي الأمر
+        {file ? (
+          <p className="mt-4 border-t-2 border-dashed border-white/50 pt-3.5 font-hand text-[19px] font-semibold leading-[1.75]">{fileNote(student.full_name, file)}</p>
+        ) : null}
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          {wa ? (
+            <a href={wa} target="_blank" rel="noreferrer" className={cn(heroButton, "bg-white text-[#210A28]")}>
+              <MessageCircle size={17} aria-hidden /> واتساب
             </a>
           ) : null}
-          <button type="button" onClick={downloadReport} disabled={downloading} className={cn(heroButton, "bg-accent font-semibold text-on-accent disabled:opacity-60")}>
-            <FileText size={16} aria-hidden /> تقرير PDF
+          <button type="button" onClick={downloadReport} disabled={downloading} className={cn(heroButton, "border-2 border-white/75 disabled:opacity-60")}>
+            ابعتي التقرير
+          </button>
+          <button type="button" onClick={() => { update.reset(); setEditOpen(true); }} className={cn(heroButton, "border-2 border-white/75")}>
+            عدّلي بياناته
           </button>
         </div>
-        <div className="relative flex w-full flex-wrap gap-2 border-t border-on-dark-line pt-4">
-          <button type="button" onClick={() => { update.reset(); setEditOpen(true); }} className={cn(heroButton, "h-9 bg-on-dark-tint text-on-dark")}>
-            <Pencil size={15} aria-hidden /> تعديل البيانات
+        <div className="mt-2 flex flex-wrap gap-1">
+          <button type="button" onClick={handleReset} disabled={resetPassword.isPending} className={cn(quietButton, "disabled:opacity-60")}>
+            <KeyRound size={15} aria-hidden /> باسورد جديد
           </button>
-          <button type="button" onClick={handleReset} disabled={resetPassword.isPending} className={cn(heroButton, "h-9 bg-on-dark-tint text-on-dark disabled:opacity-60")}>
-            <KeyRound size={15} aria-hidden /> كلمة سر جديدة
-          </button>
-          <button type="button" onClick={() => setConfirmDelete(true)} className={cn(heroButton, "h-9 text-on-dark-muted hover:text-danger-fg")}>
-            <Trash2 size={15} aria-hidden /> مسح الطالب
+          <button type="button" onClick={() => setConfirmDelete(true)} className={quietButton}>
+            <Trash2 size={15} aria-hidden /> امسحي الطالب
           </button>
         </div>
-      </section>
+      </FileHeader>
 
-      <KpiTiles data={data} />
+      {file ? (
+        <>
+          <FileKpis data={data} file={file} />
+          <div className="flex flex-wrap gap-4">
+            <ScoreAgainstGroup file={file} />
+            <AnswersSplit file={file} />
+          </div>
+          <ResultsTable exams={data.exams} />
+          <div className="flex flex-wrap gap-4">
+            <LessonLevels file={file} />
+            <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
+              <Activity file={file} pair={pair} today={CAIRO_DAY.format(new Date())} />
+              <AttendanceStrip data={data} />
+            </div>
+          </div>
+          <PointsBlock data={data} file={file} onStep={stepPoints} busy={setPoints.isPending} />
+        </>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <ScoresCard data={data} />
+        <StudentPointsHistory studentId={student.id} className="lg:col-span-7 lg:self-start" />
         <NotesCard data={data} />
-        <AttendanceCard data={data} />
-        <AccessCard data={data} />
-        <StudentPointsHistory studentId={student.id} className="lg:col-span-12" />
+        <AccessCard data={data} className="lg:col-span-12" />
       </div>
-
-      <ExamsCard data={data} />
 
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         {editOpen ? <StudentFormDrawer mode="edit" initial={student} loading={update.isPending} error={update.error as ApiError | null} onSubmit={handleUpdate} /> : null}
@@ -213,9 +247,9 @@ export default function StudentProfilePage() {
 
       <Dialog open={!!password} onOpenChange={(open) => !open && setPassword(null)}>
         {password ? (
-          <DialogContent className="max-w-sm text-center">
-            <DialogTitle>كلمة السر الجديدة</DialogTitle>
-            <p className="mt-1 text-body-sm text-text-muted">بتظهر مرة واحدة بس، ابعتيها دلوقتي.</p>
+          <DialogContent className="sm:max-w-sm text-center">
+            <DialogTitle>الباسورد الجديد</DialogTitle>
+            <p className="mt-1 text-sm text-text-muted">بيظهر مرة واحدة بس، ابعتيه دلوقتي.</p>
             <p className="ltr mt-4 rounded-md bg-surface-2 py-3 font-num text-h1 tracking-wider">{password}</p>
             <div className="mt-4 flex flex-col gap-2">
               {[

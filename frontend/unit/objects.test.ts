@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { groupPair } from "../src/lib/object-palette.ts";
-import { BOX_TABS_MAX, boxTabs, examKindColor, paperActionClass, percentLabel, scoreFill } from "../src/lib/objects.ts";
+import { BOX_TABS_MAX, boxTabs, examKindColor, paperActionClass, percentLabel, scoreFill, textDir } from "../src/lib/objects.ts";
 import { contrastRatio } from "../src/lib/themes.ts";
 
 test("score chips: green ≥ 80, amber 50–79, red < 50, grey before any score; dark ink reads on all", () => {
@@ -32,4 +32,11 @@ test("exam papers: Quiz teal, Mock magenta; the button by state", () => {
   assert.match(paperActionClass("go"), /bg-accent/);
   assert.match(paperActionClass("done"), /bg-obj-paper-ink/);
   assert.match(paperActionClass("quiet"), /bg-transparent/);
+});
+
+test("a mixed name reads right to left as soon as it has an Arabic letter", () => {
+  assert.equal(textDir("EST بيزكس · السبت"), "rtl");
+  assert.equal(textDir("EST يناير 2025"), "rtl");
+  assert.equal(textDir("Quiz · Functions"), "ltr");
+  assert.equal(textDir("SAT Saturday Group"), "ltr");
 });

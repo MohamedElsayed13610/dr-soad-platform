@@ -1,187 +1,13 @@
 "use client";
 
 import { Eye, EyeOff, Trash2 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { useNoteActions } from "@/hooks/use-parent-admin";
-import type { CourseStage } from "@/lib/courses";
-import { scoreTone } from "@/lib/stickers";
-import {
-  ATTENDANCE_LOOK,
-  STAGE_NAME,
-  TONE_COLOR,
-  dayMonth,
-  examKind,
-  minutesText,
-  rankText,
-  scoreBars,
-} from "@/lib/student-profile";
-import { pillOnSelected } from "@/lib/motion";
 import type { StudentOverview } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const TONE_CHIP = {
-  success: "bg-success-soft text-success-fg",
-  warning: "bg-warning-soft text-warning-fg",
-  danger: "bg-danger-soft text-danger-fg",
-} as const;
-
-const card = "ds-rise rounded-[26px] border border-border bg-surface p-[22px]";
-
-function Kpi({ label, value, hint, tone = "plain" }: { label: string; value: ReactNode; hint: string; tone?: "plain" | "dark" | "pink" }) {
-  return (
-    <div
-      className={cn(
-        "ds-lift rounded-[22px] p-4",
-        tone === "plain" && "border border-border bg-surface",
-        tone === "dark" && "bg-primary text-primary-fg",
-        tone === "pink" && "bg-primary-soft",
-      )}
-    >
-      <div className={cn("text-xs", tone === "dark" ? "text-on-dark-accent" : "text-text-muted")}>{label}</div>
-      <div className="font-num text-[30px] font-bold" dir="ltr">
-        {value}
-      </div>
-      <div className={cn("text-xs", tone === "dark" ? "text-on-dark-muted" : "text-text-muted")}>{hint}</div>
-    </div>
-  );
-}
-
-/** الحضور · متوسط البيزكس · متوسط الموك · النقط */
-export function KpiTiles({ data }: { data: StudentOverview }) {
-  const att = data.attendance;
-  const basics = data.stages.find((s) => s.stage === "basics");
-  const advanced = data.stages.find((s) => s.stage === "advanced");
-  return (
-    <section aria-label="ملخص" className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
-      <Kpi
-        label="الحضور"
-        value={att.total ? <span className={att.rate >= 80 ? "text-success-fg" : att.rate >= 50 ? "text-warning-fg" : "text-danger-fg"}>{att.rate}%</span> : "—"}
-        hint={att.total ? `غاب ${att.absent} من ${att.total} حصة` : "لسه مفيش حصص"}
-      />
-      <Kpi label="متوسط البيزكس" value={basics?.average != null ? `${basics.average}%` : "—"} hint={basics ? `${basics.count} كويز` : "لسه مفيش كويزات"} />
-      <Kpi
-        label="متوسط الموك"
-        tone="dark"
-        value={advanced?.average_scaled != null ? String(advanced.average_scaled) : "—"}
-        hint={advanced?.mocks ? `${advanced.mocks} موك · من 800` : "لسه مفيش موك"}
-      />
-      <Kpi
-        label="النقط"
-        tone="pink"
-        value={<span className="text-primary-soft-fg">{data.points ? data.points.points.toLocaleString("en-US") : "—"}</span>}
-        hint={data.points ? `${rankText(data.points.rank)} · ${data.points.of} طالب` : "مش في جروب"}
-      />
-    </section>
-  );
-}
-
-/** الدرجات: the stage's last results as bars, Basics / Advanced tabs. */
-export function ScoresCard({ data }: { data: StudentOverview }) {
-  const [stage, setStage] = useState<CourseStage>(data.group?.stage ?? "basics");
-  const bars = scoreBars(data.exams, stage);
-  return (
-    <section aria-label="الدرجات" className={cn(card, "lg:col-span-7")}>
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <h2 className="text-[17px] font-semibold">الدرجات</h2>
-        <div ref={pillOnSelected} role="tablist" className="flex rounded-full bg-primary-soft p-1">
-          {(["basics", "advanced"] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="tab"
-              aria-selected={stage === s}
-              onClick={() => setStage(s)}
-              className={cn("ds-pill rounded-full px-3.5 py-[7px] text-xs [--pill:var(--primary)]", stage === s ? "text-primary-fg" : "text-text-muted")}
-            >
-              {STAGE_NAME[s]}
-            </button>
-          ))}
-        </div>
-      </div>
-      {bars.length ? (
-        <>
-          {/* The bars are for the eye; the table below says the same to screen readers (R5.5). */}
-          <div aria-hidden className="mt-[18px] flex h-[190px] items-end gap-2 border-b border-border pb-1">
-            {bars.map((b, i) => (
-              <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5" title={b.title}>
-                <span className="font-num text-xs font-bold" style={{ color: TONE_COLOR[b.tone] }} dir="ltr">
-                  {b.percent}%
-                </span>
-                <div className="w-full max-w-[44px] rounded-[10px_10px_4px_4px]" style={{ height: `${Math.max(b.percent, 3)}%`, background: TONE_COLOR[b.tone] }} />
-              </div>
-            ))}
-          </div>
-          <div aria-hidden className="mt-1.5 flex gap-2">
-            {bars.map((b, i) => (
-              <span key={i} className="flex-1 text-center text-xs text-text-muted">
-                {b.label}
-              </span>
-            ))}
-          </div>
-          <table className="sr-only">
-            <caption>الدرجات في {STAGE_NAME[stage]}</caption>
-            <tbody>
-              {bars.map((b, i) => (
-                <tr key={i}>
-                  <th scope="row">{b.title || b.label}</th>
-                  <td>{b.percent}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      ) : (
-        <p className="mt-6 text-sm text-text-muted">لسه مفيش درجات في {STAGE_NAME[stage]}.</p>
-      )}
-    </section>
-  );
-}
-
-/** سجل الحضور: one square per session, oldest first. */
-export function AttendanceCard({ data }: { data: StudentOverview }) {
-  const att = data.attendance;
-  return (
-    <section aria-label="سجل الحضور" className={cn(card, "lg:col-span-7")}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[17px] font-semibold">سجل الحضور{att.recent.length ? ` · آخر ${att.recent.length} حصة` : ""}</h2>
-        <div className="flex flex-wrap gap-2.5 text-xs text-text-muted">
-          {Object.values(ATTENDANCE_LOOK).map((l) => (
-            <span key={l.label} className="flex items-center gap-[5px]">
-              <i className="size-2.5 rounded-[3px]" style={{ background: l.color }} />
-              {l.label}
-            </span>
-          ))}
-        </div>
-      </div>
-      {att.recent.length ? (
-        <>
-          <ul className="mt-4 flex flex-wrap gap-1.5">
-            {att.recent.map((s) => (
-              <li
-                key={s.session_id}
-                title={`${s.title} · ${dayMonth(s.starts_at)} · ${ATTENDANCE_LOOK[s.status].label}`}
-                aria-label={`${s.title} · ${ATTENDANCE_LOOK[s.status].label}`}
-                className="ds-tap size-[26px] rounded-lg transition-transform duration-200 hover:scale-125"
-                style={{ background: ATTENDANCE_LOOK[s.status].color }}
-              />
-            ))}
-          </ul>
-          <div className="mt-3.5 flex flex-wrap gap-4 text-[13px] text-text-muted">
-            {att.by_stage.map((s) => (
-              <span key={s.stage}>
-                {STAGE_NAME[s.stage]}: {s.total} حصة · حضور {s.rate}%
-              </span>
-            ))}
-            {att.avg_late_minutes != null ? <span>متوسط التأخير: {minutesText(att.avg_late_minutes)}</span> : null}
-          </div>
-        </>
-      ) : (
-        <p className="mt-6 text-sm text-text-muted">لسه مفيش حصص متسجّلة للطالب ده.</p>
-      )}
-    </section>
-  );
-}
+const card = "ds-rise rounded-[24px] border border-border bg-surface p-[18px] shadow-[var(--shadow-1)] sm:p-[22px]";
 
 const NOTE_DAY = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
 
@@ -198,17 +24,17 @@ export function NotesCard({ data }: { data: StudentOverview }) {
       setText("");
       setForParent(false);
     } catch {
-      toast.error("تعذر حفظ الملاحظة");
+      toast.error("مقدرناش نحفظ الملاحظة، جرّبي تاني");
     }
   }
   return (
-    <section aria-label="ملاحظات الدكتورة" className="ds-rise rounded-[26px] bg-primary-soft p-[22px] lg:col-span-5">
-      <h2 className="text-[17px] font-semibold">ملاحظات الدكتورة</h2>
+    <section aria-label="ملاحظات الدكتورة" className="ds-rise rounded-[24px] bg-primary-soft p-[18px] sm:p-[22px] lg:col-span-5">
+      <h2 className="font-display text-2xl font-normal">ملاحظات الدكتورة</h2>
       <ul className="mt-3 flex max-h-[300px] flex-col gap-2 overflow-y-auto">
         {data.notes.map((n) => (
           <li key={n.id} className="group rounded-2xl bg-surface p-3">
             <p className="whitespace-pre-line text-sm leading-[1.7]">{n.body}</p>
-            <div className="mt-1.5 flex items-center gap-2 text-xs text-text-muted">
+            <div className="mt-1 flex items-center gap-2 text-xs text-text-muted">
               <span>{NOTE_DAY.format(new Date(n.created_at))} · {n.visible_to_parent ? "تظهر لولي الأمر" : "داخلية"}</span>
               <span className="ms-auto flex gap-1">
                 <button
@@ -216,15 +42,15 @@ export function NotesCard({ data }: { data: StudentOverview }) {
                   onClick={() => notes.update.mutate({ id: n.id, visible_to_parent: !n.visible_to_parent })}
                   aria-label={n.visible_to_parent ? "خليها داخلية" : "خليها تظهر لولي الأمر"}
                   title={n.visible_to_parent ? "خليها داخلية" : "خليها تظهر لولي الأمر"}
-                  className="flex size-7 items-center justify-center rounded-full hover:bg-primary-soft hover:text-text"
+                  className="flex size-11 items-center justify-center rounded-full hover:bg-primary-soft hover:text-text"
                 >
                   {n.visible_to_parent ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
                 </button>
                 <button
                   type="button"
                   onClick={() => notes.remove.mutate(n.id)}
-                  aria-label="امسح الملاحظة"
-                  className="flex size-7 items-center justify-center rounded-full hover:bg-danger-soft hover:text-danger-fg"
+                  aria-label="امسحي الملاحظة"
+                  className="flex size-11 items-center justify-center rounded-full hover:bg-danger-soft hover:text-danger-fg"
                 >
                   <Trash2 size={14} aria-hidden />
                 </button>
@@ -253,11 +79,11 @@ export function NotesCard({ data }: { data: StudentOverview }) {
           />
         </label>
         <div className="flex items-center justify-between gap-2 text-xs">
-          <label className="flex cursor-pointer items-center gap-2 text-text-muted">
-            <input type="checkbox" checked={forParent} onChange={(e) => setForParent(e.target.checked)} className="size-4 accent-[var(--accent)]" />
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-text-muted">
+            <input type="checkbox" checked={forParent} onChange={(e) => setForParent(e.target.checked)} className="size-5 accent-[var(--accent)]" />
             تظهر لولي الأمر
           </label>
-          <button type="submit" disabled={!text.trim() || notes.add.isPending} className="ds-press rounded-xl bg-primary px-4 py-2 font-semibold text-primary-fg disabled:opacity-40">
+          <button type="submit" disabled={!text.trim() || notes.add.isPending} className="ds-press min-h-11 rounded-[14px] bg-primary px-5 text-sm font-semibold text-primary-fg disabled:opacity-40">
             ضيفي
           </button>
         </div>
@@ -267,11 +93,11 @@ export function NotesCard({ data }: { data: StudentOverview }) {
 }
 
 /** الدروس: what the student sees, all through the group (SPEC §16 D2: no direct enrolment). */
-export function AccessCard({ data }: { data: StudentOverview }) {
+export function AccessCard({ data, className }: { data: StudentOverview; className?: string }) {
   const student = data.student;
   return (
-    <section aria-label="الدروس" className={cn(card, "lg:col-span-5")}>
-      <h2 className="text-[17px] font-semibold">الدروس</h2>
+    <section aria-label="الدروس" className={cn(card, "lg:col-span-5", className)}>
+      <h2 className="font-display text-2xl font-normal">الدروس</h2>
       <p className="mt-0.5 text-xs text-text-muted">بتيجي من مرحلة الجروب. عشان تغيّريها انقليه لجروب تاني.</p>
       <ul className="mt-3 flex flex-col gap-2">
         {student.enrollments.length === 0 ? <li className="text-sm text-text-muted">لسه مش في جروب، فمفيش دروس ظاهرة له.</li> : null}
@@ -284,39 +110,6 @@ export function AccessCard({ data }: { data: StudentOverview }) {
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-/** Exam history rows (newest first). */
-export function ExamsCard({ data }: { data: StudentOverview }) {
-  return (
-    <section aria-label="الامتحانات" className="ds-rise rounded-[26px] border border-border bg-surface px-3 py-2.5">
-      <h2 className="px-3 pb-1 pt-2 text-[17px] font-semibold">الامتحانات</h2>
-      {data.exams.length === 0 ? (
-        <p className="px-3 pb-3 text-sm text-text-muted">لسه محلّش أي امتحان.</p>
-      ) : (
-        <ul>
-          {data.exams.map((e) => {
-            const tone = scoreTone(e.percentage);
-            return (
-              <li
-                key={e.attempt_id}
-                className="grid grid-cols-[minmax(0,2fr)_90px] items-center gap-3 rounded-[14px] p-3 text-sm transition-colors hover:bg-primary-soft sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_90px]"
-              >
-                <bdi dir="ltr" className="truncate text-start font-medium">
-                  {e.exam_title}
-                </bdi>
-                <span className="hidden text-xs text-text-muted sm:block">{examKind(e.stage) ?? e.course_title}</span>
-                <span className="hidden text-xs text-text-muted sm:block">{e.submitted_at ? dayMonth(e.submitted_at) : ""}</span>
-                <strong className={cn("rounded-[10px] py-[5px] text-center font-num", TONE_CHIP[tone])} dir="ltr">
-                  {e.scaled != null ? e.scaled : `${e.score_points} / ${e.total_points}`}
-                </strong>
-              </li>
-            );
-          })}
-        </ul>
-      )}
     </section>
   );
 }

@@ -147,7 +147,7 @@ function ZoomRecordingPicker({ open, onOpenChange, onPick }: { open: boolean; on
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader><DialogTitle>اختاري تسجيل من Zoom</DialogTitle></DialogHeader>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-[200px] flex-[2_1_200px] flex-col gap-1.5">

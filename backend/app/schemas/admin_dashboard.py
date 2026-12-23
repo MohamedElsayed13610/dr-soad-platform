@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.schemas.groups import GroupCard
+
 
 class AdminDashboardStudentsOut(BaseModel):
     total: int
@@ -69,6 +71,53 @@ class AdminWarning(BaseModel):
     severity: Literal["info", "warning", "danger"] = "warning"
 
 
+class AdminTodaySession(BaseModel):
+    """One of today's (Cairo) sessions on the admin home."""
+
+    id: int
+    title: str
+    course_title: str
+    group_name: str | None
+    group_color: int | None
+    starts_at: datetime
+    ends_at: datetime
+    finalized: bool
+
+
+class AdminOpenExam(BaseModel):
+    """A published exam open right now: how many of the students who can see it handed it in."""
+
+    id: int
+    title: str
+    kind: Literal["basic", "mock", "challenge"]
+    track: Literal["est", "sat"]
+    stage: Literal["basics", "advanced"]
+    ends_at: datetime | None
+    solved: int
+    eligible: int
+
+
+class AdminNeed(BaseModel):
+    """One row of «محتاجين منك دلوقتي»: something only the teacher can act on, with where to act."""
+
+    code: str
+    title: str
+    detail: str = ""
+    count: int | None = None
+    href: str
+    tone: Literal["danger", "warning", "info"] = "warning"
+
+
+class AdminLatestResult(BaseModel):
+    attempt_id: int
+    student_id: int
+    student_name: str
+    group_color: int | None
+    exam_title: str
+    percentage: int
+    submitted_at: datetime
+
+
 class AdminDashboardOut(BaseModel):
     students: AdminDashboardStudentsOut
     courses: AdminDashboardCoursesOut
@@ -78,3 +127,9 @@ class AdminDashboardOut(BaseModel):
     attendance: AdminDashboardAttendanceOut
     recent_activity: list[AdminActivityRow]
     warnings: list[AdminWarning]
+    # PHASE-R R6 admin home: today, exams open now, the groups, «محتاجين منك دلوقتي», latest results.
+    today: list[AdminTodaySession] = []
+    open_exams: list[AdminOpenExam] = []
+    groups_preview: list[GroupCard] = []
+    needs: list[AdminNeed] = []
+    latest_results: list[AdminLatestResult] = []

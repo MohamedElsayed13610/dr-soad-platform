@@ -16,6 +16,8 @@ from app.schemas.students import (
     ImportCommitOut,
     ImportCommitRequest,
     ImportPreviewOut,
+    QuickAddIn,
+    QuickAddOut,
     ResetPasswordRequest,
     ResetPasswordResponse,
     StudentBulkAction,
@@ -42,6 +44,7 @@ def list_students(
     group_id: int | None = None,
     course_id: int | None = None,
     active: bool | None = None,
+    no_group: bool = False,
     sort: str | None = None,
     page: int = 1,
     page_size: int = Query(default=25, le=100),
@@ -51,7 +54,7 @@ def list_students(
 ):
     return svc.list_students(
         db, academy_id, q=q, grade=grade, subscription=subscription,
-        group_id=group_id, course_id=course_id, active=active, sort=sort, page=page, page_size=page_size,
+        group_id=group_id, course_id=course_id, active=active, sort=sort, page=page, page_size=page_size, no_group=no_group,
     )
 
 
@@ -59,6 +62,12 @@ def list_students(
 def create_student(payload: StudentCreate, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
     student, generated = svc.create_student(db, academy_id, payload, admin, request)
     return StudentCreateResponse(student=svc.student_detail(db, student), generated_password=generated)
+
+
+@router.post("/quick", response_model=QuickAddOut)
+def quick_add(payload: QuickAddIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    """PHASE-R R6 «إضافة طلبة»: one student or a pasted list (dry_run checks without saving)."""
+    return svc.quick_add(db, academy_id, payload, admin, request)
 
 
 @router.get("/import/template.xlsx")

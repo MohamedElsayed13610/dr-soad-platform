@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Download, FileSpreadsheet, UploadCloud, XCircle } from "lucide-react";
+import { CheckCircle2, Download, FileSpreadsheet, UploadCloud, XCircle } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +10,9 @@ import { useImportCommit, useImportPreview } from "@/hooks/use-students";
 import { api, ApiError, saveBlob } from "@/lib/api";
 import type { ImportCommitResult, ImportPreview } from "@/lib/types";
 
-export default function StudentImportPage() {
+/** «من Excel», the third way to add students (PHASE-R R6): the template, a preview with each row's
+ *  errors, then the save and the passwords file. */
+export function ExcelImport() {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [result, setResult] = useState<ImportCommitResult | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -24,7 +26,7 @@ export default function StudentImportPage() {
       const { blob, filename } = await api.getBlob("/admin/students/import/template.xlsx");
       saveBlob(blob, filename || "students-template.xlsx");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "تعذر تحميل القالب");
+      toast.error(err instanceof ApiError ? err.message : "مقدرناش ننزّل القالب، جرّبي تاني");
     }
   }
 
@@ -58,60 +60,52 @@ export default function StudentImportPage() {
       const { blob, filename } = await api.postBlob("/admin/students/credentials.xlsx", { rows });
       saveBlob(blob, filename || "student-credentials.xlsx");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "تعذر تحميل كلمات المرور");
+      toast.error(err instanceof ApiError ? err.message : "مقدرناش ننزّل الباسوردات، جرّبي تاني");
     }
   }
 
   return (
-    <div className="ds-admin-page max-w-3xl">
-      <Link href="/admin/students" className="flex items-center gap-1.5 text-body-sm text-text-muted hover:text-text">
-        <ArrowRight size={16} className="rtl-flip" /> رجوع للطلاب
-      </Link>
-
-      <header className="mt-3 border-b border-border pb-6">
-        <span className="text-overline text-primary">BULK IMPORT</span>
-        <h1 className="mt-1 text-h1">استيراد طلاب من Excel</h1>
-        <p className="mt-1 text-body-sm text-text-muted">حمّل القالب، املأه، ثم ارفعه هنا لمعاينة الأخطاء قبل الحفظ. حد أقصى 2000 صف / 2 ميجابايت.</p>
-      </header>
+    <div className="max-w-3xl">
+      <p className="text-sm text-text-muted">نزّلي القالب، املّيه، وارفعيه هنا: هتشوفي غلط كل سطر قبل ما يتحفظ. لحد 2000 سطر أو 2 ميجا.</p>
 
       {!preview && !result ? (
-        <section className="mt-6 flex flex-col items-center gap-4 rounded-lg border border-dashed border-border py-14 px-6 text-center">
-          <UploadCloud size={32} className="text-primary" />
+        <section className="mt-4 flex flex-col items-center gap-4 rounded-[26px] border-2 border-dashed border-border px-6 py-12 text-center">
+          <UploadCloud size={32} aria-hidden className="text-primary-soft-fg" />
           <div className="flex flex-col gap-1">
             <Button variant="secondary" onClick={downloadTemplate}>
-              <Download size={16} /> تحميل القالب
+              <Download size={16} aria-hidden /> نزّلي القالب
             </Button>
-            <span className="text-caption">قالب Excel بأعمدة ثنائية اللغة</span>
+            <span className="text-xs text-text-muted">أعمدته بالعربي والإنجليزي</span>
           </div>
           <Button loading={previewMutation.isPending} onClick={() => fileInput.current?.click()}>
-            <FileSpreadsheet size={16} /> اختر ملف Excel أو CSV
+            <FileSpreadsheet size={16} aria-hidden /> اختاري ملف Excel أو CSV
           </Button>
           <input ref={fileInput} type="file" accept=".xlsx,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && onFileSelected(e.target.files[0])} />
-          {previewMutation.error ? <p className="text-body-sm text-danger-fg">{(previewMutation.error as Error).message}</p> : null}
+          {previewMutation.error ? <p role="alert" className="text-sm text-danger-fg">{(previewMutation.error as Error).message}</p> : null}
         </section>
       ) : null}
 
       {preview ? (
-        <section className="mt-6">
-          <div className="flex items-center justify-between rounded-md bg-surface-2 px-4 py-3 text-body-sm">
+        <section className="mt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[16px] bg-surface-2 px-4 py-3 text-sm">
             <span>
-              <Badge tone="success">{preview.valid_count} صحيح</Badge>{" "}
-              {preview.error_count > 0 ? <Badge tone="danger">{preview.error_count} به أخطاء</Badge> : null}
+              <Badge tone="success">{preview.valid_count} جاهز</Badge>{" "}
+              {preview.error_count > 0 ? <Badge tone="danger">{preview.error_count} فيه غلط</Badge> : null}
             </span>
             <div className="flex gap-2">
               <Button variant="secondary" size="sm" onClick={() => setPreview(null)}>إلغاء</Button>
               <Button size="sm" onClick={commit} loading={commitMutation.isPending} disabled={preview.valid_count === 0}>
-                حفظ {preview.valid_count} طالب
+                احفظي {preview.valid_count} طالب
               </Button>
             </div>
           </div>
 
-          <div className="mt-4 overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-body-sm">
-              <thead className="bg-surface-2 text-caption text-text-muted">
+          <div className="mt-4 overflow-x-auto rounded-[16px] border border-border">
+            <table className="w-full text-sm">
+              <thead className="bg-surface-2 text-xs text-text-muted">
                 <tr>
                   <th className="p-2 text-start">#</th>
-                  <th className="p-2 text-start ltr">Student ID</th>
+                  <th className="p-2 text-start">الكود</th>
                   <th className="p-2 text-start">الاسم</th>
                   <th className="p-2 text-start">الحالة</th>
                 </tr>
@@ -120,13 +114,13 @@ export default function StudentImportPage() {
                 {preview.rows.map((row) => (
                   <tr key={row.row_no} className={`border-t border-border ${row.errors.length ? "bg-danger-soft/40" : ""}`}>
                     <td className="p-2 text-text-muted">{row.row_no}</td>
-                    <td className="p-2 ltr text-text-muted">{row.data.student_code || "(تلقائي)"}</td>
+                    <td className="p-2 ltr text-text-muted">{row.data.student_code || "(هيتعمل لوحده)"}</td>
                     <td className="p-2">{row.data.full_name}</td>
                     <td className="p-2">
                       {row.errors.length ? (
-                        <span className="flex items-center gap-1 text-danger-fg"><XCircle size={14} /> {row.errors.join("، ")}</span>
+                        <span className="flex items-center gap-1 text-danger-fg"><XCircle size={14} aria-hidden /> {row.errors.join("، ")}</span>
                       ) : (
-                        <span className="flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} /> جاهز</span>
+                        <span className="flex items-center gap-1 text-success-fg"><CheckCircle2 size={14} aria-hidden /> جاهز</span>
                       )}
                     </td>
                   </tr>
@@ -138,16 +132,16 @@ export default function StudentImportPage() {
       ) : null}
 
       {result ? (
-        <section className="mt-6 flex flex-col gap-4">
-          <div className="rounded-md bg-success-soft px-4 py-3 text-body-sm text-success-fg">
-            تم إنشاء {result.created.length} طالب{result.failed.length ? ` — فشل ${result.failed.length}` : ""}.
+        <section className="mt-4 flex flex-col gap-4">
+          <div className="rounded-[16px] bg-success-soft px-4 py-3 text-sm text-success-fg">
+            اتضاف {result.created.length} طالب{result.failed.length ? `، و${result.failed.length} ماتضافوش` : ""}.
           </div>
           {result.created.some((r) => r.generated_password) ? (
             <Button variant="secondary" onClick={downloadCredentials}>
-              <Download size={16} /> تحميل كلمات المرور (Excel)
+              <Download size={16} aria-hidden /> نزّلي الأكواد والباسوردات (Excel)
             </Button>
           ) : null}
-          <Button asChild><Link href="/admin/students">الذهاب لقائمة الطلاب</Link></Button>
+          <Button asChild><Link href="/admin/students">روحي للطلبة</Link></Button>
         </section>
       ) : null}
     </div>

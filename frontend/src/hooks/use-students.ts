@@ -7,6 +7,8 @@ import type {
   ImportCommitResult,
   ImportPreview,
   Page,
+  QuickAddInput,
+  QuickAddRow,
   StudentBulkActionInput,
   StudentCreateInput,
   StudentCreateResponse,
@@ -24,6 +26,7 @@ export interface StudentFilters {
   group_id?: number;
   course_id?: number;
   active?: boolean;
+  no_group?: boolean;
   sort?: string;
   page?: number;
   page_size?: number;
@@ -134,5 +137,27 @@ export function useImportCommit() {
   return useMutation({
     mutationFn: (rows: Record<string, string | null>[]) => api.post<ImportCommitResult>("/admin/students/import/commit", { rows }),
     onSuccess: () => invalidateStudents(queryClient),
+  });
+}
+
+/** «إضافة طلبة»: saves one student or a pasted list into a group (PHASE-R R6). The screen shows each
+ *  row's reason inline, so no global toast. */
+export function useQuickAdd() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: QuickAddInput) => api.post<{ rows: QuickAddRow[] }>("/admin/students/quick", payload),
+    onSuccess: () => invalidateStudents(queryClient),
+    meta: { silent: true },
+  });
+}
+
+/** The pasted list's statuses (a dry run), refreshed as the text settles. */
+export function useQuickCheck(groupId: number | null, students: { full_name: string; phone: string }[]) {
+  return useQuery<{ rows: QuickAddRow[] }>({
+    queryKey: ["admin", "students", "quick-check", groupId, students],
+    queryFn: () => api.post<{ rows: QuickAddRow[] }>("/admin/students/quick", { group_id: groupId, students, dry_run: true }),
+    enabled: students.length > 0,
+    placeholderData: (prev) => prev,
+    staleTime: 0,
   });
 }

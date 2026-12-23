@@ -54,6 +54,13 @@ export interface StudentRow {
   last_login_at: string | null;
   groups_count: number;
   courses_count: number;
+  // PHASE-R R6 folders.
+  group_id: number | null;
+  group_name: string | null;
+  group_color: number | null;
+  points: number | null;
+  sticker: string | null;
+  average_percent: number | null;
 }
 
 export interface StudentGroupSummary {
@@ -147,10 +154,43 @@ export interface StudentOverview {
     submitted_at: string | null;
     /** Mocks only: the scaled score (SPEC §6.2). */
     scaled: number | null;
+    correct: number;
+    wrong: number;
+    skipped: number;
+    minutes: number | null;
+    duration_minutes: number | null;
+    group_avg: number | null;
   }[];
   parent_portal: ParentPortal;
   /** Teacher notes, newest first (SPEC §12). */
   notes: StudentNote[];
+  /** PHASE-R R6: the design's analytics blocks. */
+  file: StudentFile | null;
+}
+
+/** The student file's blocks (design v2 Main `student`): graded, scored tries that count, in %. */
+export interface StudentFile {
+  /** Oldest first, at most 12; `value` is the %, `group_avg` the group's average on that exam. */
+  trend: AnalyticsPoint[];
+  average: number | null;
+  group_average: number | null;
+  best_percentage: number | null;
+  best_title: string | null;
+  last_percentage: number | null;
+  last_change: number | null;
+  exams_count: number;
+  correct: number;
+  wrong: number;
+  skipped: number;
+  seconds_per_question: number | null;
+  mistakes_total: number;
+  mistakes_closed: number;
+  /** Course order; % right per difficulty, null where there was no such question. */
+  lessons: { lesson_id: number; title: string; percentage: number; easy: number | null; medium: number | null; hard: number | null }[];
+  /** 56 Cairo days from a Saturday, oldest first. */
+  days: { day: string; answered: number }[];
+  stickers: StickerOut[];
+  next_sticker: { name: string; points_needed: number; progress_percent: number } | null;
 }
 
 export interface StudentCreateResponse {
@@ -1329,6 +1369,53 @@ export interface AdminDashboardOut {
   attendance: AdminDashboardAttendanceOut;
   recent_activity: AdminActivityRow[];
   warnings: AdminWarning[];
+  // PHASE-R R6 admin home.
+  today: AdminTodaySession[];
+  open_exams: AdminOpenExam[];
+  groups_preview: GroupCard[];
+  needs: AdminNeed[];
+  latest_results: AdminLatestResult[];
+}
+
+export interface AdminTodaySession {
+  id: number;
+  title: string;
+  course_title: string;
+  group_name: string | null;
+  group_color: number | null;
+  starts_at: string;
+  ends_at: string;
+  finalized: boolean;
+}
+
+export interface AdminOpenExam {
+  id: number;
+  title: string;
+  kind: "basic" | "mock" | "challenge";
+  track: CourseTrack;
+  stage: CourseStage;
+  ends_at: string | null;
+  solved: number;
+  eligible: number;
+}
+
+export interface AdminNeed {
+  code: string;
+  title: string;
+  detail: string;
+  count: number | null;
+  href: string;
+  tone: AdminWarningSeverity;
+}
+
+export interface AdminLatestResult {
+  attempt_id: number;
+  student_id: number;
+  student_name: string;
+  group_color: number | null;
+  exam_title: string;
+  percentage: number;
+  submitted_at: string;
 }
 
 export interface AcademySettingsOut {
@@ -1619,4 +1706,23 @@ export interface AnalyticsOut {
     mocks_total: number; mocks_done: number; avg_scaled: number | null; best_scaled: number | null; best_title: string | null;
     next_mock_at: string | null; scaled_max: number; mocks: AnalyticsMock[];
   } | null;
+}
+
+// PHASE-R R6 «إضافة طلبة» (POST /admin/students/quick).
+export type QuickAddStatus = "ready" | "created" | "name" | "phone_missing" | "phone_invalid" | "phone_taken";
+
+export interface QuickAddRow {
+  status: QuickAddStatus;
+  message: string;
+  full_name: string;
+  phone: string;
+  student_id: number | null;
+  student_code: string | null;
+  generated_password: string | null;
+}
+
+export interface QuickAddInput {
+  group_id: number | null;
+  students: { full_name: string; phone: string; address?: string }[];
+  dry_run?: boolean;
 }

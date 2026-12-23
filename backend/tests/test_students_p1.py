@@ -110,6 +110,8 @@ def test_overview_has_group_rank_attendance_and_results(admin_client, db_session
     assert body["exams"][0] | {"attempt_id": 0, "submitted_at": None} == {
         "attempt_id": 0, "exam_title": "Mock 1", "course_title": "EST Advanced", "stage": "advanced",
         "score_points": 7, "total_points": 10, "percentage": 70, "passed": True, "submitted_at": None, "scaled": None,
+        # PHASE-R R6 «كل النتايج»: no questions on this exam; started "now" by the database, so 0 minutes.
+        "correct": 0, "wrong": 0, "skipped": 0, "minutes": 0, "duration_minutes": 30, "group_avg": 40,
     }
 
 
@@ -153,7 +155,9 @@ def test_overview_query_count_is_flat(admin_client, db_session, engine):
     db_session.commit()
     with count_queries(engine) as statements:
         assert admin_client.get(f"/api/v1/admin/students/{me.id}/overview").status_code == 200
-    assert len(statements) <= 16, len(statements)
+    # PHASE-R R6 added the file blocks: a fixed handful of grouped queries (test_students_folders_r6 checks that the
+    # count does not grow with the history).
+    assert len(statements) <= 22, len(statements)
 
 
 def test_migration_0014_round_trip(db_session, engine):

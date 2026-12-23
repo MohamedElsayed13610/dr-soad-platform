@@ -5,7 +5,7 @@ import { DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/c
 /** "القوانين" (SPEC §6.3): the formula sheet uploaded in settings. */
 export function ReferenceSheet({ url }: { url: string }) {
   return (
-    <DialogContent className="max-w-3xl">
+    <DialogContent className="sm:max-w-3xl">
       <DialogHeader>
         <DialogTitle>ورقة القوانين</DialogTitle>
         <DialogDescription>الوقت لسه شغال وإنت بتبص عليها.</DialogDescription>

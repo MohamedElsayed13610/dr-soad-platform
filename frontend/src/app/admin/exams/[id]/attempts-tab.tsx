@@ -130,7 +130,7 @@ function AttemptDetailDialog({ attemptId }: { attemptId: number }) {
   const canNewAttempt = attempt.status === "in_progress" || attempt.status === "locked" || attempt.status === "submitted" || attempt.status === "expired";
 
   return (
-    <DialogContent className="max-w-2xl">
+    <DialogContent className="sm:max-w-2xl">
       <DialogHeader>
         <DialogTitle>{attempt.student.full_name} — محاولة #{attempt.attempt_no}</DialogTitle>
         <DialogDescription>{attempt.student.student_code} · {STATUS_LABEL[attempt.status]}</DialogDescription>

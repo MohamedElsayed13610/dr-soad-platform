@@ -1,10 +1,12 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
+from app.schemas.analytics import AnalyticsPoint
+from app.schemas.dashboard import NextStickerOut, StickerOut
 from app.schemas.parents import NoteOut, ParentPortalOut
 
 Grade = Literal["G10", "G11", "G12"]
@@ -75,6 +77,14 @@ class StudentRow(BaseModel):
     last_login_at: datetime | None
     groups_count: int
     courses_count: int
+    # PHASE-R R6 folders: the student's group (the first one), points there, the top sticker those
+    # points unlocked, and the average % of their finished scored exams.
+    group_id: int | None = None
+    group_name: str | None = None
+    group_color: int | None = None
+    points: int | None = None
+    sticker: str | None = None
+    average_percent: int | None = None
 
 
 class StudentDetail(StudentRow):
@@ -234,6 +244,13 @@ class OverviewExamOut(BaseModel):
     passed: bool
     submitted_at: datetime | None
     scaled: int | None = None  # mocks only
+    # «كل النتايج» (PHASE-R R6): the answer split, the time taken against the exam's, and the group's average.
+    correct: int = 0
+    wrong: int = 0
+    skipped: int = 0
+    minutes: int | None = None
+    duration_minutes: int | None = None
+    group_avg: int | None = None
 
 
 class StudentOverviewOut(BaseModel):
@@ -245,3 +262,79 @@ class StudentOverviewOut(BaseModel):
     exams: list[OverviewExamOut]  # newest first, at most 20
     parent_portal: ParentPortalOut = ParentPortalOut(enabled=False)  # SPEC §12
     notes: list[NoteOut] = []  # teacher notes, newest first
+    file: OverviewFileOut | None = None  # PHASE-R R6: the design's analytics blocks
+
+
+class OverviewLessonLevel(BaseModel):
+    lesson_id: int
+    title: str
+    percentage: int
+    easy: int | None = None
+    medium: int | None = None
+    hard: int | None = None
+
+
+class OverviewDayOut(BaseModel):
+    day: date
+    answered: int
+
+
+class OverviewFileOut(BaseModel):
+    """The student file's blocks (PHASE-R R6, design v2 Main `student`). Graded, scored, current attempts
+    (a re-opened exam counts its newest try); percentages throughout."""
+
+    # «السكور قصاد الجروب»: oldest first, at most 12; group_avg = the group's average on that exam.
+    trend: list[AnalyticsPoint] = []
+    average: int | None = None
+    group_average: int | None = None  # the mean of each member's average
+    best_percentage: int | None = None
+    best_title: str | None = None
+    last_percentage: int | None = None
+    last_change: int | None = None  # against the exam before it
+    exams_count: int = 0
+    # «كل الإجابات»
+    correct: int = 0
+    wrong: int = 0
+    skipped: int = 0
+    seconds_per_question: int | None = None
+    mistakes_total: int = 0
+    mistakes_closed: int = 0
+    # «المستوى في كل درس»: in course order, right / all per difficulty (None = no such question).
+    lessons: list[OverviewLessonLevel] = []
+    # «المذاكرة في 8 أسابيع»: 56 Cairo days from a Saturday 7 weeks back, answered questions in any graded try.
+    days: list[OverviewDayOut] = []
+    stickers: list[StickerOut] = []
+    next_sticker: NextStickerOut | None = None
+
+
+# ------------------------------------------------------------------ PHASE-R R6 quick add ----
+
+
+class QuickStudentIn(BaseModel):
+    full_name: str = Field(default="", max_length=120)
+    phone: str = Field(default="", max_length=40)
+    address: str = Field(default="", max_length=200)
+
+
+class QuickAddIn(BaseModel):
+    """«إضافة طلبة» (design v2 Main `add` / `paste`): one student or a pasted list, into one group.
+    With dry_run nothing is saved: each row only gets its status."""
+
+    group_id: int | None = None
+    students: list[QuickStudentIn] = Field(min_length=1, max_length=100)
+    dry_run: bool = False
+
+
+class QuickAddRow(BaseModel):
+    # ready (dry run) / created, or why it can't be added: name, phone_missing, phone_invalid, phone_taken.
+    status: Literal["ready", "created", "name", "phone_missing", "phone_invalid", "phone_taken"]
+    message: str
+    full_name: str
+    phone: str
+    student_id: int | None = None
+    student_code: str | None = None
+    generated_password: str | None = None
+
+
+class QuickAddOut(BaseModel):
+    rows: list[QuickAddRow]
