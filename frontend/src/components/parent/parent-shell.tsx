@@ -83,7 +83,7 @@ export function ParentShell({ children }: { children: React.ReactNode }) {
           ) : null}
 
           {error ? (
-            <ErrorState message={error instanceof ApiError ? error.message : "تعذر التحميل"} onRetry={() => refetch()} />
+            <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الصفحة، جرّب تاني"} onRetry={() => refetch()} />
           ) : isPending || !data ? (
             <div className="flex flex-col gap-3" aria-busy="true">
               <div className="ds-skel h-[190px] rounded-[24px]" />

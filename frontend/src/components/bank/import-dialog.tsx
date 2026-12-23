@@ -21,7 +21,7 @@ export function ImportDialog({ track, lessonId, lessonName, onDone }: { track: C
       const { blob, filename } = await api.getBlob("/admin/bank/import/template.xlsx");
       saveBlob(blob, filename || "question-bank-template.xlsx");
     } catch {
-      toast.error("تعذر تحميل القالب");
+      toast.error("مقدرناش ننزّل القالب، جرّبي تاني");
     }
   }
 
@@ -70,7 +70,7 @@ export function ImportDialog({ track, lessonId, lessonName, onDone }: { track: C
       </div>
       {preview.error ? (
         <p role="alert" className="mt-3 rounded-[14px] bg-danger-soft px-3.5 py-2.5 text-sm text-danger-fg">
-          {preview.error instanceof ApiError ? preview.error.message : "تعذر قراءة الملف"}
+          {preview.error instanceof ApiError ? preview.error.message : "مقدرناش نقرا الملف. اتأكدي إنه Excel من القالب"}
         </p>
       ) : null}
       {result ? (

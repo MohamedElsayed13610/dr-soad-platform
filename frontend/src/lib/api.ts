@@ -44,7 +44,7 @@ async function toApiError(response: Response): Promise<ApiError> {
   const isJson = response.headers.get("content-type")?.includes("application/json");
   const payload = isJson ? await response.json().catch(() => null) : null;
   const err = payload?.error;
-  return new ApiError(response.status, err?.code || "UNKNOWN_ERROR", err?.message || "حدث خطأ غير متوقع", err?.details || {});
+  return new ApiError(response.status, err?.code || "UNKNOWN_ERROR", err?.message || "حصلت مشكلة مش متوقعة", err?.details || {});
 }
 
 // ------------------------------------------------------------------------- session refresh ----

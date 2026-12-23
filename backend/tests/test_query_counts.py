@@ -155,3 +155,32 @@ def test_opening_an_attempt_does_not_query_once_per_image(admin_client, client, 
         counts.append(len(statements))
     print(f"\n[query-count] GET /me/attempts/{{id}}: 2 images={counts[0]}, 8 images={counts[1]}")
     assert counts[0] == counts[1], counts
+
+
+def test_admin_live_list_is_flat_and_names_the_stage(admin_client, db_session, engine):
+    """PHASE-R R6: the admin live list loads courses, groups, rosters and attendance once for all
+    rows, and each row carries its stage."""
+    from app.models.courses import CourseStage, CourseTrack
+
+    course = _make_course(db_session, title="Live list course")
+    course.track, course.stage = CourseTrack.est, CourseStage.advanced
+    student = _make_student(db_session, code="DS-LIVELIST")
+    group = StudentGroup(academy_id=student.academy_id, name="Live list G", name_search="live list g", course_id=course.id)
+    db_session.add(group)
+    db_session.flush()
+    db_session.add(GroupMembership(group_id=group.id, user_id=student.id))
+    _enroll(db_session, student, course)
+    db_session.commit()
+    for i in range(2):
+        _create_session(admin_client, course.id, starts_delta=timedelta(hours=i + 1), ends_delta=timedelta(hours=i + 2), title=f"L{i}", group_id=group.id if i else None)
+    with count_queries(engine) as first:
+        rows = admin_client.get(f"/api/v1/admin/live-sessions?course_id={course.id}").json()
+    assert len(rows) == 2 and {(r["track"], r["stage"]) for r in rows} == {("est", "advanced")}
+    assert {r["audience_count"] for r in rows} == {1}
+    for i in range(2, 6):
+        _create_session(admin_client, course.id, starts_delta=timedelta(hours=i + 1), ends_delta=timedelta(hours=i + 2), title=f"L{i}", group_id=group.id if i % 2 else None)
+    with count_queries(engine) as second:
+        rows = admin_client.get(f"/api/v1/admin/live-sessions?course_id={course.id}").json()
+    assert len(rows) == 6 and {r["audience_count"] for r in rows} == {1}
+    assert next(r for r in rows if r["title"] == "L3")["group_name"] == "Live list G"
+    assert len(second) == len(first), (len(first), len(second))

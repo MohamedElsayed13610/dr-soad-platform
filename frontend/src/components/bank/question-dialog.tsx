@@ -77,7 +77,7 @@ export function QuestionDialog({ lessons, lessonId, question, onDone }: { lesson
       const id = await uploadQuestionImage(file);
       setImage({ id, url: URL.createObjectURL(file) });
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : "تعذر رفع الصورة");
+      toast.error(e instanceof ApiError ? e.message : "مقدرناش نرفع الصورة، جرّبي تاني");
     } finally {
       setUploading(false);
     }

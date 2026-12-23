@@ -34,7 +34,7 @@ export default function NewBasicExamPage() {
         <StepLessons
           targets={targets}
           pending={build.isPending}
-          error={build.error ? (build.error instanceof ApiError ? build.error.message : "تعذر سحب الأسئلة") : null}
+          error={build.error ? (build.error instanceof ApiError ? build.error.message : "مقدرناش نسحب الأسئلة، جرّبي تاني") : null}
           onSubmit={submit}
         />
       )}

@@ -35,7 +35,7 @@ export function AttendanceScreen({ sessionId }: { sessionId: number | null }) {
   const chosen = sessionId ?? defaultSession(list)?.id ?? null;
   const sheet = useAttendanceSheet(chosen);
 
-  if (sessions.error) return <ErrorState message={sessions.error instanceof ApiError ? sessions.error.message : "تعذر تحميل الحصص"} onRetry={() => sessions.refetch()} />;
+  if (sessions.error) return <ErrorState message={sessions.error instanceof ApiError ? sessions.error.message : "مقدرناش نحمّل الحصص، جرّبي تاني"} onRetry={() => sessions.refetch()} />;
 
   return (
     <div className="ds-admin-page">
@@ -65,7 +65,7 @@ export function AttendanceScreen({ sessionId }: { sessionId: number | null }) {
         </div>
       ) : sheet.error || !sheet.data ? (
         <div className="mt-5">
-          <ErrorState message={sheet.error instanceof ApiError ? sheet.error.message : "تعذر تحميل الحضور"} onRetry={() => sheet.refetch()} />
+          <ErrorState message={sheet.error instanceof ApiError ? sheet.error.message : "مقدرناش نحمّل الحضور، جرّبي تاني"} onRetry={() => sheet.refetch()} />
         </div>
       ) : (
         <Roster sheet={sheet.data} />
@@ -91,7 +91,7 @@ function SessionPills({ sessions, selected }: { sessions: AdminLiveSession[]; se
   }, [all]);
   const pills = pillSessions(sessions, selected);
   const sorted = [...sessions].sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
-  const pill = "rounded-full border px-4 py-2 text-sm transition-colors";
+  const pill = "inline-flex min-h-11 items-center rounded-full border px-4 text-sm transition-colors";
   return (
     <nav ref={nav} aria-label="الحصص" className="relative flex flex-wrap gap-2">
       {pills.map((s) => (
@@ -111,14 +111,14 @@ function SessionPills({ sessions, selected }: { sessions: AdminLiveSession[]; se
         <ul className="absolute end-0 top-full z-20 mt-2 max-h-80 w-[min(92vw,360px)] overflow-auto rounded-[18px] border border-border bg-surface p-1.5 shadow-[var(--shadow-2)]">
           {sorted.map((s) => (
             <li key={s.id}>
-              <Link href={`/admin/attendance/${s.id}`} onClick={() => setAll(false)} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm hover:bg-primary-soft">
+              <Link href={`/admin/attendance/${s.id}`} onClick={() => setAll(false)} className="flex min-h-11 items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm hover:bg-primary-soft">
                 <bdi dir="ltr" className="truncate">{s.title}</bdi>
                 <span className="flex-none text-xs text-text-muted">{pillLabel(s.starts_at)} · {cairoTime(s.starts_at)}</span>
               </Link>
             </li>
           ))}
           <li className="mt-1 border-t border-border pt-1">
-            <Link href="/admin/live" className="block rounded-xl px-3 py-2 text-sm text-accent hover:bg-primary-soft">إدارة الحصص</Link>
+            <Link href="/admin/live" className="flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-accent-fg hover:bg-primary-soft">كل الحصص اللايف</Link>
           </li>
         </ul>
       ) : null}
@@ -186,7 +186,7 @@ function Roster({ sheet }: { sheet: AttendanceSheet }) {
               </div>
             ))}
           </div>
-          <button type="button" onClick={exportXlsx} className="ds-press flex items-center gap-1.5 rounded-full border border-on-dark-line px-3.5 py-2 text-xs text-on-dark-muted hover:text-on-dark">
+          <button type="button" onClick={exportXlsx} className="ds-press flex min-h-11 items-center gap-1.5 rounded-full border border-on-dark-line px-4 text-[13px] text-on-dark-muted hover:text-on-dark">
             <Download size={14} aria-hidden /> Excel
           </button>
         </div>
@@ -194,7 +194,7 @@ function Roster({ sheet }: { sheet: AttendanceSheet }) {
 
       <div className="mt-4 flex flex-wrap items-start gap-4">
         <section className="min-w-0 flex-[1_1_560px] rounded-[24px] border border-border bg-surface p-2 sm:p-3" aria-label="الطلبة">
-          <div className="hidden grid-cols-[minmax(0,1fr)_110px_120px_84px] gap-3 px-3 py-2 text-xs text-text-muted sm:grid">
+          <div className="hidden grid-cols-[minmax(0,1fr)_110px_120px_100px] gap-3 px-3 py-2 text-xs text-text-muted sm:grid">
             <span>الطالب</span>
             <span>دخل الساعة</span>
             <span>الحالة</span>
@@ -269,7 +269,7 @@ function RosterRow({
   const joined = row.joined_at ? cairoTime(row.joined_at) : "—";
   return (
     <li className={cn("rounded-[16px] transition-colors", picked ? "bg-primary-soft" : "hover:bg-primary-soft/60")}>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_110px_120px_84px]">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_110px_120px_100px]">
         <span className="flex min-w-0 items-center gap-2.5">
           <span aria-hidden className="flex size-9 flex-none items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary-soft-fg">
             {row.full_name.trim().charAt(0)}
@@ -294,7 +294,7 @@ function RosterRow({
               type="button"
               onClick={onPickWa}
               aria-label={`واتساب لولي أمر ${row.full_name}`}
-              className="flex size-8 items-center justify-center rounded-full bg-[#E6F5EC] text-[#17663C] hover:bg-[#d2eedd]"
+              className="flex size-11 items-center justify-center rounded-full bg-[#E6F5EC] text-[#17663C] hover:bg-[#d2eedd]"
             >
               <MessageCircle size={15} aria-hidden />
             </button>
@@ -303,8 +303,8 @@ function RosterRow({
             type="button"
             onClick={onEdit}
             aria-expanded={editing}
-            aria-label={`تعديل حالة ${row.full_name}`}
-            className="flex size-8 items-center justify-center rounded-full border border-border text-text-muted hover:border-accent hover:text-text"
+            aria-label={`غيّري حالة ${row.full_name}`}
+            className="flex size-11 items-center justify-center rounded-full border border-border text-text-muted hover:border-accent hover:text-text"
           >
             <Pencil size={14} aria-hidden />
           </button>
@@ -319,7 +319,7 @@ function RosterRow({
               disabled={pending}
               aria-pressed={row.status === s}
               onClick={() => onStatus(s)}
-              className={cn("rounded-full border px-3 py-1.5 text-xs disabled:opacity-60", row.status === s ? "border-transparent" : "border-border bg-surface")}
+              className={cn("min-h-11 rounded-full border px-4 text-sm disabled:opacity-60", row.status === s ? "border-transparent" : "border-border bg-surface")}
               style={row.status === s ? { background: STATUS_META[s].soft, color: STATUS_META[s].text } : undefined}
             >
               {STATUS_META[s].label}
@@ -358,7 +358,7 @@ function Rules({ threshold }: { threshold: number }) {
         التأخير يبدأ بعد
         <span className="rounded-lg bg-primary-soft px-2 py-0.5 font-num text-base font-bold text-text">{threshold}</span>
         دقيقة
-        <Link href="/admin/settings" className="ms-auto text-xs text-accent underline">غيّريها</Link>
+        <Link href="/admin/settings" className="ms-auto inline-flex min-h-11 items-center px-2 text-[13px] font-semibold text-accent-fg underline">غيّريها</Link>
       </div>
     </div>
   );
@@ -422,7 +422,7 @@ function FollowUp({ rows }: { rows: FollowUpRow[] }) {
                   <strong>{r.full_name}</strong> · {r.reason === "absent_streak" ? "غاب آخر حصتين ورا بعض" : `اتأخر ${r.count} مرات الشهر ده`}
                 </span>
                 {href ? (
-                  <a href={href} target="_blank" rel="noreferrer" aria-label={`واتساب لولي أمر ${r.full_name}`} className="flex size-8 flex-none items-center justify-center rounded-full bg-white/70 text-[#17663C]">
+                  <a href={href} target="_blank" rel="noreferrer" aria-label={`واتساب لولي أمر ${r.full_name}`} className="flex size-11 flex-none items-center justify-center rounded-full bg-white/70 text-[#17663C]">
                     <MessageCircle size={15} aria-hidden />
                   </a>
                 ) : null}

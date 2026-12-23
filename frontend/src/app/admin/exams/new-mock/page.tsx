@@ -157,7 +157,7 @@ export default function NewMockPage() {
             ) : null}
             {create.error ? (
               <p role="alert" className="mt-3 rounded-xl bg-[rgb(255_123_123/0.18)] px-3 py-2 text-sm text-[#FFB1B1]">
-                {create.error instanceof ApiError ? create.error.message : "تعذر حفظ الموك"}
+                {create.error instanceof ApiError ? create.error.message : "مقدرناش نحفظ الموك، جرّبي تاني"}
               </p>
             ) : null}
             <button

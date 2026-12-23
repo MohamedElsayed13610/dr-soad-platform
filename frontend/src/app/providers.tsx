@@ -25,7 +25,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         mutationCache: new MutationCache({
           onError: (error, _variables, _context, mutation) => {
             if (mutation.options.meta?.silent) return;
-            toast.error(error instanceof ApiError ? error.message : "حدث خطأ غير متوقع");
+            toast.error(error instanceof ApiError ? error.message : "حصلت مشكلة مش متوقعة");
           },
         }),
       }),

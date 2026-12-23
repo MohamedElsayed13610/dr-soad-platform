@@ -233,7 +233,7 @@ export function StepLessons({
           </div>
         ) : (
           <button type="button" onClick={() => setPicking(true)} className="h-[50px] rounded-[18px] border-[1.5px] border-dashed border-[var(--brand-300,#F3B6C6)] text-sm text-accent">
-            + أضف درس من البنك
+            + ضيفي درس من البنك
           </button>
         )}
 

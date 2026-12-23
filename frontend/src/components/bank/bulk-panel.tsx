@@ -62,7 +62,7 @@ export function BulkPanel({ lessonId, lessonName, onClose }: { lessonId: number;
       toast.success(`اتضاف ${out.created} سؤال للبنك`);
       onClose();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "تعذر رفع الأسئلة");
+      setError(e instanceof ApiError ? e.message : "مقدرناش نرفع الأسئلة، جرّبي تاني");
     } finally {
       setProgress(null);
     }
@@ -172,7 +172,7 @@ export function BulkPanel({ lessonId, lessonName, onClose }: { lessonId: number;
         disabled={!preview.ready || !!progress}
         className="ds-press mt-[18px] h-12 w-full rounded-[14px] bg-accent text-[15px] font-semibold text-on-accent disabled:opacity-50"
       >
-        {progress ?? (files.length ? `أضف ${files.length} سؤال للبنك` : "أضف الأسئلة للبنك")}
+        {progress ?? (files.length ? `ضيفي ${files.length} سؤال للبنك` : "ضيفي الأسئلة للبنك")}
       </button>
     </section>
   );

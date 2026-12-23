@@ -5,8 +5,8 @@ import { Badge, type BadgeProps } from "@/components/ui/badge";
 const MAP: Record<string, { label: string; tone: NonNullable<BadgeProps["tone"]> }> = {
   // subscription
   active: { label: "نشط", tone: "success" },
-  pending: { label: "قيد الانتظار", tone: "warning" },
-  expired: { label: "منتهي", tone: "danger" },
+  pending: { label: "مستني مراجعة", tone: "warning" },
+  expired: { label: "خلص", tone: "danger" },
   suspended: { label: "موقوف", tone: "danger" },
   // account
   true: { label: "نشط", tone: "success" },

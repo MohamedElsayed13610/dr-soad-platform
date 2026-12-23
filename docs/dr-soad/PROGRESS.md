@@ -369,7 +369,12 @@ written, so R4 only moves them behind the new parent login.
     new `preview-r6-public.mjs` signed out): the five admin pages, change password, landing, login and parent login at
     1280 light / dark, 390 and 360 dark: no sideways scroll, no text under 12 px, no small targets (login's checkbox
     sits in a 44 px label), no console errors. Backend 485 passed (49 files); unit 140; lint, build clean.
-    Found on the way: `e2e/exam-runner.spec.ts` still presses «بدء الامتحان» / «تسليم الامتحان», renamed in part 1;
-    fixed with the screenshot specs.
-  - [ ] Copy pass; Playwright screenshot specs at 390 / 1280 in both themes
+    Found on the way: `e2e/exam-runner.spec.ts` no longer matches the runner (see the Playwright item below).
+  - [x] Part 7 copy pass, live list and attendance (DECISIONS R6-27, R6-28): no «تعذر / لا يوجد / حدث خطأ / بنجاح / قيد /
+    كلمة المرور / تم …» left; one subscription wording; live list by stage with 44 px actions and a flat query count
+    (new test in `test_query_counts.py`); attendance pills, circles and status choices 44 px. Preview: `/admin/live`,
+    `/admin/attendance`, `/admin/attendance/6` at 1280 light / dark, 390 and 360 dark: no sideways scroll, no small
+    text, no small targets, no console errors. Backend 486 passed (49 files); unit 140; lint, build clean.
+  - [ ] Playwright screenshot specs at 390 / 1280 in both themes; bring `e2e/exam-runner.spec.ts` up to the current
+    runner (it still looks for «تم الحفظ ✓» and «سؤال 1 من 4», gone since the P3 runner redesign)
 - [ ] R7 cleanup

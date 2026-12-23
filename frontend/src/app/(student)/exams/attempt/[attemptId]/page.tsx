@@ -73,7 +73,7 @@ function ClosedScreen({ status, attemptId }: { status: "submitted" | "expired"; 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-lg border border-border bg-surface-2 py-14 px-6 text-center">
       <CheckCircle2 size={28} className="text-text-muted" />
-      <h2 className="text-h3">{status === "submitted" ? "تم تسليم هذه المحاولة من قبل" : "انتهى وقت هذه المحاولة"}</h2>
+      <h2 className="text-h3">{status === "submitted" ? "المحاولة دي اتسلّمت قبل كده" : "وقت المحاولة دي خلص"}</h2>
       <p className="text-body-sm text-text-muted">التقرير فيه إجاباتك والإجابات الصح وشرح كل سؤال.</p>
       <div className="flex gap-2">
         <Button className="mt-4" onClick={() => router.push(`/exams/attempt/${attemptId}/report`)}>شوف التقرير</Button>
@@ -84,9 +84,9 @@ function ClosedScreen({ status, attemptId }: { status: "submitted" | "expired"; 
 }
 
 const VIOLATION_LABEL: Record<ViolationType, string> = {
-  page_hidden: "غادرت صفحة الامتحان أو بدّلت التطبيق",
-  window_blur: "خرجت من نافذة الامتحان",
-  fullscreen_exit: "خرجت من وضع ملء الشاشة",
+  page_hidden: "سبت صفحة الامتحان أو فتحت تطبيق تاني",
+  window_blur: "خرجت من شباك الامتحان",
+  fullscreen_exit: "خرجت من الشاشة الكاملة",
 };
 
 // Centered modal (not just a toast) shown every time a violation is recorded, per the product
@@ -101,14 +101,14 @@ function ViolationModal({ info, onClose }: { info: { type: ViolationType; count:
           <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-danger-soft text-danger-fg">
             <ShieldAlert size={26} />
           </div>
-          <DialogTitle className="mt-2">تم رصد مخالفة</DialogTitle>
-          <DialogDescription>{VIOLATION_LABEL[info.type]}. هذا يُحتسب كمخالفة أثناء الامتحان.</DialogDescription>
+          <DialogTitle className="mt-2">خرجت من الامتحان</DialogTitle>
+          <DialogDescription>{VIOLATION_LABEL[info.type]}. دي بتتحسب عليك في الامتحان.</DialogDescription>
         </DialogHeader>
         <p className="text-body-sm">
-          عدد المخالفات: <strong className="text-danger-fg">{info.count}</strong> من {info.limit}.
-          {info.count >= info.limit - 1 ? " مخالفة إضافية واحدة ستؤدي لقفل المحاولة." : " تجاوز الحد المسموح يؤدي لقفل المحاولة تلقائيًا."}
+          خرجت <strong className="text-danger-fg">{info.count}</strong> من {info.limit} مرات.
+          {info.count >= info.limit - 1 ? " مرة كمان والامتحان هيتقفل." : " لو عدّيت العدد ده الامتحان بيتقفل لوحده."}
         </p>
-        <Button className="mt-2 w-full" onClick={onClose}>فهمت، أكمل الامتحان</Button>
+        <Button className="mt-2 w-full" onClick={onClose}>تمام، كمّل الامتحان</Button>
       </DialogContent>
     </Dialog>
   );

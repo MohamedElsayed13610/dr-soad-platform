@@ -25,7 +25,7 @@ export function ParentReportsView({ data, brand }: { data: ParentReports; brand:
       const { blob, filename } = await api.getBlob(`/admin/reports/parent-reports/${r.student_id}.pdf?month=${data.month}`);
       saveBlob(blob, filename || `report-${data.month}.pdf`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "تعذر تحميل التقرير");
+      toast.error(err instanceof ApiError ? err.message : "مقدرناش ننزّل التقرير، جرّبي تاني");
     } finally {
       setDownloading(false);
     }

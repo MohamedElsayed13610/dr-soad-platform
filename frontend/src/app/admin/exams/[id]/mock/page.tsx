@@ -29,7 +29,7 @@ function MockSetup() {
   const go = (s: 2 | 3) => router.push(`/admin/exams/${id}/mock${s === 3 ? "?step=3" : ""}`);
 
   if (isLoading) return <Skeleton className="h-96 rounded-[22px]" />;
-  if (error || !exam) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل الموك"} onRetry={() => refetch()} />;
+  if (error || !exam) return <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الموك، جرّبي تاني"} onRetry={() => refetch()} />;
 
   const blueprint = mockBlueprint(exam);
   if (!blueprint) {

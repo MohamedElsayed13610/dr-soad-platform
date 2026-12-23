@@ -593,6 +593,9 @@ export interface AdminLiveSession {
   description: string;
   course_id: number;
   course_title: string;
+  /** PHASE-R R6: the list names the stage. */
+  track?: "est" | "sat" | null;
+  stage?: "basics" | "advanced" | null;
   group_id: number | null;
   group_name: string | null;
   provider: string;

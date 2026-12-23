@@ -35,7 +35,7 @@ function Builder() {
   const go = (s: 1 | 2 | 3) => router.push(`/admin/exams/${id}/build?step=${s}`);
 
   if (isLoading) return <Skeleton className="h-96 rounded-[22px]" />;
-  if (error || !exam) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل الامتحان"} onRetry={() => refetch()} />;
+  if (error || !exam) return <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الامتحان، جرّبي تاني"} onRetry={() => refetch()} />;
 
   const back = (
     <Link href={`/admin/exams/${id}`} className="text-accent underline">
@@ -87,7 +87,7 @@ function Builder() {
             lockedTarget
             initial={{ title: exam.title, durationMinutes: exam.duration_minutes, target, blueprint: exam.blueprint }}
             pending={redraw.isPending || update.isPending}
-            error={redraw.error ? (redraw.error instanceof ApiError ? redraw.error.message : "تعذر سحب الأسئلة") : null}
+            error={redraw.error ? (redraw.error instanceof ApiError ? redraw.error.message : "مقدرناش نسحب الأسئلة، جرّبي تاني") : null}
             onSubmit={submit}
           />
         ) : (

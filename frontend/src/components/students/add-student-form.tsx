@@ -302,7 +302,7 @@ export function AddStudentForm() {
 
           {create.error ? (
             <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger-fg">
-              {create.error instanceof ApiError ? create.error.message : "تعذر حفظ الطالب"}
+              {create.error instanceof ApiError ? create.error.message : "مقدرناش نحفظ الطالب، جرّبي تاني"}
             </p>
           ) : null}
 

@@ -42,20 +42,30 @@ def course_student_ids(db: Session, course_id: int) -> set[int]:
     """Group grants (SPEC §16 D2), not expired, restricted to active students whose subscription
     currently allows access (services/access.py's subscription_ok_clause) — batched for a single
     course (student counts, roster), not the per-student accessible_course_ids() check."""
-    grouped = db.scalars(
-        select(GroupMembership.user_id)
+    return course_student_ids_many(db, {course_id}).get(course_id, set())
+
+
+def course_student_ids_many(db: Session, course_ids: set[int]) -> dict[int, set[int]]:
+    """course_student_ids for several courses in one query (the admin live list, PHASE-R R6)."""
+    if not course_ids:
+        return {}
+    rows = db.execute(
+        select(GroupCourseEnrollment.course_id, GroupMembership.user_id)
         .join(User, User.id == GroupMembership.user_id)
         .join(StudentProfile, StudentProfile.user_id == User.id)
         .join(GroupCourseEnrollment, GroupCourseEnrollment.group_id == GroupMembership.group_id)
         .where(
-            GroupCourseEnrollment.course_id == course_id,
+            GroupCourseEnrollment.course_id.in_(course_ids),
             (GroupCourseEnrollment.expires_at.is_(None)) | (GroupCourseEnrollment.expires_at > func.now()),
             User.role == UserRole.student,
             User.is_active.is_(True),
             subscription_ok_clause(),
         )
     ).all()
-    return set(grouped)
+    out: dict[int, set[int]] = {cid: set() for cid in course_ids}
+    for cid, uid in rows:
+        out[cid].add(uid)
+    return out
 
 
 # --------------------------------------------------------------------------------- listing ----

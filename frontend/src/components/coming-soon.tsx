@@ -8,7 +8,7 @@ export function ComingSoon({ title }: { title: string }) {
     <div>
       <h1 className="text-h1">{title}</h1>
       <div className="mt-6">
-        <EmptyState icon={Construction} title="هذه الصفحة قيد الإنشاء" description="هتتفعّل في مرحلة بناء لاحقة من المشروع." />
+        <EmptyState icon={Construction} title="الصفحة دي لسه بتتعمل" description="هتتفعّل في مرحلة بناء لاحقة من المشروع." />
       </div>
     </div>
   );

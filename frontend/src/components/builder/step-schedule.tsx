@@ -42,7 +42,7 @@ export function StepSchedule({ exam, onBack, backLabel = "رجوع للمعاي�
       toast.success(andPublish ? "اتنشر الامتحان" : "اتحفظ كمسودة");
       router.push(`/admin/exams/${exam.id}`);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "تعذر الحفظ");
+      setError(e instanceof ApiError ? e.message : "مقدرناش نحفظ، جرّبي تاني");
     }
   }
 

@@ -33,7 +33,7 @@ export default function AdminAttemptReportPage() {
       {isLoading ? (
         <Skeleton className="h-[60vh] w-full rounded-[36px]" />
       ) : error || !data ? (
-        <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل التقرير"} onRetry={() => refetch()} />
+        <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل التقرير، جرّبي تاني"} onRetry={() => refetch()} />
       ) : (
         <AttemptReportView report={data} brand={brand?.display_name ?? ""} audience="admin" />
       )}

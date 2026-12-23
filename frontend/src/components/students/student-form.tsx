@@ -75,7 +75,7 @@ export function StudentFormFields({ mode, initial, loading, error, onSubmit }: S
           <Label htmlFor="subscription_status">حالة الاشتراك</Label>
           <select id="subscription_status" name="subscription_status" defaultValue={initial?.subscription_status || "active"} className="h-11 rounded-md border border-border bg-surface px-3 text-body-sm">
             <option value="active">نشط</option>
-            <option value="pending">قيد الانتظار</option>
+            <option value="pending">مستني مراجعة</option>
             <option value="expired">منتهي</option>
             <option value="suspended">موقوف</option>
           </select>
@@ -120,7 +120,7 @@ export function StudentFormFields({ mode, initial, loading, error, onSubmit }: S
       {mode === "create" ? (
         <>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="password">كلمة المرور (اختياري)</Label>
+            <Label htmlFor="password">الباسورد (لو عايزة)</Label>
             <Input id="password" name="password" type="text" dir="ltr" minLength={8} placeholder="اتركه فارغًا لتوليد كلمة مرور تلقائيًا" />
           </div>
         </>
@@ -133,7 +133,7 @@ export function StudentFormFields({ mode, initial, loading, error, onSubmit }: S
       {error ? <p role="alert" className="rounded-md bg-danger-soft px-3.5 py-2.5 text-body-sm text-danger-fg">{error.message}</p> : null}
 
       <Button size="lg" loading={loading} className="mt-2">
-        {mode === "create" ? "إنشاء حساب الطالب" : "حفظ التعديلات"}
+        {mode === "create" ? "اعملي حساب الطالب" : "احفظي التعديلات"}
       </Button>
     </form>
   );

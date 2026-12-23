@@ -64,6 +64,9 @@ class AdminLiveSessionOut(BaseModel):
     description: str
     course_id: int
     course_title: str
+    # PHASE-R R6: the admin list names the stage («EST · بيزكس»), not the course.
+    track: Literal["est", "sat"] | None = None
+    stage: Literal["basics", "advanced"] | None = None
     group_id: int | None
     group_name: str | None
     provider: str

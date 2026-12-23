@@ -115,10 +115,14 @@ def _status_window(now, starts_at, ends_at) -> str:
 
 def _to_admin_out(
     db: Session, session: LiveSession, *, audience: set[int] | None = None, rows: list[AttendanceRecord] | None = None,
+    course: Course | None = None, group: StudentGroup | None = None,
 ) -> AdminLiveSessionOut:
-    """`audience`/`rows` can be passed in by a caller that already loaded them (attendance sheet)."""
-    course = db.get(Course, session.course_id)
-    group = db.get(StudentGroup, session.group_id) if session.group_id else None
+    """`audience`/`rows`/`course`/`group` can be passed in by a caller that already loaded them
+    (the attendance sheet, the admin list)."""
+    if course is None:
+        course = db.get(Course, session.course_id)
+    if group is None and session.group_id:
+        group = db.get(StudentGroup, session.group_id)
     if audience is None:
         audience = audience_ids(db, session.course_id, session.group_id)
     if rows is None:
@@ -132,7 +136,9 @@ def _to_admin_out(
 
     return AdminLiveSessionOut(
         id=session.id, title=session.title, description=session.description, course_id=session.course_id,
-        course_title=course.title if course else "", group_id=session.group_id, group_name=group.name if group else None,
+        course_title=course.title if course else "",
+        track=course.track.value if course and course.track else None, stage=course.stage.value if course and course.stage else None,
+        group_id=session.group_id, group_name=group.name if group else None,
         provider=session.provider, join_url=session.join_url, starts_at=session.starts_at, ends_at=session.ends_at,
         recording_url=session.recording_url, is_active=session.is_active, attendance_finalized_at=session.attendance_finalized_at,
         audience_count=len(audience), attendance=counts,
@@ -151,9 +157,36 @@ def list_admin_sessions(db: Session, academy_id: int, course_id: int | None, gro
         stmt = stmt.where(LiveSession.starts_at <= date_to)
     sessions = db.scalars(stmt.order_by(LiveSession.starts_at.desc())).all()
     now = utcnow()
-    out = [_to_admin_out(db, s) for s in sessions]
+    out = _admin_rows(db, list(sessions))
     if status:
         out = [o for o in out if _status_window(now, o.starts_at, o.ends_at) == status]
+    return out
+
+
+def _admin_rows(db: Session, sessions: list[LiveSession]) -> list[AdminLiveSessionOut]:
+    """The admin list in a fixed number of queries, however many sessions (P-SEC: no N+1)."""
+    from app.services.courses import course_student_ids_many
+
+    if not sessions:
+        return []
+    course_ids = {s.course_id for s in sessions}
+    group_ids = {s.group_id for s in sessions if s.group_id}
+    courses = {c.id: c for c in db.scalars(select(Course).where(Course.id.in_(course_ids))).all()}
+    groups = {g.id: g for g in db.scalars(select(StudentGroup).where(StudentGroup.id.in_(group_ids))).all()} if group_ids else {}
+    rosters = course_student_ids_many(db, course_ids)
+    members: dict[int, set[int]] = {gid: set() for gid in group_ids}
+    if group_ids:
+        for gid, uid in db.execute(select(GroupMembership.group_id, GroupMembership.user_id).where(GroupMembership.group_id.in_(group_ids))).all():
+            members[gid].add(uid)
+    records: dict[int, list[AttendanceRecord]] = {s.id: [] for s in sessions}
+    for r in db.scalars(select(AttendanceRecord).where(AttendanceRecord.live_session_id.in_(records.keys()))).all():
+        records[r.live_session_id].append(r)
+    out = []
+    for s in sessions:
+        audience = rosters.get(s.course_id, set())
+        if s.group_id:
+            audience = audience & members.get(s.group_id, set())
+        out.append(_to_admin_out(db, s, audience=audience, rows=records[s.id], course=courses.get(s.course_id), group=groups.get(s.group_id) if s.group_id else None))
     return out
 
 

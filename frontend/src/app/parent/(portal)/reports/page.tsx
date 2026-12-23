@@ -29,7 +29,7 @@ export default function ParentReportsPage() {
       const { blob, filename } = await api.getBlob(`/parent/report.pdf?child_id=${o.child.id}&month=${month}`);
       saveBlob(blob, filename || `report-${month}.pdf`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "تعذر تحميل التقرير");
+      toast.error(err instanceof ApiError ? err.message : "مقدرناش ننزّل التقرير، جرّب تاني");
     } finally {
       setDownloading(false);
     }
@@ -54,7 +54,7 @@ export default function ParentReportsPage() {
       </div>
 
       {error ? (
-        <div className="mt-4"><ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل التقرير"} onRetry={() => refetch()} /></div>
+        <div className="mt-4"><ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل التقرير، جرّب تاني"} onRetry={() => refetch()} /></div>
       ) : !r ? (
         <div className="ds-skel mt-3 h-[260px] rounded-[24px]" aria-busy="true" />
       ) : (

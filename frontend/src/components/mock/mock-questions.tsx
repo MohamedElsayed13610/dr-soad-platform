@@ -131,7 +131,7 @@ function Images({ exam, size, locked }: { exam: AdminExamDetail; size: number; l
       }
       toast.success(`اترفع ${done} سؤال`);
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : "تعذر رفع الصور");
+      toast.error(e instanceof ApiError ? e.message : "مقدرناش نرفع الصور، جرّبي تاني");
     } finally {
       setProgress(null);
       if (input.current) input.current.value = "";
