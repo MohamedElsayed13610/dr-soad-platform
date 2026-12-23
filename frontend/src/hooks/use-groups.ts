@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "@/lib/api";
 import type { CourseStage, CourseTrack } from "@/lib/courses";
-import type { AdminGroup, GroupStandings, GroupsBoard, Page, StudentRow } from "@/lib/types";
+import type { AdminGroup, GroupFile, GroupStandings, GroupsBoard, Page, StudentRow } from "@/lib/types";
 
 /** SPEC §16 D3: a group carries a track + stage, never a course. */
 export type GroupPayload = { name: string; description?: string; track?: CourseTrack; stage?: CourseStage; schedule_text?: string; color_key?: number };
@@ -39,6 +39,14 @@ export function useGroup(id: number | null) {
     queryKey: ["admin", "groups", id],
     queryFn: () => api.get<AdminGroup>(`/admin/groups/${id}`),
     enabled: id !== null,
+  });
+}
+
+/** «ملف الجروب» in one request (PHASE-R R6). Under ["admin", "groups", id], so every group mutation refreshes it. */
+export function useGroupFile(id: number) {
+  return useQuery<GroupFile>({
+    queryKey: ["admin", "groups", id, "file"],
+    queryFn: () => api.get<GroupFile>(`/admin/groups/${id}/file`),
   });
 }
 

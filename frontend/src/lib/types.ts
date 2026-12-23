@@ -1726,3 +1726,35 @@ export interface QuickAddInput {
   students: { full_name: string; phone: string; address?: string }[];
   dry_run?: boolean;
 }
+
+// PHASE-R R6 «ملف الجروب» (GET /admin/groups/{id}/file).
+export interface GroupFileMember {
+  student_id: number;
+  full_name: string;
+  student_code: string | null;
+  phone: string;
+  address: string;
+  points: number;
+  rank: number;
+  trend: number | null;
+  sticker: string | null;
+  average: number | null;
+  exams: number;
+  last_change: number | null;
+  attendance: number | null;
+  /** lesson_id → % right */
+  lessons: Record<string, number>;
+}
+
+export interface GroupFile {
+  detail: AdminGroup;
+  group: GroupCard;
+  /** By rank. */
+  members: GroupFileMember[];
+  /** Oldest first, the last 12. */
+  exams: { exam_id: number; title: string; kind: string; solved: number; mean: number; top_name: string; top: number; low_name: string; low: number; below_half: number }[];
+  /** Oldest first, the last 12. */
+  sessions: { session_id: number; title: string; starts_at: string; attended: number; marked: number }[];
+  /** Course order. */
+  lessons: { lesson_id: number; title: string; average: number }[];
+}

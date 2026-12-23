@@ -22,11 +22,11 @@ import { cn } from "@/lib/utils";
 
 const TONE_INK: Record<FileKpi["tone"], string> = { muted: "text-text-muted", good: "text-success-fg", bad: "text-danger-fg" };
 
-/** The six numbers under the hero, one ruled strip (design v2 Main `student`). */
-export function FileKpis({ data, file }: { data: StudentOverview; file: StudentFile }) {
+/** Six numbers under a file's hero, one ruled strip (design v2 Main `student` / `group`). */
+export function KpiStrip({ items }: { items: FileKpi[] }) {
   return (
     <dl className="ds-rise grid grid-cols-2 gap-px overflow-hidden rounded-[24px] border border-border bg-border sm:grid-cols-3 xl:grid-cols-6">
-      {fileKpis(data, file).map((k) => (
+      {items.map((k) => (
         <div key={k.name} className="flex min-w-0 flex-col gap-0.5 bg-surface px-5 py-4">
           <dt className="text-[13px] text-text-muted">{k.name}</dt>
           <dd className="m-0 font-num text-[32px] font-bold leading-tight" dir="ltr">
@@ -39,6 +39,10 @@ export function FileKpis({ data, file }: { data: StudentOverview; file: StudentF
       ))}
     </dl>
   );
+}
+
+export function FileKpis({ data, file }: { data: StudentOverview; file: StudentFile }) {
+  return <KpiStrip items={fileKpis(data, file)} />;
 }
 
 export function ScoreAgainstGroup({ file }: { file: StudentFile }) {

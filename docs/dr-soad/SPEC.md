@@ -91,8 +91,14 @@ Design: `Admin-Appearance.dc.html`.
 Design: `Admin-Groups.dc.html`, `Student-Home.dc.html`.
 
 - `student_groups` gets `course_id` (current course), `schedule_text`.
-- Groups page: two lanes (Basics / Advanced), group cards with progress, count, attendance %,
-  average. Side panel: members ranked by points.
+- Groups page (PHASE-R R6, design v2 Main `groups`): a shelf per stage (Basics / Advanced, plus one for
+  groups with no stage yet), a box per group with progress, count, attendance %, average; the box opens
+  the group's file.
+- Group file (design v2 Main `group`, one request `GET /admin/groups/{id}/file`): hero with the group's
+  average and a note, six numbers, the leaderboard by points with +10 per student, «محتاجين منك دلوقتي»
+  (up to 4: no exams / average < 50 / attendance < 80 / last exam down), the group's mean per exam
+  against the top score, attendance per session (last 12), the lesson matrix with the weakest lesson,
+  the exams table; move / remove a student, add a whole grade, edit and delete the group.
 - **Promote group**: button "رقّي الجروب للأدفانسد" moves the group (and its students) to the
   advanced course of the same track.
 - **Points are per group: earned automatically, and the teacher can still change them** (§16 D10,

@@ -20,12 +20,16 @@ const pathOf = (pts: Pt[]) => pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1
  *  average dashed, the newest (or hovered) value labelled on whichever side keeps clear of both lines.
  *  Drawn at the card's real width so text stays readable on a phone; hover / focus a point for its
  *  exam; a table carries the same numbers for screen readers. */
-export function TrendChart({ stage, points, max, who = "إنت" }: {
+export function TrendChart({ stage, points, max, who = "إنت", refName = "متوسط الجروب", word: wordProp }: {
   stage: AnalyticsStage;
   points: AnalyticsPoint[];
   max: number;
   /** Her line's name: «إنت» on her own page, «الطالب» on the admin's student file. */
   who?: string;
+  /** The dashed line's name: the group's average, or the top score on the group file. */
+  refName?: string;
+  /** The x-axis word («كويز 1», «امتحان 1»); by stage when left out. */
+  word?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(680);
@@ -64,7 +68,7 @@ export function TrendChart({ stage, points, max, who = "إنت" }: {
   const first = dots[0];
   const lastDot = dots[dots.length - 1];
   const format = (v: number) => (advanced ? String(Math.round(v)) : `${Math.round(v)}%`);
-  const word = advanced ? "موك" : "كويز";
+  const word = wordProp ?? (advanced ? "موك" : "كويز");
   const shown = active != null ? dots[active] : lastDot;
   const hovered = active != null ? dots[active] : undefined;
 
@@ -98,7 +102,7 @@ export function TrendChart({ stage, points, max, who = "إنت" }: {
                 <svg aria-hidden width="22" height="4" className="stroke-text-muted">
                   <path d="M1 2H21" strokeWidth={2} strokeDasharray="5 4" strokeLinecap="round" />
                 </svg>
-                متوسط الجروب
+                {refName}
               </span>
             </div>
           ) : null}
@@ -144,7 +148,7 @@ export function TrendChart({ stage, points, max, who = "إنت" }: {
                 height={H}
                 fill="transparent"
                 tabIndex={0}
-                aria-label={`${d.title}: ${format(d.value)}${d.group_avg == null ? "" : `، متوسط الجروب ${format(d.group_avg)}`}`}
+                aria-label={`${d.title}: ${format(d.value)}${d.group_avg == null ? "" : `، ${refName} ${format(d.group_avg)}`}`}
                 onMouseEnter={() => setActive(d.i)}
                 onFocus={() => setActive(d.i)}
                 onBlur={() => setActive(null)}
@@ -162,7 +166,7 @@ export function TrendChart({ stage, points, max, who = "إنت" }: {
               <span className="font-num text-sm font-bold">{format(hovered.value)}</span>
               {hovered.group_avg == null ? null : (
                 <span className="block text-text-muted">
-                  متوسط الجروب <span className="font-num">{format(hovered.group_avg)}</span>
+                  {refName} <span className="font-num">{format(hovered.group_avg)}</span>
                 </span>
               )}
             </div>
@@ -170,12 +174,12 @@ export function TrendChart({ stage, points, max, who = "إنت" }: {
           {/* A table ignores sr-only's 1px width, so a wrapper hides it (it pushed a 360 px page sideways). */}
           <div className="sr-only">
             <table>
-              <caption>{advanced ? "سكور كل موك" : "نسبة كل كويز"}</caption>
+              <caption>{wordProp ? `نسبة كل ${wordProp}` : advanced ? "سكور كل موك" : "نسبة كل كويز"}</caption>
               <thead>
                 <tr>
                   <th scope="col">{advanced ? "الموك" : "الكويز"}</th>
                   <th scope="col">{who}</th>
-                  {hasRef ? <th scope="col">متوسط الجروب</th> : null}
+                  {hasRef ? <th scope="col">{refName}</th> : null}
                 </tr>
               </thead>
               <tbody>

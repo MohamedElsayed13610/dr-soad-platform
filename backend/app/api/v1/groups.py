@@ -11,6 +11,7 @@ from app.schemas.groups import (
     GradeBulkAdd,
     GradeBulkAddOut,
     GroupCreate,
+    GroupFileOut,
     GroupIn,
     GroupMembersAdd,
     GroupMembersAddOut,
@@ -24,6 +25,7 @@ from app.schemas.groups import (
     StageOut,
 )
 from app.schemas.students import StudentRow
+from app.services import group_file as group_file_svc
 from app.services import group_points as points_svc
 from app.services import group_stats
 from app.services import groups as svc
@@ -108,6 +110,13 @@ def add_by_grade(group_id: int, payload: GradeBulkAdd, request: Request, admin: 
     group = svc.get_group_or_404(db, academy_id, group_id)
     count = svc.add_by_grade(db, academy_id, group, payload.grade_level, payload.dry_run, admin, request)
     return GradeBulkAddOut(would_add=count if payload.dry_run else None, added=None if payload.dry_run else count)
+
+
+@router.get("/{group_id}/file", response_model=GroupFileOut)
+def group_file(group_id: int, _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    """«ملف الجروب» (PHASE-R R6): the group page's numbers in one request."""
+    group = svc.get_group_or_404(db, academy_id, group_id)
+    return group_file_svc.group_file(db, group)
 
 
 @router.get("/{group_id}/standings", response_model=GroupStandingsOut)

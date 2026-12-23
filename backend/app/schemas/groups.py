@@ -166,3 +166,62 @@ class StageOut(BaseModel):
     course_id: int | None
     lessons_count: int
     duplicated: list[dict] = []
+
+
+# ------------------------------------------------------------------ PHASE-R R6 the group file ----
+
+
+class GroupFileMember(BaseModel):
+    """One student of the group, ranked by points, with what the leaderboard, «محتاجين منك» and the
+    lesson matrix need. Percentages are over the group's stage exams, the tries that count."""
+
+    student_id: int
+    full_name: str
+    student_code: str | None
+    phone: str = ""
+    address: str = ""
+    points: int
+    rank: int
+    trend: int | None  # places gained (+) or lost (-) this week; None = joined this week
+    sticker: str | None = None  # the highest one unlocked
+    average: int | None = None
+    exams: int = 0
+    last_change: int | None = None  # last exam against the one before it
+    attendance: int | None = None  # over the group's last 12 sessions with a mark
+    lessons: dict[int, int] = {}  # lesson_id → % right
+
+
+class GroupFileExam(BaseModel):
+    exam_id: int
+    title: str
+    kind: str
+    solved: int
+    mean: int
+    top_name: str
+    top: int
+    low_name: str
+    low: int
+    below_half: int
+
+
+class GroupFileSession(BaseModel):
+    session_id: int
+    title: str
+    starts_at: datetime
+    attended: int  # present or late
+    marked: int
+
+
+class GroupFileLesson(BaseModel):
+    lesson_id: int
+    title: str
+    average: int
+
+
+class GroupFileOut(BaseModel):
+    detail: GroupOut  # the group itself (stage courses, description) for the page's own forms
+    group: GroupCard
+    members: list[GroupFileMember]  # by rank
+    exams: list[GroupFileExam]  # oldest first, the last 12
+    sessions: list[GroupFileSession]  # oldest first, the last 12
+    lessons: list[GroupFileLesson]  # course order

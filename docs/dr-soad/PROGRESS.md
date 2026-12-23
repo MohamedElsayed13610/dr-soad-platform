@@ -343,7 +343,15 @@ written, so R4 only moves them behind the new parent login.
     at 1280 light / dark, 390 and 360 dark: no sideways scroll, no text under 12 px, no console errors; the quick add
     by keyboard, a duplicate number caught, the sample list's statuses, undo. Targets under 40 px left: the shell's
     theme switch (all admin pages) and the old exam page (its redesign is the exams part).
-  - [ ] Groups shelves, group file
+  - [x] Part 4 groups shelves + group file (DECISIONS R6-18…R6-21): `GET /admin/groups/{id}/file` (tests in
+    `test_group_file_r6.py`: ranked members with average / attendance / lessons, the exams' solved / mean / top /
+    lowest, the last 12 sessions, the lesson averages, a flat query count, the empty group, admin only). Frontend:
+    shelves of boxes, the group file (hero + note, six numbers, leaderboard with +10, «محتاجين منك دلوقتي», trend
+    against the top score, sessions, lesson matrix, exams table as cards on phones) and its dialogs (move, remove,
+    whole grade, edit, delete); the side panel and lane card are deleted. Unit `group-file.test.ts` (3). Preview
+    (`preview-r6-admin.mjs`, `preview-r6-groups.mjs`): `/admin/groups` and three group files (full, empty, no stage)
+    at 1280 light / dark, 390 and 360 dark: no sideways scroll, no text under 12 px, no console errors; a box opens
+    its file, +10 moves the points, the move dialog lists the other groups. Backend 482 passed (48 files).
   - [ ] Admin exams / bank + the per-student reopen (migration 0027)
   - [ ] Reports, announcements, settings («النقط»), login, landing
   - [ ] Copy pass; Playwright screenshot specs at 390 / 1280 in both themes
