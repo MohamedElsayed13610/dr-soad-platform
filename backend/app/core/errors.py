@@ -27,17 +27,17 @@ class AppError(HTTPException):
 
 
 class NotFoundError(AppError):
-    def __init__(self, code: str = "NOT_FOUND", message: str = "العنصر غير موجود", **kw: Any) -> None:
+    def __init__(self, code: str = "NOT_FOUND", message: str = "مش موجود", **kw: Any) -> None:
         super().__init__(status.HTTP_404_NOT_FOUND, code, message, **kw)
 
 
 class ForbiddenError(AppError):
-    def __init__(self, code: str = "FORBIDDEN", message: str = "غير مسموح بهذا الإجراء", **kw: Any) -> None:
+    def __init__(self, code: str = "FORBIDDEN", message: str = "مش مسموح بده", **kw: Any) -> None:
         super().__init__(status.HTTP_403_FORBIDDEN, code, message, **kw)
 
 
 class UnauthorizedError(AppError):
-    def __init__(self, code: str = "UNAUTHORIZED", message: str = "يجب تسجيل الدخول", **kw: Any) -> None:
+    def __init__(self, code: str = "UNAUTHORIZED", message: str = "لازم تسجيل الدخول الأول", **kw: Any) -> None:
         super().__init__(status.HTTP_401_UNAUTHORIZED, code, message, **kw)
 
 
@@ -47,7 +47,7 @@ class ConflictError(AppError):
 
 
 class ValidationAppError(AppError):
-    def __init__(self, code: str = "VALIDATION_ERROR", message: str = "بيانات غير صحيحة", **kw: Any) -> None:
+    def __init__(self, code: str = "VALIDATION_ERROR", message: str = "البيانات مش مظبوطة", **kw: Any) -> None:
         super().__init__(status.HTTP_422_UNPROCESSABLE_ENTITY, code, message, **kw)
 
 
@@ -104,7 +104,7 @@ async def validation_exception_handler(_: Request, exc: RequestValidationError) 
         loc = [str(part) for part in err.get("loc", []) if part not in ("body", "query", "path")]
         field = ".".join(loc) or "?"
         fields.append(f"{field}: {err.get('msg', '')}")
-    message = f"بيانات غير صحيحة — {fields[0]}" if fields else "بيانات غير صحيحة"
+    message = f"البيانات مش مظبوطة — {fields[0]}" if fields else "البيانات مش مظبوطة"
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         content={"error": {"code": "VALIDATION_ERROR", "message": message, "details": {"fields": fields}}},

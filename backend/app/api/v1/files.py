@@ -34,6 +34,6 @@ async def upload_file(
 def file_url(file_id: str, _: User = Depends(require_admin), db: Session = Depends(get_db)):
     result = svc.signed_url(db, file_id)
     if not result:
-        raise NotFoundError(code="FILE_NOT_FOUND", message="الملف غير موجود")
+        raise NotFoundError(code="FILE_NOT_FOUND", message="الملف ده مش موجود")
     url, expires_at = result
     return FileUrlOut(url=url, expires_at=expires_at.isoformat())

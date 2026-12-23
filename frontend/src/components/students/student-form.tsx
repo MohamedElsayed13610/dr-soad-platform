@@ -146,7 +146,7 @@ export function StudentFormDrawer(props: StudentFormProps) {
       <DialogHeader>
         <DialogTitle>{props.mode === "create" ? "إضافة طالب جديد" : `تعديل ${props.initial?.full_name}`}</DialogTitle>
         <DialogDescription>
-          {props.mode === "create" ? "سيتم توليد Student ID تلقائيًا بصيغة DS-000001 عند الإنشاء." : "الصف بيانات بس، ومبيضيفش الطالب لأي جروب. الدروس بتيجي من الجروب."}
+          {props.mode === "create" ? "الـ Student ID بيتعمل لوحده بالشكل ده: DS-000001." : "الصف بيانات بس، ومبيضيفش الطالب لأي جروب. الدروس بتيجي من الجروب."}
         </DialogDescription>
       </DialogHeader>
       <StudentFormFields {...props} />

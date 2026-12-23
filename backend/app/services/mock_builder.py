@@ -41,7 +41,7 @@ def create_mock(db: Session, academy_id: int, payload: MockExamIn, actor: User, 
         raise ValidationAppError(code="MOCK_TEMPLATE_LATER", message="موك الـ SAT (موديولين) جاي في مرحلة لاحقة")
     course = _course_and_group(db, academy_id, payload.course_id, payload.group_id)
     if course.track != template["track"] or course.stage != CourseStage.advanced:
-        raise ValidationAppError(code="MOCK_COURSE_INVALID", message="الموك بيتعمل على كورس أدفانسد EST")
+        raise ValidationAppError(code="MOCK_COURSE_INVALID", message="الموك بيتعمل على مرحلة EST · أدفانسد")
     minutes = payload.duration_minutes or db.scalar(
         select(AcademySettings.est_mock_minutes).where(AcademySettings.academy_id == academy_id)
     ) or 70

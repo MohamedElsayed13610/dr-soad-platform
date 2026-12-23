@@ -38,7 +38,7 @@ def portal_status(db: Session, student: User) -> ParentPortalOut:
 def set_portal(db: Session, academy_id: int, student: User, enabled: bool, actor: User, request: Request | None) -> ParentPortalOut:
     profile = db.get(StudentProfile, student.id)
     if profile is None:
-        raise NotFoundError(code="STUDENT_NOT_FOUND", message="الطالب غير موجود")
+        raise NotFoundError(code="STUDENT_NOT_FOUND", message="الطالب ده مش موجود")
     if profile.parent_portal_enabled != enabled:
         profile.parent_portal_enabled = enabled
         record_audit(

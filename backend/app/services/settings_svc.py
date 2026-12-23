@@ -160,7 +160,7 @@ def _assert_email_free(db: Session, academy_id: int, email: str, *, exclude_id: 
     if exclude_id:
         stmt = stmt.where(User.id != exclude_id)
     if db.scalar(stmt):
-        raise ConflictError(code="EMAIL_TAKEN", message="البريد الإلكتروني مستخدم بالفعل")
+        raise ConflictError(code="EMAIL_TAKEN", message="الإيميل ده مستخدم قبل كده")
 
 
 def create_admin(db: Session, academy_id: int, payload: AdminAccountCreate, actor: User, request: Request | None) -> User:
@@ -186,7 +186,7 @@ def create_admin(db: Session, academy_id: int, payload: AdminAccountCreate, acto
 def get_admin_or_404(db: Session, academy_id: int, admin_id: int) -> User:
     admin = db.scalar(select(User).where(User.id == admin_id, User.academy_id == academy_id, User.role == UserRole.admin))
     if not admin:
-        raise NotFoundError(code="ADMIN_NOT_FOUND", message="الحساب غير موجود")
+        raise NotFoundError(code="ADMIN_NOT_FOUND", message="الحساب ده مش موجود")
     return admin
 
 

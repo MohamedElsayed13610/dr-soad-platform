@@ -162,11 +162,11 @@ def build_student_period_pdf(report: StudentPeriodReport, *, academy_name: str, 
         exam_table.setStyle(_bordered_table_style(header=True))
         story.append(exam_table)
     else:
-        story.append(_p("لا يوجد امتحانات في هذه الفترة", size=9, color=colors.grey))
+        story.append(_p("مفيش امتحانات في الفترة دي", size=9, color=colors.grey))
 
     _section(story, "الدروس المكتملة")
     if report.completed_lessons:
-        lesson_rows = [[_p("الدرس", size=9, bold=True), _p("الكورس", size=9, bold=True), _p("تاريخ الإكمال", size=9, bold=True, align=TA_CENTER)]]
+        lesson_rows = [[_p("الدرس", size=9, bold=True), _p("المرحلة", size=9, bold=True), _p("تاريخ الإكمال", size=9, bold=True, align=TA_CENTER)]]
         shown = report.completed_lessons[:60]
         for lesson in shown:
             lesson_rows.append([_p(lesson.lesson_title, size=9), _p(lesson.course_title, size=9), _p(lesson.completed_at.strftime("%Y-%m-%d"), size=9, align=TA_CENTER)])
@@ -177,7 +177,7 @@ def build_student_period_pdf(report: StudentPeriodReport, *, academy_name: str, 
             story.append(Spacer(1, 2 * mm))
             story.append(_p(f"+ {len(report.completed_lessons) - len(shown)} درس إضافي", size=8, color=colors.grey))
     else:
-        story.append(_p("لا يوجد دروس مكتملة في هذه الفترة", size=9, color=colors.grey))
+        story.append(_p("مفيش دروس خلصت في الفترة دي", size=9, color=colors.grey))
 
     if report.admin_notes:
         _section(story, "ملاحظات الإدارة")

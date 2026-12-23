@@ -36,7 +36,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | R4 Parent portal (code + phone) | done — 2 parts; backend 464 passed (all 45 files in 6 batches; parent files re-run after part 2), ruff clean (9 old findings), unit 107/107, lint + build green, preview checked | R4 (1/2), R4 (2/2) |
 | R5 Design system v2 | done — backend 472 passed (all 46 files in 5 batches, after part 3), ruff clean (9 old findings), unit 119/119, lint + build green, preview checked (motion, charts, reduced motion) | R5 (1/3), R5 (2/3), R5 (3/3) |
 | R6 Page-by-page pass | done — 8 parts; backend 486 passed (49 files in 5 batches), ruff clean (9 old findings), unit 140/140, lint + build green, every screen previewed at 1280 / 390 / 360, Playwright green (screens + exam runner) | R6 (1/n) … R6 (8/8) |
-| R7 Cleanup | in progress — part 1 done (dead code, tokens, packages, ruff, audits; tables listed in QUESTIONS 11, nothing dropped) | R7 (1/3) |
+| R7 Cleanup | in progress — parts 1–2 done (dead code, tokens, packages, ruff, audits, wording; tables listed in QUESTIONS 11, nothing dropped) | R7 (1/3), R7 (2/3) |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -386,5 +386,8 @@ written, so R4 only moves them behind the new parent login.
     four UI exports; 55 unused CSS tokens; 12 npm packages and `nh3` / `pytest-asyncio`. Ruff `F,E9` clean (the nine
     old findings fixed); `npm audit` 0; `pip-audit` only the unreachable Pillow advisory. Tables and columns listed with
     row counts in QUESTIONS 11; no migration written, nothing deleted.
-  - [ ] Part 2 wording: no «كورس» in anything a user sees (API messages, PDF, Excel), Egyptian API messages
+  - [x] Part 2 wording (DECISIONS R7-5): no «كورس» anywhere a user reads it; 94 API messages in 26 files Egyptian;
+    the student report (JSON, Excel, PDF) and the student hero name the stage; two missed frontend lines fixed.
+    Tests: `test_admin_reports.py` checks the stage names; `test_student_import.py` and `unit/groups.test.ts` follow
+    the new wording.
   - [ ] Part 3 docs (SPEC, README, ARCHITECTURE, DESIGN, SECURITY; old designs to `design/old/`) and the final check

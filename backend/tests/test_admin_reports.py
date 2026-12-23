@@ -105,6 +105,8 @@ def test_student_report_detail_shape(admin_client, db_session):
     assert body["student"]["id"] == student.id
     assert any(c["course_id"] == course.id for c in body["courses"])
     assert set(body["courses"][0]) == {"course_id", "course_title", "progress"}
+    # Reports name the stage, never the course's own title (R7).
+    assert next(c for c in body["courses"] if c["course_id"] == course.id)["course_title"] == "EST · بيزكس"
     assert body["attendance"]["rate"] == 0
     assert body["whatsapp_summary_text"]
     assert "النقاط" not in body["whatsapp_summary_text"]
@@ -146,6 +148,7 @@ def test_student_period_report_filters_by_date_range(admin_client, db_session):
     all_time = admin_client.get(f"/api/v1/admin/reports/students/{student.id}/period")
     assert all_time.status_code == 200, all_time.text
     assert len(all_time.json()["completed_lessons"]) == 1
+    assert all_time.json()["completed_lessons"][0]["course_title"] == "EST · بيزكس"
 
     future_only = admin_client.get(
         f"/api/v1/admin/reports/students/{student.id}/period",

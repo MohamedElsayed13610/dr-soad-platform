@@ -71,7 +71,7 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
             summary={"identifier": identifier[:64], "reason": result.failure, "locked_now": result.locked_now}, request=request,
         )
         db.commit()
-        raise UnauthorizedError(code="INVALID_CREDENTIALS", message="بيانات الدخول غير صحيحة")
+        raise UnauthorizedError(code="INVALID_CREDENTIALS", message="بيانات الدخول مش صح")
 
     user = result.user
     rate_limiter.reset(failures_key)
@@ -95,7 +95,7 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
     verify_csrf(request)
     raw_refresh = request.cookies.get(REFRESH_COOKIE)
     if not raw_refresh:
-        return _session_ended("NO_SESSION", "يجب تسجيل الدخول")
+        return _session_ended("NO_SESSION", "لازم تسجيل الدخول الأول")
     result = rotate_session(db, raw_refresh, request)
     if not result:
         return _session_ended("SESSION_EXPIRED", "انتهت الجلسة، سجل الدخول من جديد")
@@ -103,7 +103,7 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         # A session from the old parent login (phone + password): parents now sign in on their own
         # page (Phase R4), so it ends here instead of being renewed.
         revoke_all_sessions(db, result.user.id)
-        return _session_ended("NO_SESSION", "يجب تسجيل الدخول")
+        return _session_ended("NO_SESSION", "لازم تسجيل الدخول الأول")
     # The session row's own `remember` flag (copied forward on every rotation from the original
     # login) decides whether the refresh cookie stays a browser-session cookie.
     set_auth_cookies(response, result)
@@ -139,7 +139,7 @@ def change_password(
     if not valid:
         record_audit(db, academy_id=get_default_academy_id(db), actor=user, action="auth.change_password_failed", entity_type="user", entity_id=str(user.id), request=request)
         db.commit()
-        raise ValidationAppError(code="WRONG_CURRENT_PASSWORD", message="كلمة المرور الحالية غير صحيحة")
+        raise ValidationAppError(code="WRONG_CURRENT_PASSWORD", message="الباسورد الحالي مش صح")
     if payload.new_password == payload.current_password:
         raise ValidationAppError(code="SAME_PASSWORD", message="اختر كلمة مرور مختلفة عن الحالية")
     user.password_hash = hash_password(payload.new_password)

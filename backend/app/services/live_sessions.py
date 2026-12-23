@@ -193,15 +193,15 @@ def _admin_rows(db: Session, sessions: list[LiveSession]) -> list[AdminLiveSessi
 def get_session_or_404(db: Session, academy_id: int, session_id: int) -> LiveSession:
     session = db.scalar(select(LiveSession).where(LiveSession.id == session_id, LiveSession.academy_id == academy_id))
     if not session:
-        raise NotFoundError(code="SESSION_NOT_FOUND", message="الحصة غير موجودة")
+        raise NotFoundError(code="SESSION_NOT_FOUND", message="الحصة دي مش موجودة")
     return session
 
 
 def create_session(db: Session, academy_id: int, payload: LiveSessionIn, actor: User, request: Request | None) -> AdminLiveSessionOut:
     if not db.scalar(select(Course.id).where(Course.id == payload.course_id, Course.academy_id == academy_id)):
-        raise NotFoundError(code="COURSE_NOT_FOUND", message="الكورس غير موجود")
+        raise NotFoundError(code="COURSE_NOT_FOUND", message="المرحلة دي مش موجودة")
     if payload.group_id and not db.scalar(select(StudentGroup.id).where(StudentGroup.id == payload.group_id, StudentGroup.academy_id == academy_id)):
-        raise NotFoundError(code="GROUP_NOT_FOUND", message="المجموعة غير موجودة")
+        raise NotFoundError(code="GROUP_NOT_FOUND", message="الجروب ده مش موجود")
 
     session = LiveSession(
         academy_id=academy_id, title=payload.title.strip(), description=payload.description.strip(),
@@ -220,11 +220,11 @@ def update_session(db: Session, academy_id: int, session: LiveSession, payload: 
     data = payload.model_dump(exclude_unset=True)
     if "course_id" in data and data["course_id"] is not None:
         if not db.scalar(select(Course.id).where(Course.id == data["course_id"], Course.academy_id == academy_id)):
-            raise NotFoundError(code="COURSE_NOT_FOUND", message="الكورس غير موجود")
+            raise NotFoundError(code="COURSE_NOT_FOUND", message="المرحلة دي مش موجودة")
         session.course_id = data["course_id"]
     if "group_id" in data:
         if data["group_id"] and not db.scalar(select(StudentGroup.id).where(StudentGroup.id == data["group_id"], StudentGroup.academy_id == academy_id)):
-            raise NotFoundError(code="GROUP_NOT_FOUND", message="المجموعة غير موجودة")
+            raise NotFoundError(code="GROUP_NOT_FOUND", message="الجروب ده مش موجود")
         session.group_id = data["group_id"]
     for field in ("title", "description", "provider", "join_url"):
         if field in data and data[field] is not None:
@@ -234,7 +234,7 @@ def update_session(db: Session, academy_id: int, session: LiveSession, payload: 
     if "ends_at" in data and data["ends_at"] is not None:
         session.ends_at = data["ends_at"]
     if session.ends_at <= session.starts_at:
-        raise ConflictError(code="INVALID_TIME_RANGE", message="وقت الانتهاء يجب أن يكون بعد وقت البداية")
+        raise ConflictError(code="INVALID_TIME_RANGE", message="وقت النهاية لازم يكون بعد وقت البداية")
     if "recording_url" in data:
         session.recording_url = (data["recording_url"] or "").strip() or None
     if "is_active" in data and data["is_active"] is not None:
@@ -354,7 +354,7 @@ def _apply_attendance(db: Session, session: LiveSession, student_id: int, status
 
 def update_one(db: Session, academy_id: int, session: LiveSession, student_id: int, status: str, note: str | None, actor: User, request: Request | None) -> AttendanceSheetOut:
     if student_id not in audience_ids(db, session.course_id, session.group_id):
-        raise NotFoundError(code="STUDENT_NOT_IN_AUDIENCE", message="الطالب غير موجود في جمهور هذه الحصة")
+        raise NotFoundError(code="STUDENT_NOT_IN_AUDIENCE", message="الطالب ده مش من طلبة الحصة دي")
     _apply_attendance(db, session, student_id, status, note, actor)
     # A change made after the session's attendance was already finalized is a correction, not the
     # original recording -- logged under a distinct action so the audit log itself shows which is
@@ -522,7 +522,7 @@ def recording_redirect_url(db: Session, academy_id: int, user: User, session_id:
         and utcnow() > session.ends_at
     )
     if not visible:
-        raise NotFoundError(code="RECORDING_NOT_FOUND", message="التسجيل غير متاح")
+        raise NotFoundError(code="RECORDING_NOT_FOUND", message="التسجيل مش متاح")
     record_audit(db, academy_id=academy_id, actor=user, action="live.recording_open", entity_type="live_session", entity_id=str(session.id), request=request)
     db.commit()
     return session.recording_url
@@ -531,9 +531,9 @@ def recording_redirect_url(db: Session, academy_id: int, user: User, session_id:
 def join_session(db: Session, academy_id: int, user: User, session_id: int, request: Request | None) -> JoinResponse:
     session = db.scalar(select(LiveSession).where(LiveSession.id == session_id, LiveSession.academy_id == academy_id))
     if not session:
-        raise NotFoundError(code="SESSION_NOT_FOUND", message="الحصة غير موجودة")
+        raise NotFoundError(code="SESSION_NOT_FOUND", message="الحصة دي مش موجودة")
     if user.id not in audience_ids(db, session.course_id, session.group_id):
-        raise NotFoundError(code="SESSION_NOT_FOUND", message="الحصة غير موجودة")
+        raise NotFoundError(code="SESSION_NOT_FOUND", message="الحصة دي مش موجودة")
 
     now = utcnow()
     if now > session.ends_at:

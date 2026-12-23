@@ -74,7 +74,7 @@ def read_rows(content: bytes) -> list[dict[str, str]]:
         return []
     header = [_header_key(c) for c in rows[0]]
     if "question" not in header or "correct" not in header:
-        raise ValueError("رأس الملف غير صحيح — استخدمي القالب المتاح للتحميل")
+        raise ValueError("أول صف في الملف مش زي القالب — نزّلي القالب واستخدميه")
     if len(rows) > MAX_ROWS + 1:
         raise ValueError(f"الملف فيه أكتر من {MAX_ROWS} سؤال. قسّميه على أكتر من ملف")
     out = []
@@ -112,7 +112,7 @@ def _validate(row_no: int, data: dict[str, str], by_title: dict[str, int], lesso
     if title:
         lesson_id = by_title.get(normalize_search_text(title))
         if lesson_id is None:
-            errors.append(f"الدرس «{title[:60]}» مش موجود في كورس البيزكس")
+            errors.append(f"الدرس «{title[:60]}» مش موجود في دروس البيزكس")
     else:
         lesson_id = default_lesson_id if default_lesson_id in lesson_ids else None
         if lesson_id is None:

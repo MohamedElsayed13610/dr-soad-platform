@@ -52,7 +52,7 @@ def get_attempt_or_404(db: Session, academy_id: int, attempt_id: int) -> ExamAtt
         select(ExamAttempt).join(Exam, Exam.id == ExamAttempt.exam_id).where(ExamAttempt.id == attempt_id, Exam.academy_id == academy_id)
     )
     if not attempt:
-        raise NotFoundError(code="ATTEMPT_NOT_FOUND", message="المحاولة غير موجودة")
+        raise NotFoundError(code="ATTEMPT_NOT_FOUND", message="المحاولة دي مش موجودة")
     return attempt
 
 
@@ -205,7 +205,7 @@ def grant_new_attempt(db: Session, academy_id: int, attempt: ExamAttempt, reason
         ).with_for_update()
     )
     if other_open:
-        raise ConflictError(code="ATTEMPT_ALREADY_OPEN", message="يوجد بالفعل محاولة مفتوحة لهذا الطالب في هذا الامتحان")
+        raise ConflictError(code="ATTEMPT_ALREADY_OPEN", message="الطالب ده عنده محاولة مفتوحة في الامتحان ده")
 
     attempt_no = _attempts_used(db, exam.id, attempt.user_id) + 1
     now = utcnow()

@@ -57,11 +57,11 @@ def parse_answer_key(raw: str) -> AnswerKeyParseResult:
         if len(set(numbers)) != len(numbers) or set(numbers) != expected:
             missing = sorted(expected - set(numbers))
             extra = sorted(n for n in numbers if n < 1)
-            detail = f"أرقام الأسئلة يجب أن تبدأ من 1 وتكون متتالية بدون فجوات (سؤال رقم {max_n} هو الأكبر)"
+            detail = f"أرقام الأسئلة لازم تبدأ من 1 وتمشي ورا بعض من غير ما يتنط رقم (أكبر رقم {max_n})"
             if missing:
                 detail += f" — أرقام ناقصة: {', '.join(str(m) for m in missing)}"
             if extra:
-                detail += " — أرقام غير صحيحة"
+                detail += " — أرقام مش مظبوطة"
             return AnswerKeyParseResult(errors=[detail])
         by_number = dict(numbered)
         return AnswerKeyParseResult(letters=[by_number[i] for i in range(1, max_n + 1)])
@@ -71,4 +71,4 @@ def parse_answer_key(raw: str) -> AnswerKeyParseResult:
     if compact and all(ch in "ABCD" for ch in compact):
         return AnswerKeyParseResult(letters=list(compact))
 
-    return AnswerKeyParseResult(errors=["تعذر قراءة مفتاح الإجابة. استخدم صيغة مثل BCAD أو 1-B 2-C 3-A 4-D"])
+    return AnswerKeyParseResult(errors=["مقدرناش نقرا مفتاح الإجابة. اكتبيه كده: BCAD أو 1-B 2-C 3-A 4-D"])

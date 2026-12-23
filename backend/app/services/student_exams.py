@@ -197,7 +197,7 @@ def list_my_exams(
 def get_pre_start(db: Session, academy_id: int, user: User, exam_id: int) -> ExamPreStartOut:
     exam = db.scalar(select(Exam).where(Exam.id == exam_id, Exam.academy_id == academy_id))
     if not exam or not _is_eligible(db, user, exam):
-        raise NotFoundError(code="EXAM_NOT_FOUND", message="الامتحان غير موجود أو غير متاح لك")
+        raise NotFoundError(code="EXAM_NOT_FOUND", message="الامتحان ده مش موجود أو مش متاح ليك")
     course = db.get(Course, exam.course_id)
     group = db.get(StudentGroup, exam.group_id) if exam.group_id else None
     card = _cards(db, user, [exam], {exam.course_id: course.title} if course else {}, {group.id: group.name} if group else {})[0]
@@ -273,7 +273,7 @@ def _image_sign_seconds(attempt: ExamAttempt, grace_seconds: int) -> int:
 def start_or_resume(db: Session, academy_id: int, user: User, exam_id: int, request: Request | None) -> AttemptPayload:
     exam = db.scalar(select(Exam).where(Exam.id == exam_id, Exam.academy_id == academy_id))
     if not exam or not _is_eligible(db, user, exam):
-        raise NotFoundError(code="EXAM_NOT_FOUND", message="الامتحان غير موجود أو غير متاح لك")
+        raise NotFoundError(code="EXAM_NOT_FOUND", message="الامتحان ده مش موجود أو مش متاح ليك")
 
     # Row-lock any existing open attempt for this (exam, user) so two concurrent start requests
     # (double-click, two tabs) serialize instead of racing to insert two attempts.
@@ -303,7 +303,7 @@ def start_or_resume(db: Session, academy_id: int, user: User, exam_id: int, requ
     if _attempts_used(db, exam.id, user.id) >= exam.max_attempts:
         raise ConflictError(code="ATTEMPTS_EXHAUSTED", message="استنفذت عدد المحاولات المسموحة لهذا الامتحان")
     if not exam.questions:
-        raise ConflictError(code="EXAM_NOT_READY", message="لا يوجد أسئلة في هذا الامتحان بعد")
+        raise ConflictError(code="EXAM_NOT_READY", message="لسه مفيش أسئلة في الامتحان ده")
 
     attempt_no = _attempts_used(db, exam.id, user.id) + 1
     started_at = now
@@ -342,7 +342,7 @@ def get_attempt_or_404(db: Session, user: User, attempt_id: int) -> ExamAttempt:
         # Same 404 whether the attempt doesn't exist or belongs to someone else -- never confirm
         # another student's attempt id exists (spec: "students must never access another
         # student's attempt").
-        raise NotFoundError(code="ATTEMPT_NOT_FOUND", message="المحاولة غير موجودة")
+        raise NotFoundError(code="ATTEMPT_NOT_FOUND", message="المحاولة دي مش موجودة")
     return attempt
 
 
@@ -469,7 +469,7 @@ def record_event(db: Session, academy_id: int, user: User, attempt_id: int, even
         attempt.lock_reason = "تجاوز الحد المسموح من المخالفات"
         db.add(ExamAttemptEvent(attempt_id=attempt.id, event_type=AttemptEventType.locked, actor_id=user.id))
         locked_now = True
-        message = "تم قفل المحاولة بسبب تجاوز عدد المخالفات المسموح — تواصل مع الإدارة"
+        message = "المحاولة اتقفلت عشان خرجت من الامتحان أكتر من المسموح — كلّم الدكتورة"
         record_audit(db, academy_id=academy_id, actor=user, action="exam.attempt.locked", entity_type="exam_attempt", entity_id=str(attempt.id), summary={"violation_count": attempt.violation_count}, request=request)
 
     db.commit()
@@ -525,7 +525,7 @@ def submit(db: Session, academy_id: int, user: User, attempt_id: int, client_seq
         raise ConflictError(code="ATTEMPT_NOT_ACTIVE", message="هذه المحاولة غير نشطة")
 
     if utcnow() > attempt.expires_at + _grace(db, academy_id):
-        raise ConflictError(code="ATTEMPT_EXPIRED", message="انتهى وقت هذه المحاولة — سيتم تصحيحها تلقائيًا")
+        raise ConflictError(code="ATTEMPT_EXPIRED", message="وقت المحاولة خلص — هتتصحح لوحدها")
 
     _apply_answers(db, attempt, client_seq, answers)
     # The session runs with autoflush=False (app/db/session.py) -- without an explicit flush here,

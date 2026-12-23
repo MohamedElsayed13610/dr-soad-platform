@@ -21,6 +21,7 @@ from app.services import live_sessions as live_svc
 from app.services.access import accessible_course_ids, effective_subscription_status
 from app.services.excel_style import write_report_sheet
 from app.services.lessons import course_progress_percent
+from app.services.stages import stage_label
 from app.services.students import get_student_or_404, student_filter_stmt
 from app.services.excel_safe import save_workbook
 from app.schemas.common import Page
@@ -151,6 +152,14 @@ def export_student_reports_xlsx(rows: list[StudentReportRow], *, academy_name: s
 
 # ---------------------------------------------------------------------------------- detail ----
 
+def _stage_names(db: Session, course_ids) -> dict[int, str]:
+    """Course id -> its stage's name («EST · بيزكس»): reports name the stage, never the course (R1, R7)."""
+    if not course_ids:
+        return {}
+    rows = db.execute(select(Course.id, Course.track, Course.stage).where(Course.id.in_(course_ids))).all()
+    return {cid: stage_label(track, stage) for cid, track, stage in rows}
+
+
 def student_report_detail(db: Session, academy_id: int, student_id: int) -> StudentReportDetail:
     student = get_student_or_404(db, academy_id, student_id)
     profile = student.student_profile
@@ -158,7 +167,7 @@ def student_report_detail(db: Session, academy_id: int, student_id: int) -> Stud
     groups = [StudentGroupSummary(id=m.group.id, name=m.group.name, color_key=m.group.color_key) for m in sorted(student.group_memberships, key=lambda m: m.group.name.lower())]
 
     course_ids = accessible_course_ids(db, student.id)
-    titles = dict(db.execute(select(Course.id, Course.title).where(Course.id.in_(course_ids))).all()) if course_ids else {}
+    titles = _stage_names(db, course_ids)
     courses = [
         CourseProgressOut(course_id=course_id, course_title=titles.get(course_id, ""), progress=course_progress_percent(db, student.id, course_id))
         for course_id in course_ids
@@ -228,9 +237,9 @@ def export_student_report_detail_xlsx(detail: StudentReportDetail, *, academy_na
         academy_name=academy_name, column_widths=[24, 36],
     )
 
-    courses_ws = wb.create_sheet("Courses")
+    courses_ws = wb.create_sheet("Stages")
     write_report_sheet(
-        courses_ws, report_title=f"Courses — {student_title}", headers=["Course", "Progress %"],
+        courses_ws, report_title=f"Stages — {student_title}", headers=["Stage", "Progress %"],
         rows=[[c.course_title, c.progress] for c in detail.courses],
         academy_name=academy_name, column_widths=[30, 12],
     )
@@ -254,7 +263,7 @@ def student_period_report(db: Session, academy_id: int, student_id: int, date_fr
     profile = student.student_profile
 
     course_ids = accessible_course_ids(db, student.id)
-    titles = dict(db.execute(select(Course.id, Course.title).where(Course.id.in_(course_ids))).all()) if course_ids else {}
+    titles = _stage_names(db, course_ids)
     courses = [
         CourseProgressOut(course_id=course_id, course_title=titles.get(course_id, ""), progress=course_progress_percent(db, student.id, course_id))
         for course_id in course_ids
@@ -275,7 +284,7 @@ def student_period_report(db: Session, academy_id: int, student_id: int, date_fr
     exams = [PeriodExamOut(exam_title=title, percentage=a.percentage, passed=a.passed, submitted_at=a.submitted_at) for a, title in exam_rows]
 
     lesson_stmt = (
-        select(LessonWatch.first_completed_at, Lesson.title, Course.title)
+        select(LessonWatch.first_completed_at, Lesson.title, Course.track, Course.stage)
         .select_from(LessonWatch)
         .join(Lesson, Lesson.id == LessonWatch.lesson_id)
         .join(Section, Section.id == Lesson.section_id)
@@ -287,7 +296,10 @@ def student_period_report(db: Session, academy_id: int, student_id: int, date_fr
     if date_to is not None:
         lesson_stmt = lesson_stmt.where(LessonWatch.first_completed_at <= date_to)
     lesson_rows = db.execute(lesson_stmt.order_by(LessonWatch.first_completed_at.desc())).all()
-    completed_lessons = [PeriodLessonOut(lesson_title=lt, course_title=ct, completed_at=at) for at, lt, ct in lesson_rows if at is not None]
+    completed_lessons = [
+        PeriodLessonOut(lesson_title=lt, course_title=stage_label(track, stage), completed_at=at)
+        for at, lt, track, stage in lesson_rows if at is not None
+    ]
 
     return StudentPeriodReport(
         student=_report_student_out(student, profile), period=PeriodOut(date_from=date_from, date_to=date_to),

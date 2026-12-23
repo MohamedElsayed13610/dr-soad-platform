@@ -93,10 +93,10 @@ def session_family(db, request: Request) -> str:
     try:
         sid = str(decode_access_token(request.cookies.get(ACCESS_COOKIE) or "")["sid"])
     except (InvalidTokenError, KeyError):
-        raise UnauthorizedError(code="NO_SESSION", message="يجب تسجيل الدخول")
+        raise UnauthorizedError(code="NO_SESSION", message="لازم تسجيل الدخول الأول")
     family = db.scalar(select(AuthSession.family_id).where(AuthSession.id == sid))
     if not family:
-        raise UnauthorizedError(code="NO_SESSION", message="يجب تسجيل الدخول")
+        raise UnauthorizedError(code="NO_SESSION", message="لازم تسجيل الدخول الأول")
     return family
 
 
@@ -139,7 +139,7 @@ def _load(claims: dict, cookie: str | None) -> StreamRef:
         cookie_claims = decode_access_token(cookie or "", verify_exp=False)  # the cookie outlives its 15 minutes
         cookie_user, cookie_sid = int(cookie_claims["sub"]), str(cookie_claims["sid"])
     except (InvalidTokenError, KeyError, ValueError):
-        raise UnauthorizedError(code="NO_SESSION", message="يجب تسجيل الدخول")
+        raise UnauthorizedError(code="NO_SESSION", message="لازم تسجيل الدخول الأول")
     if cookie_user != user_id:
         raise ForbiddenError(code="STREAM_NOT_YOURS", message="الفيديو ده مش متاح للحساب ده")
     with SessionLocal() as db:

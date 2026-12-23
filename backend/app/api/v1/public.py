@@ -64,7 +64,7 @@ def logo(file_id: str, db: Session = Depends(get_db)):
     current_logo = db.scalar(select(AcademySettings.logo_file_id))
     result = files_svc.signed_url(db, file_id, expires_in=3600) if current_logo and file_id == current_logo else None
     if not result:
-        raise NotFoundError(code="FILE_NOT_FOUND", message="الشعار غير موجود")
+        raise NotFoundError(code="FILE_NOT_FOUND", message="مفيش لوجو")
     url, _ = result
     # The redirect target stays valid for an hour; browsers may reuse the redirect for 5 minutes.
     return RedirectResponse(url, headers={"Cache-Control": "public, max-age=300"})

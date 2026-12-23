@@ -107,7 +107,7 @@ def _detail(db: Session, course: Course) -> AdminCourseDetail:
 def get_course_or_404(db: Session, academy_id: int, course_id: int) -> Course:
     course = db.scalar(select(Course).where(Course.id == course_id, Course.academy_id == academy_id))
     if not course:
-        raise NotFoundError(code="COURSE_NOT_FOUND", message="الكورس غير موجود")
+        raise NotFoundError(code="COURSE_NOT_FOUND", message="المرحلة دي مش موجودة")
     return course
 
 
@@ -126,7 +126,7 @@ def add_section(db: Session, course: Course, payload: SectionIn) -> None:
 def get_section_or_404(db: Session, section_id: int) -> Section:
     section = db.get(Section, section_id)
     if not section:
-        raise NotFoundError(code="SECTION_NOT_FOUND", message="الفصل غير موجود")
+        raise NotFoundError(code="SECTION_NOT_FOUND", message="الوحدة دي مش موجودة")
     return section
 
 
@@ -167,7 +167,7 @@ def add_lesson(db: Session, section: Section, payload: LessonIn) -> None:
 def get_lesson_or_404(db: Session, lesson_id: int) -> Lesson:
     lesson = db.get(Lesson, lesson_id)
     if not lesson:
-        raise NotFoundError(code="LESSON_NOT_FOUND", message="الدرس غير موجود")
+        raise NotFoundError(code="LESSON_NOT_FOUND", message="الدرس ده مش موجود")
     return lesson
 
 
@@ -220,7 +220,7 @@ def add_material(db: Session, lesson: Lesson, payload: MaterialIn) -> None:
 def get_material_or_404(db: Session, material_id: int) -> LessonMaterial:
     material = db.get(LessonMaterial, material_id)
     if not material:
-        raise NotFoundError(code="MATERIAL_NOT_FOUND", message="المرفق غير موجود")
+        raise NotFoundError(code="MATERIAL_NOT_FOUND", message="المرفق ده مش موجود")
     return material
 
 

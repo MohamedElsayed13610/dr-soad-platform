@@ -44,7 +44,7 @@ def save_upload(db: Session, academy_id: int, purpose: str, content: bytes, orig
 def get_file_or_404(db: Session, academy_id: int, file_id: str) -> File:
     row = db.get(File, file_id)
     if not row or row.academy_id != academy_id:
-        raise NotFoundError(code="FILE_NOT_FOUND", message="الملف غير موجود")
+        raise NotFoundError(code="FILE_NOT_FOUND", message="الملف ده مش موجود")
     return row
 
 

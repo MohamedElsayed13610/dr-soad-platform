@@ -120,7 +120,7 @@ def _parse_rows(content: bytes, filename: str) -> list[dict]:
         return []
     header = [_header_key(str(cell)) for cell in rows[0]]
     if "full_name" not in header:
-        raise ValueError("رأس الملف غير صحيح — استخدم القالب المتاح للتحميل")
+        raise ValueError("أول صف في الملف مش زي القالب — نزّلي القالب واستخدميه")
     if len(rows) > MAX_ROWS + 1:
         raise ValueError(f"الملف فيه أكتر من {MAX_ROWS} طالب. قسّميه على أكتر من ملف")
 
@@ -153,7 +153,7 @@ def _validate_row(db: Session, academy_id: int, row_no: int, data: dict, seen_co
         if code in seen_codes:
             errors.append(f"Student ID مكرر داخل الملف: {code}")
         elif db.scalar(select(User.id).where(User.academy_id == academy_id, func.upper(User.student_code) == code)):
-            errors.append(f"Student ID موجود بالفعل: {code}")
+            errors.append(f"Student ID ده موجود قبل كده: {code}")
         else:
             seen_codes.add(code)
 
@@ -164,15 +164,15 @@ def _validate_row(db: Session, academy_id: int, row_no: int, data: dict, seen_co
         if email in seen_emails:
             errors.append(f"البريد مكرر داخل الملف: {email}")
         elif db.scalar(select(User.id).where(User.academy_id == academy_id, func.lower(User.email) == email)):
-            errors.append(f"البريد مستخدم بالفعل: {email}")
+            errors.append(f"الإيميل ده مستخدم قبل كده: {email}")
         else:
             seen_emails.add(email)
 
     if grade and grade not in {"G10", "G11", "G12"}:
-        errors.append(f"صف غير صحيح: {grade} (المتاح G10/G11/G12)")
+        errors.append(f"الصف مش مظبوط: {grade} (المتاح G10 / G11 / G12)")
         grade = None
     if subscription not in {"active", "pending", "expired", "suspended"}:
-        warnings.append(f"حالة اشتراك غير معروفة '{subscription}' — تم استخدام active")
+        warnings.append(f"حالة اشتراك مش معروفة '{subscription}' — اتحطت active")
         subscription = "active"
 
     address = (data.get("address") or "").strip()

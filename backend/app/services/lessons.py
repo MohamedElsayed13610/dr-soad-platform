@@ -100,13 +100,13 @@ def list_course_cards(db: Session, user: User, access: StudentAccess | None = No
 def course_detail(db: Session, user: User, course_id: int) -> CourseDetailOut:
     profile = db.get(StudentProfile, user.id)
     if not has_course_access(db, user, profile, course_id):
-        raise NotFoundError(code="COURSE_NOT_FOUND", message="الكورس غير موجود أو غير متاح لك")
+        raise NotFoundError(code="COURSE_NOT_FOUND", message="المرحلة دي مش موجودة أو مش متاحة ليك")
     course = db.scalar(
         select(Course).where(Course.id == course_id, Course.is_published.is_(True))
         .options(selectinload(Course.sections).selectinload(Section.lessons).selectinload(Lesson.materials))
     )
     if not course:
-        raise NotFoundError(code="COURSE_NOT_FOUND", message="الكورس غير موجود أو غير متاح لك")
+        raise NotFoundError(code="COURSE_NOT_FOUND", message="المرحلة دي مش موجودة أو مش متاحة ليك")
 
     lesson_ids = [lesson.id for s in course.sections for lesson in s.lessons]
     completed_ids: set[int] = set()
@@ -214,7 +214,7 @@ def _student_lesson(db: Session, user: User, lesson_id: int) -> tuple[Lesson, Co
     lesson = db.get(Lesson, lesson_id)
     section = db.get(Section, lesson.section_id) if lesson else None
     course = db.get(Course, section.course_id) if section else None
-    not_found = NotFoundError(code="LESSON_NOT_FOUND", message="الدرس غير موجود أو غير متاح لك")
+    not_found = NotFoundError(code="LESSON_NOT_FOUND", message="الدرس ده مش موجود أو مش متاح ليك")
     if lesson is None or course is None or not course.is_published:
         raise not_found
     if user.role == UserRole.admin:
@@ -284,12 +284,12 @@ def watch_ping(db: Session, user: User, lesson_id: int, payload: WatchPingIn) ->
 def material_download_url(db: Session, user: User, material_id: int) -> str:
     material = db.get(LessonMaterial, material_id)
     if not material or material.material_type.value != "file" or not material.file_id:
-        raise NotFoundError(code="MATERIAL_NOT_FOUND", message="المرفق غير موجود")
+        raise NotFoundError(code="MATERIAL_NOT_FOUND", message="المرفق ده مش موجود")
     _student_lesson(db, user, material.lesson_id)
     disposition = "attachment" if material.is_downloadable else "inline"
     result = files_svc.signed_url(db, material.file_id, expires_in=300, disposition=disposition)
     if not result:
-        raise NotFoundError(code="FILE_NOT_FOUND", message="الملف غير موجود")
+        raise NotFoundError(code="FILE_NOT_FOUND", message="الملف ده مش موجود")
     return result[0]
 
 
@@ -299,7 +299,7 @@ def recording_redirect_url(db: Session, user: User, lesson_id: int, request: Req
     links not yet matched to a recording (and other hosts) take this path; it never completes."""
     lesson, course, _ = _student_lesson(db, user, lesson_id)
     if not lesson.recording_url:
-        raise NotFoundError(code="RECORDING_NOT_FOUND", message="لا يوجد تسجيل لهذا الدرس")
+        raise NotFoundError(code="RECORDING_NOT_FOUND", message="الدرس ده ملوش تسجيل")
     record_audit(db, academy_id=course.academy_id, actor=user, action="lesson.recording_open", entity_type="lesson", entity_id=str(lesson.id), request=request)
     db.commit()
     return lesson.recording_url

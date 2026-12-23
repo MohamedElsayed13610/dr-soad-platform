@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Check } from "lucide-react";
 import { cairoHour } from "@/lib/cairo-time";
+import { stageLabel } from "@/lib/courses";
 import { cn } from "@/lib/utils";
 import { heroTitle } from "@/lib/student-home";
 import type { CourseCard, PointsCardOut } from "@/lib/types";
@@ -38,6 +39,8 @@ function Stop({ label, state, children }: { label: string; state: "done" | "now"
 export function StageHero({ firstName, points, course }: { firstName: string; points: PointsCardOut | null; course: CourseCard | undefined }) {
   const greeting = cairoHour() < 12 ? "صباح الخير" : "مساء الخير";
   const advanced = points?.stage === "advanced";
+  // The stage's name («EST · بيزكس»), never the course's title (R1); older data without a stage keeps the title.
+  const stageName = points?.track && points.stage ? stageLabel(points.track, points.stage) : points?.course_title;
   const basicsDone = course && course.lesson_count ? Math.round((course.completed_count / course.lesson_count) * 100) : 0;
 
   return (
@@ -46,10 +49,10 @@ export function StageHero({ firstName, points, course }: { firstName: string; po
       <div className="relative min-w-0 flex-[1_1_520px]">
         <div className="text-sm text-on-dark-accent">
           {greeting} يا {firstName}
-          {points?.course_title ? (
+          {stageName ? (
             <>
               {" · "}
-              <bdi dir="ltr">{points.course_title}</bdi>
+              <bdi dir="ltr">{stageName}</bdi>
             </>
           ) : null}
         </div>

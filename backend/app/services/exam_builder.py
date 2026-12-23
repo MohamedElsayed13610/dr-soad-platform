@@ -56,7 +56,7 @@ def _lessons(db: Session, academy_id: int, course: Course, lesson_ids: list[int]
     for lesson_id in lesson_ids:
         row = found.get(lesson_id)
         if row is None:
-            raise NotFoundError(code="LESSON_NOT_FOUND", message="الدرس غير موجود")
+            raise NotFoundError(code="LESSON_NOT_FOUND", message="الدرس ده مش موجود")
         if row[3] != CourseStage.basics or row[2] != course.track:
             raise ValidationAppError(code="BUILDER_LESSON_INVALID", message=f"الدرس {row[1]} مش من دروس بيزكس {course.track.value.upper()}")
     return {lesson_id: found[lesson_id][1] for lesson_id in lesson_ids}
@@ -171,9 +171,9 @@ def _insert(db: Session, exam: Exam, picks: list[tuple[BankQuestion, str]]) -> N
 def _course_and_group(db: Session, academy_id: int, course_id: int, group_id: int | None) -> Course:
     course = db.scalar(select(Course).where(Course.id == course_id, Course.academy_id == academy_id))
     if not course:
-        raise NotFoundError(code="COURSE_NOT_FOUND", message="الكورس غير موجود")
+        raise NotFoundError(code="COURSE_NOT_FOUND", message="المرحلة دي مش موجودة")
     if group_id and not db.scalar(select(StudentGroup.id).where(StudentGroup.id == group_id, StudentGroup.academy_id == academy_id)):
-        raise NotFoundError(code="GROUP_NOT_FOUND", message="المجموعة غير موجودة")
+        raise NotFoundError(code="GROUP_NOT_FOUND", message="الجروب ده مش موجود")
     return course
 
 
@@ -220,7 +220,7 @@ def replace_question(db: Session, academy_id: int, exam: Exam, question: ExamQue
     _assert_basic(exam)
     _assert_not_locked(db, exam, "تبديل الأسئلة")
     if question.exam_id != exam.id:
-        raise NotFoundError(code="QUESTION_NOT_FOUND", message="السؤال غير موجود")
+        raise NotFoundError(code="QUESTION_NOT_FOUND", message="السؤال ده مش موجود")
     if question.lesson_id is None:
         raise ConflictError(code="BUILDER_NO_REPLACEMENT", message="السؤال ده مش من البنك")
     in_exam = {q.bank_question_id for q in exam.questions if q.bank_question_id}

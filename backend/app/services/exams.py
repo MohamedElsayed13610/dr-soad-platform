@@ -206,7 +206,7 @@ def get_exam_or_404(db: Session, academy_id: int, exam_id: int) -> Exam:
     # A student's practice quiz is hers alone (SPEC §7): not editable or listed by admins.
     exam = db.scalar(select(Exam).where(Exam.id == exam_id, Exam.academy_id == academy_id, scored()))
     if not exam:
-        raise NotFoundError(code="EXAM_NOT_FOUND", message="الامتحان غير موجود")
+        raise NotFoundError(code="EXAM_NOT_FOUND", message="الامتحان ده مش موجود")
     return exam
 
 
@@ -254,9 +254,9 @@ def exam_detail(db: Session, exam: Exam) -> AdminExamDetail:
 
 def create_exam(db: Session, academy_id: int, payload: ExamIn, actor: User, request: Request | None) -> AdminExamDetail:
     if not db.scalar(select(Course.id).where(Course.id == payload.course_id, Course.academy_id == academy_id)):
-        raise NotFoundError(code="COURSE_NOT_FOUND", message="الكورس غير موجود")
+        raise NotFoundError(code="COURSE_NOT_FOUND", message="المرحلة دي مش موجودة")
     if payload.group_id and not db.scalar(select(StudentGroup.id).where(StudentGroup.id == payload.group_id, StudentGroup.academy_id == academy_id)):
-        raise NotFoundError(code="GROUP_NOT_FOUND", message="المجموعة غير موجودة")
+        raise NotFoundError(code="GROUP_NOT_FOUND", message="الجروب ده مش موجود")
 
     exam = Exam(
         academy_id=academy_id, title=payload.title.strip(), description=payload.description.strip(),
@@ -275,11 +275,11 @@ def update_exam(db: Session, academy_id: int, exam: Exam, payload: ExamPatch, ac
     data = payload.model_dump(exclude_unset=True)
     if "course_id" in data and data["course_id"] is not None:
         if not db.scalar(select(Course.id).where(Course.id == data["course_id"], Course.academy_id == academy_id)):
-            raise NotFoundError(code="COURSE_NOT_FOUND", message="الكورس غير موجود")
+            raise NotFoundError(code="COURSE_NOT_FOUND", message="المرحلة دي مش موجودة")
         exam.course_id = data["course_id"]
     if "group_id" in data:
         if data["group_id"] and not db.scalar(select(StudentGroup.id).where(StudentGroup.id == data["group_id"], StudentGroup.academy_id == academy_id)):
-            raise NotFoundError(code="GROUP_NOT_FOUND", message="المجموعة غير موجودة")
+            raise NotFoundError(code="GROUP_NOT_FOUND", message="الجروب ده مش موجود")
         exam.group_id = data["group_id"]
     for field in ("title", "description"):
         if field in data and data[field] is not None:
@@ -292,7 +292,7 @@ def update_exam(db: Session, academy_id: int, exam: Exam, payload: ExamPatch, ac
     if "ends_at" in data:
         exam.ends_at = data["ends_at"]
     if exam.starts_at and exam.ends_at and exam.ends_at <= exam.starts_at:
-        raise ConflictError(code="INVALID_TIME_RANGE", message="وقت الانتهاء يجب أن يكون بعد وقت البداية")
+        raise ConflictError(code="INVALID_TIME_RANGE", message="وقت النهاية لازم يكون بعد وقت البداية")
 
     record_audit(db, academy_id=academy_id, actor=actor, action="exam.update", entity_type="exam", entity_id=str(exam.id), summary=data, request=request)
     db.commit()
@@ -358,7 +358,7 @@ def add_text_question(db: Session, academy_id: int, exam: Exam, payload: TextQue
 def add_image_questions(db: Session, academy_id: int, exam: Exam, files: list[tuple[str, bytes]], meta: QuestionImageMeta, actor: User, request: Request | None) -> AdminExamDetail:
     _assert_not_locked(db, exam, "إضافة أسئلة")
     if not files:
-        raise ValidationAppError(code="NO_FILES", message="لم يتم اختيار أي ملفات")
+        raise ValidationAppError(code="NO_FILES", message="اختاري ملف واحد على الأقل")
     if len(files) > 10:
         raise ValidationAppError(code="TOO_MANY_FILES", message="حد أقصى 10 صور لكل طلب")
     _assert_room(db, exam, len(files))
@@ -397,7 +397,7 @@ def add_image_questions(db: Session, academy_id: int, exam: Exam, files: list[tu
 def get_question_or_404(db: Session, question_id: int) -> ExamQuestion:
     question = db.scalar(select(ExamQuestion).where(ExamQuestion.id == question_id).options(selectinload(ExamQuestion.choices)))
     if not question:
-        raise NotFoundError(code="QUESTION_NOT_FOUND", message="السؤال غير موجود")
+        raise NotFoundError(code="QUESTION_NOT_FOUND", message="السؤال ده مش موجود")
     return question
 
 
@@ -479,7 +479,7 @@ def apply_answer_key(db: Session, academy_id: int, exam: Exam, answers_text: str
     _assert_not_locked(db, exam, "تعديل مفتاح الإجابة")
     result = parse_answer_key(answers_text)
     if not result.ok:
-        raise ValidationAppError(code="ANSWER_KEY_INVALID", message=result.errors[0] if result.errors else "مفتاح إجابة غير صحيح", details={"errors": result.errors})
+        raise ValidationAppError(code="ANSWER_KEY_INVALID", message=result.errors[0] if result.errors else "مفتاح الإجابة مش مظبوط", details={"errors": result.errors})
 
     exam = db.scalar(select(Exam).where(Exam.id == exam.id).options(selectinload(Exam.questions).selectinload(ExamQuestion.choices)).execution_options(populate_existing=True))
     letters = result.letters
@@ -563,7 +563,7 @@ def exam_results(db: Session, exam: Exam, status_filter: str | None) -> list[Exa
 def export_exam_results_xlsx(exam: Exam, rows: list[ExamResultRow]) -> bytes:
     from openpyxl import Workbook
 
-    labels = {"submitted": "تم التسليم", "not_taken": "لم يبدأ", "locked": "مقفلة"}
+    labels = {"submitted": "سلّم", "not_taken": "مبدأش", "locked": "مقفولة"}
     wb = Workbook()
     ws = wb.active
     ws.title = "Results"

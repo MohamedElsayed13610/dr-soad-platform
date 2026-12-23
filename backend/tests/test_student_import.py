@@ -57,7 +57,7 @@ def test_preview_rejects_code_already_in_db(admin_client, db_session):
     academy_id = get_default_academy_id(db_session)
     existing_code = admin_client.get("/api/v1/admin/students").json()["items"][0]["student_code"]
     rows = excel_svc.preview_import(db_session, academy_id, _xlsx_bytes([[existing_code, "طالب جديد", "", "", "", "active"]]), "import.xlsx")
-    assert any("موجود بالفعل" in e for e in rows[0].errors)
+    assert any("موجود قبل كده" in e for e in rows[0].errors)
 
 
 def test_commit_generates_codes_for_blank_rows_and_keeps_provided_ones(admin_client, db_session):

@@ -57,7 +57,7 @@ def export_student_report_detail(student_id: int, _: User = Depends(require_admi
 
 def _parse_range(date_from: datetime | None, date_to: datetime | None) -> None:
     if date_from and date_to and date_to < date_from:
-        raise ValidationAppError(code="INVALID_RANGE", message="نهاية الفترة يجب أن تكون بعد بدايتها")
+        raise ValidationAppError(code="INVALID_RANGE", message="نهاية الفترة لازم تكون بعد بدايتها")
 
 
 @router.get("/reports/students/{student_id}/period", response_model=StudentPeriodReport)

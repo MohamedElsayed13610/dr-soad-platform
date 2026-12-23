@@ -225,7 +225,7 @@ def get_student_or_404(db: Session, academy_id: int, student_id: int) -> User:
         )
     )
     if not student:
-        raise NotFoundError(code="STUDENT_NOT_FOUND", message="الطالب غير موجود")
+        raise NotFoundError(code="STUDENT_NOT_FOUND", message="الطالب ده مش موجود")
     return student
 
 
@@ -280,13 +280,13 @@ def _assert_unique_code_and_email(db: Session, academy_id: int, code: str, email
     if exclude_id:
         code_stmt = code_stmt.where(User.id != exclude_id)
     if db.scalar(code_stmt):
-        raise ConflictError(code="STUDENT_CODE_TAKEN", message="Student ID مستخدم بالفعل")
+        raise ConflictError(code="STUDENT_CODE_TAKEN", message="Student ID ده مستخدم قبل كده")
     if email:
         email_stmt = select(User.id).where(User.academy_id == academy_id, func.lower(User.email) == email.lower())
         if exclude_id:
             email_stmt = email_stmt.where(User.id != exclude_id)
         if db.scalar(email_stmt):
-            raise ConflictError(code="EMAIL_TAKEN", message="البريد الإلكتروني مستخدم بالفعل")
+            raise ConflictError(code="EMAIL_TAKEN", message="الإيميل ده مستخدم قبل كده")
 
 
 def create_student(
@@ -298,7 +298,7 @@ def create_student(
     # pre-flight check here -- unlike update_student, which lets an admin retype a code by hand.
     email = payload.email.lower().strip() if payload.email else None
     if email and db.scalar(select(User.id).where(User.academy_id == academy_id, func.lower(User.email) == email)):
-        raise ConflictError(code="EMAIL_TAKEN", message="البريد الإلكتروني مستخدم بالفعل")
+        raise ConflictError(code="EMAIL_TAKEN", message="الإيميل ده مستخدم قبل كده")
     code = generate_student_code(db)
 
     generated: str | None = None
@@ -339,7 +339,7 @@ def create_student(
     for group_id in set(payload.group_ids):
         group = db.scalar(select(StudentGroup).where(StudentGroup.id == group_id, StudentGroup.academy_id == academy_id))
         if not group:
-            raise NotFoundError(code="GROUP_NOT_FOUND", message="المجموعة غير موجودة")
+            raise NotFoundError(code="GROUP_NOT_FOUND", message="الجروب ده مش موجود")
         group_points.place_in_group(db, student.id, group, actor)
 
     record_audit(db, academy_id=academy_id, actor=actor, action="student.create", entity_type="user", entity_id=str(student.id), summary={"student_code": code}, request=request)
@@ -523,7 +523,7 @@ def bulk_action(db: Session, academy_id: int, payload: StudentBulkAction, actor:
     # The target group must be this academy's too (SECURITY.md B7).
     if payload.action in ("add_to_group", "remove_from_group") and payload.group_id is not None:
         if not db.scalar(select(StudentGroup.id).where(StudentGroup.id == payload.group_id, StudentGroup.academy_id == academy_id)):
-            raise NotFoundError(code="GROUP_NOT_FOUND", message="المجموعة غير موجودة")
+            raise NotFoundError(code="GROUP_NOT_FOUND", message="الجروب ده مش موجود")
 
     if payload.action == "activate":
         for s in students:

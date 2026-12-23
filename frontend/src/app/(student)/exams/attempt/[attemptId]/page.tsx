@@ -48,9 +48,9 @@ function LockedScreen({ violationCount, violationLimit }: { violationCount: numb
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-3 rounded-lg border border-danger-soft bg-danger-soft py-14 px-6 text-center">
       <Lock size={28} className="text-danger-fg" />
-      <h2 className="text-h3">المحاولة مقفلة</h2>
+      <h2 className="text-h3">المحاولة اتقفلت</h2>
       <p className="text-body-sm text-danger-fg">
-        تم قفل هذه المحاولة بعد {violationCount} من {violationLimit} مخالفات مسموحة (مغادرة الصفحة أو تبديل النافذة). تواصل مع الإدارة لإعادة فتحها.
+        خرجت من الامتحان {violationCount} مرات من {violationLimit} مسموحة (سبت الصفحة أو فتحت نافذة تانية)، فالمحاولة اتقفلت. كلّم الدكتورة تفتحهالك تاني.
       </p>
       <BackToExams />
     </div>

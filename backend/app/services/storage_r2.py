@@ -174,7 +174,7 @@ def validate_upload(purpose: str, content: bytes) -> str:
         raise ValidationAppError(code="FILE_TOO_LARGE", message=f"حجم الملف أكبر من الحد المسموح ({max_bytes // 1024} كيلوبايت)")
     sniffed = sniff_content_type(content)
     if not sniffed or sniffed not in allowed:
-        raise ValidationAppError(code="FILE_TYPE_NOT_ALLOWED", message="نوع الملف غير مسموح")
+        raise ValidationAppError(code="FILE_TYPE_NOT_ALLOWED", message="نوع الملف ده مش مسموح")
     return sniffed
 
 

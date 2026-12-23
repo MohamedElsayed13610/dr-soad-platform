@@ -48,10 +48,10 @@ def lesson_or_error(db: Session, academy_id: int, lesson_id: int) -> tuple[Lesso
         .where(Lesson.id == lesson_id, Course.academy_id == academy_id)
     ).first()
     if row is None:
-        raise NotFoundError(code="LESSON_NOT_FOUND", message="الدرس غير موجود")
+        raise NotFoundError(code="LESSON_NOT_FOUND", message="الدرس ده مش موجود")
     lesson, course = row
     if course.stage != CourseStage.basics:
-        raise ValidationAppError(code="BANK_LESSON_NOT_BASICS", message="أسئلة البنك بتتحط على دروس كورس البيزكس")
+        raise ValidationAppError(code="BANK_LESSON_NOT_BASICS", message="أسئلة البنك بتتحط على دروس البيزكس بس")
     return lesson, course
 
 
@@ -151,7 +151,7 @@ def get_question_or_404(db: Session, academy_id: int, question_id: int) -> BankQ
         .options(selectinload(BankQuestion.choices))
     )
     if q is None:
-        raise NotFoundError(code="BANK_QUESTION_NOT_FOUND", message="السؤال غير موجود")
+        raise NotFoundError(code="BANK_QUESTION_NOT_FOUND", message="السؤال ده مش موجود")
     return q
 
 
@@ -257,7 +257,7 @@ def bulk_images(db: Session, academy_id: int, payload: BankBulkImagesIn, actor: 
         raise ValidationAppError(code="BANK_DUPLICATE_IMAGES", message="في صورة متكررة")
     key = parse_answer_key(payload.answer_key)
     if not key.ok:
-        raise ValidationAppError(code="ANSWER_KEY_INVALID", message=key.errors[0] if key.errors else "مفتاح إجابة غير صحيح", details={"errors": key.errors})
+        raise ValidationAppError(code="ANSWER_KEY_INVALID", message=key.errors[0] if key.errors else "مفتاح الإجابة مش مظبوط", details={"errors": key.errors})
     if len(key.letters) != len(payload.file_ids):
         raise ValidationAppError(
             code="ANSWER_KEY_COUNT_MISMATCH",

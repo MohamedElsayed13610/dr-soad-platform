@@ -63,7 +63,7 @@ def list_groups(db: Session, academy_id: int, q: str | None, page: int, page_siz
 def get_group_or_404(db: Session, academy_id: int, group_id: int) -> StudentGroup:
     group = db.scalar(select(StudentGroup).where(StudentGroup.id == group_id, StudentGroup.academy_id == academy_id))
     if not group:
-        raise NotFoundError(code="GROUP_NOT_FOUND", message="المجموعة غير موجودة")
+        raise NotFoundError(code="GROUP_NOT_FOUND", message="الجروب ده مش موجود")
     return group
 
 
@@ -85,7 +85,7 @@ def _new_group(db: Session, academy_id: int, payload: GroupCreate, actor: User, 
     stages.check_stage(db, academy_id, CourseTrack(payload.track), CourseStage(payload.stage))
     name = payload.name.strip()
     if db.scalar(select(StudentGroup.id).where(StudentGroup.academy_id == academy_id, func.lower(StudentGroup.name) == name.lower())):
-        raise ConflictError(code="GROUP_NAME_TAKEN", message="اسم المجموعة مستخدم بالفعل")
+        raise ConflictError(code="GROUP_NAME_TAKEN", message="فيه جروب بالاسم ده")
     group = StudentGroup(
         academy_id=academy_id, name=name, name_search=normalize_search_text(name), description=payload.description.strip(),
         schedule_text=payload.schedule_text.strip(),
@@ -110,7 +110,7 @@ def create_group(db: Session, academy_id: int, payload: GroupCreate, actor: User
 def update_group(db: Session, academy_id: int, group: StudentGroup, payload: GroupIn, actor: User, request: Request | None) -> GroupOut:
     name = payload.name.strip()
     if name.lower() != group.name.lower() and db.scalar(select(StudentGroup.id).where(StudentGroup.academy_id == academy_id, func.lower(StudentGroup.name) == name.lower())):
-        raise ConflictError(code="GROUP_NAME_TAKEN", message="اسم المجموعة مستخدم بالفعل")
+        raise ConflictError(code="GROUP_NAME_TAKEN", message="فيه جروب بالاسم ده")
     group.name = name
     group.name_search = normalize_search_text(name)
     # PATCH: fields the client left out keep their value (the settings page edits name +
@@ -157,7 +157,7 @@ def add_members(db: Session, academy_id: int, group: StudentGroup, student_ids: 
 
 def remove_member(db: Session, academy_id: int, group: StudentGroup, student_id: int, actor: User, request: Request | None) -> None:
     if not group_points.remove_from_group(db, group, student_id):
-        raise NotFoundError(code="MEMBERSHIP_NOT_FOUND", message="الطالب غير موجود في المجموعة")
+        raise NotFoundError(code="MEMBERSHIP_NOT_FOUND", message="الطالب ده مش في الجروب")
     record_audit(db, academy_id=academy_id, actor=actor, action="group.remove_member", entity_type="group", entity_id=str(group.id), summary={"student_id": student_id}, request=request)
     db.commit()
 
@@ -181,7 +181,7 @@ def add_by_grade(db: Session, academy_id: int, group: StudentGroup, grade_level:
 
 def move_member(db: Session, academy_id: int, group: StudentGroup, student_id: int, to_group: StudentGroup, actor: User, request: Request | None) -> None:
     if not db.scalar(select(GroupMembership.id).where(GroupMembership.group_id == group.id, GroupMembership.user_id == student_id)):
-        raise NotFoundError(code="MEMBERSHIP_NOT_FOUND", message="الطالب غير موجود في المجموعة")
+        raise NotFoundError(code="MEMBERSHIP_NOT_FOUND", message="الطالب ده مش في الجروب")
     group_points.place_in_group(db, student_id, to_group, actor)
     record_audit(
         db, academy_id=academy_id, actor=actor, action="group.move_member", entity_type="user", entity_id=str(student_id),

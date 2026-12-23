@@ -14,7 +14,7 @@ test("students counted as the v2 design does", () => {
 
 test("group form errors use the design's wording", () => {
   assert.equal(groupFormError(null), "");
-  assert.equal(groupFormError({ code: "GROUP_NAME_TAKEN", message: "اسم المجموعة مستخدم بالفعل" }), "فيه جروب بالاسم ده");
+  assert.equal(groupFormError({ code: "GROUP_NAME_TAKEN", message: "فيه جروب بالاسم ده" }), "فيه جروب بالاسم ده");
   assert.match(groupFormError({ code: "STAGE_DUPLICATED", message: "x" }), /متسجلة أكتر من مرة/);
   assert.equal(groupFormError({ code: "OTHER", message: "رسالة" }), "رسالة");
   assert.equal(groupFormError(new Error("")), "حصلت مشكلة، جربي تاني");
