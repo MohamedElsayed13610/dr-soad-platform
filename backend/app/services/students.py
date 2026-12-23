@@ -237,16 +237,11 @@ def _assert_unique_code_and_email(db: Session, academy_id: int, code: str, email
 
 def create_student(
     db: Session, academy_id: int, payload: StudentCreate, actor: User, request: Request | None,
-) -> tuple[User, str | None, str | None]:
-    """Returns (student, generated password, parent code). The parent code is set when the portal
-    toggle made a new parent account (an existing one for a sibling keeps its own code)."""
-    from app.core.phone import normalize_phone
-    from app.services import parents as parents_svc
-
+) -> tuple[User, str | None]:
+    """Returns (student, generated password). The parent portal needs nothing here any more: the
+    parent logs in with this student's code + the guardian phone (Phase R4)."""
     # The generated code is unique by construction (student_code_seq), so only email needs the
     # pre-flight check here -- unlike update_student, which lets an admin retype a code by hand.
-    if payload.parent_portal and not normalize_phone(payload.guardian_phone):
-        raise ValidationAppError(code="PHONE_INVALID", message="اكتب رقم موبايل ولي الأمر صح عشان نفعّل البوابة")
     email = payload.email.lower().strip() if payload.email else None
     if email and db.scalar(select(User.id).where(User.academy_id == academy_id, func.lower(User.email) == email)):
         raise ConflictError(code="EMAIL_TAKEN", message="البريد الإلكتروني مستخدم بالفعل")
@@ -294,15 +289,9 @@ def create_student(
         group_points.place_in_group(db, student.id, group, actor)
 
     record_audit(db, academy_id=academy_id, actor=actor, action="student.create", entity_type="user", entity_id=str(student.id), summary={"student_code": code}, request=request)
-    parent_code = None
-    if payload.parent_portal:
-        parent_code = parents_svc.enable_portal(
-            db, academy_id, student, name=payload.guardian_name, phone=payload.guardian_phone,
-            relation=payload.guardian_relation, actor=actor, request=request, commit=False,
-        )
     db.commit()
     db.refresh(student)
-    return student, generated, parent_code
+    return student, generated
 
 
 def update_student(db: Session, academy_id: int, student: User, payload: StudentUpdate, actor: User, request: Request | None) -> User:
@@ -334,9 +323,15 @@ def update_student(db: Session, academy_id: int, student: User, payload: Student
             from app.services.auth_service import revoke_all_sessions
 
             revoke_all_sessions(db, student.id, commit=False)
+    old_guardian_phone = profile.guardian_phone
     for field in ("phone", "school", "guardian_name", "guardian_relation", "guardian_phone"):
         if data.get(field) is not None:
             setattr(profile, field, data[field].strip())
+    if data.get("guardian_phone") is not None and data["guardian_phone"].strip() != (old_guardian_phone or ""):
+        # Phase R4.4: a parent whose phone is no longer the guardian phone loses this child.
+        from app.services import parents as parents_svc
+
+        parents_svc.unlink_mismatched(db, student.id, profile.guardian_phone)
     if data.get("address") is not None:
         profile.address = data["address"].strip() or None
     if "grade_level" in data:

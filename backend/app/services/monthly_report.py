@@ -17,7 +17,7 @@ from app.models.exams import AttemptStatus, Exam, ExamAnswer, ExamAttempt, ExamC
 from app.models.groups import GroupMembership, StudentGroup
 from app.models.identity import StudentProfile, User, UserRole
 from app.models.live import AttendanceRecord, AttendanceStatus, LiveSession
-from app.models.parents import ParentLink, StudentNote
+from app.models.parents import StudentNote
 from app.schemas.group_reports import MonthlyExamRow, MonthlyNote, MonthlyReportOut, ParentReportRow, ParentReportsOut
 from app.services.analytics import correct_counts
 from app.services.exam_scope import scored
@@ -173,11 +173,13 @@ def group_parent_reports(db: Session, academy_id: int, group_id: int, month: str
         .where(GroupMembership.group_id == group.id, User.role == UserRole.student).order_by(User.full_name, User.id)
     ).all())
     ids = [s.id for s in students]
-    phones = dict(db.execute(select(StudentProfile.user_id, StudentProfile.guardian_phone).where(StudentProfile.user_id.in_(ids))).all()) if ids else {}
-    portal = set(db.scalars(
-        select(ParentLink.student_user_id).join(User, User.id == ParentLink.parent_user_id)
-        .where(ParentLink.student_user_id.in_(ids), User.is_active.is_(True))
-    ).all()) if ids else set()
+    from app.services.parent_auth import portal_open
+
+    profiles = list(db.scalars(select(StudentProfile).where(StudentProfile.user_id.in_(ids))).all()) if ids else []
+    phones = {p.user_id: p.guardian_phone for p in profiles}
+    # Phase R4: the parent can open the report when the portal is open for the child (switch on and
+    # a guardian phone to log in with), whether or not they have logged in yet.
+    portal = {p.user_id for p in profiles if portal_open(p)}
     opened = set(db.scalars(
         select(AuditLog.entity_id).where(
             AuditLog.academy_id == academy_id, AuditLog.action == OPEN_ACTION, AuditLog.entity_id.in_([str(i) for i in ids]),

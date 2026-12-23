@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import current_academy_id, require_admin
 from app.db.session import get_db
 from app.models.identity import User
-from app.schemas.parents import NoteIn, NoteOut, NotePatch, ParentPortalCreated, ParentPortalIn, ParentPortalOut
+from app.schemas.parents import NoteIn, NoteOut, NotePatch, ParentPortalOut, ParentPortalSet
 from app.services import parents as svc
 from app.services.students import get_student_or_404
 
@@ -17,27 +17,14 @@ router = APIRouter(prefix="/admin", tags=["admin:parents"])
 
 @router.get("/students/{student_id}/parent-portal", response_model=ParentPortalOut)
 def get_portal(student_id: int, _: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
-    return svc.portal_status(db, get_student_or_404(db, academy_id, student_id).id)
+    return svc.portal_status(db, get_student_or_404(db, academy_id, student_id))
 
 
-@router.post("/students/{student_id}/parent-portal", response_model=ParentPortalCreated)
-def enable_portal(student_id: int, payload: ParentPortalIn, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
-    student = get_student_or_404(db, academy_id, student_id)
-    code = svc.enable_portal(db, academy_id, student, name=payload.name, phone=payload.phone, relation=payload.relation, actor=admin, request=request)
-    return ParentPortalCreated(portal=svc.portal_status(db, student.id), generated_code=code)
-
-
-@router.post("/students/{student_id}/parent-portal/reset", response_model=ParentPortalCreated)
-def reset_portal_code(student_id: int, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
-    student = get_student_or_404(db, academy_id, student_id)
-    code = svc.reset_code(db, academy_id, student, admin, request)
-    return ParentPortalCreated(portal=svc.portal_status(db, student.id), generated_code=code)
-
-
-@router.delete("/students/{student_id}/parent-portal", status_code=204)
-def disable_portal(student_id: int, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
-    svc.disable_portal(db, academy_id, get_student_or_404(db, academy_id, student_id), admin, request)
-    return Response(status_code=204)
+@router.put("/students/{student_id}/parent-portal", response_model=ParentPortalOut)
+def set_portal(student_id: int, payload: ParentPortalSet, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
+    """«بوابة ولي الأمر» switch (Phase R4.4). Off: the parent can't log in with this child, and a
+    parent already in sees this child no more."""
+    return svc.set_portal(db, academy_id, get_student_or_404(db, academy_id, student_id), payload.enabled, admin, request)
 
 
 @router.get("/students/{student_id}/notes", response_model=list[NoteOut])

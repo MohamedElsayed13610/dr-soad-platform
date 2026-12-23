@@ -11,12 +11,12 @@ from app.core.security import decode_access_token
 from app.db.scope import get_default_academy_id
 from app.db.session import get_db
 from app.models.identity import AuthSession, User, UserRole
-from app.services.auth_service import ACCESS_COOKIE, session_row_is_live
+from app.services.auth_service import ACCESS_COOKIE, PARENT_ACCESS_COOKIE, session_row_is_live
 
 
-def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
+def _user_from_cookie(request: Request, db: Session, cookie: str) -> User:
     verify_csrf(request)
-    token = request.cookies.get(ACCESS_COOKIE)
+    token = request.cookies.get(cookie)
     if not token:
         raise UnauthorizedError(code="NO_SESSION", message="يجب تسجيل الدخول")
     try:
@@ -41,6 +41,23 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     return user
 
 
+def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
+    """A student or an admin. A parent session (even one left in this cookie by the old phone +
+    password login) is no session here: parents reach only /parent/* (Phase R4.4)."""
+    user = _user_from_cookie(request, db, ACCESS_COOKIE)
+    if user.role == UserRole.parent:
+        raise UnauthorizedError(code="NO_SESSION", message="يجب تسجيل الدخول")
+    return user
+
+
+def get_current_parent(request: Request, db: Session = Depends(get_db)) -> User:
+    """The parent portal's own session (cookie `parent_access_token`)."""
+    user = _user_from_cookie(request, db, PARENT_ACCESS_COOKIE)
+    if user.role != UserRole.parent:
+        raise UnauthorizedError(code="NO_SESSION", message="سجّل الدخول من صفحة ولي الأمر")
+    return user
+
+
 def require_admin(user: User = Depends(get_current_user)) -> User:
     if user.role != UserRole.admin:
         raise ForbiddenError(code="ADMIN_REQUIRED", message="هذه الصفحة للإدارة فقط")
@@ -59,13 +76,8 @@ def require_student(user: User = Depends(get_current_user)) -> User:
     return user
 
 
-def require_parent(user: User = Depends(get_current_user)) -> User:
-    """SPEC §12: parents read only, and must replace the generated code before anything else
-    (/auth/me and /auth/change-password stay open to them)."""
-    if user.role != UserRole.parent:
-        raise ForbiddenError(code="PARENT_REQUIRED", message="الصفحة دي لأولياء الأمور بس")
-    if user.must_change_password:
-        raise ForbiddenError(code="PASSWORD_CHANGE_REQUIRED", message="غيّر الباسورد الأول")
+def require_parent(user: User = Depends(get_current_parent)) -> User:
+    """Phase R4: the parent portal, read-only, scoped to linked children (services/parents.py)."""
     return user
 
 

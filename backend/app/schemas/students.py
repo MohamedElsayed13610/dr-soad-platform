@@ -29,8 +29,6 @@ class StudentCreate(BaseModel):
     admin_notes: str = Field(default="", max_length=5000)
     password: str | None = Field(default=None, min_length=8, max_length=128)
     group_ids: list[int] = Field(default_factory=list)
-    # "فعّل بوابة ولي الأمر" (SPEC §12): a parent account on guardian_phone, linked to this student.
-    parent_portal: bool = False
 
 
 class StudentUpdate(BaseModel):
@@ -93,9 +91,6 @@ class StudentDetail(StudentRow):
 class StudentCreateResponse(BaseModel):
     student: StudentDetail
     generated_password: str | None = None
-    # The parent's login code when the portal was switched on with a new account (shown once).
-    parent_code: str | None = None
-    parent_phone: str | None = None
 
 
 class ResetPasswordRequest(BaseModel):

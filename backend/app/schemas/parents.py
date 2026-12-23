@@ -5,28 +5,36 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 
-class ParentPortalIn(BaseModel):
-    name: str = Field(default="", max_length=120)
-    phone: str = Field(min_length=8, max_length=40)
-    relation: str = Field(default="", max_length=40)
-
-
 class ParentPortalOut(BaseModel):
-    """The student's parent account, as the admin sees it (SPEC §12)."""
-    enabled: bool
-    parent_id: int | None = None
-    name: str = ""
-    phone: str = ""
-    relation: str = ""
+    """«بوابة ولي الأمر» on the student file (Phase R4)."""
+    enabled: bool  # the switch (on by default)
+    phone_ok: bool = False  # the guardian phone is a number a parent can log in with
+    open: bool = False  # enabled and phone_ok: the parent can log in with the code + that phone
     has_logged_in: bool = False
-    # Another child already uses this account (siblings share one login).
-    siblings: int = 0
+    last_login_at: datetime | None = None
 
 
-class ParentPortalCreated(BaseModel):
-    portal: ParentPortalOut
-    # Only when a new code was made: a new account or a reset. Shown once, like a student's password.
-    generated_code: str | None = None
+class ParentPortalSet(BaseModel):
+    enabled: bool
+
+
+class ParentLoginIn(BaseModel):
+    student_code: str = Field(min_length=1, max_length=32)
+    phone: str = Field(min_length=1, max_length=40)
+
+
+class ParentAddChildIn(BaseModel):
+    student_code: str = Field(min_length=1, max_length=32)
+
+
+class ParentMeOut(BaseModel):
+    full_name: str
+    relation: str = ""
+
+
+class ChildOut(BaseModel):
+    id: int
+    full_name: str
 
 
 class NoteIn(BaseModel):

@@ -99,6 +99,11 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
     result = rotate_session(db, raw_refresh, request)
     if not result:
         return _session_ended("SESSION_EXPIRED", "انتهت الجلسة، سجل الدخول من جديد")
+    if result.user.role == UserRole.parent:
+        # A session from the old parent login (phone + password): parents now sign in on their own
+        # page (Phase R4), so it ends here instead of being renewed.
+        revoke_all_sessions(db, result.user.id)
+        return _session_ended("NO_SESSION", "يجب تسجيل الدخول")
     # The session row's own `remember` flag (copied forward on every rotation from the original
     # login) decides whether the refresh cookie stays a browser-session cookie.
     set_auth_cookies(response, result)

@@ -192,6 +192,8 @@ def test_assistants_cannot_read_admin_accounts_or_the_audit_log(admin_client, cl
 PUBLIC_ROUTES = {
     ("GET", "/api/v1/public/branding"), ("GET", "/api/v1/public/logo/{file_id}"),
     ("POST", "/api/v1/auth/login"), ("POST", "/api/v1/auth/refresh"), ("POST", "/api/v1/auth/logout"),
+    # Phase R4: the parent portal's own login (child's code + phone), refresh and logout.
+    ("POST", "/api/v1/parent/auth/login"), ("POST", "/api/v1/parent/auth/refresh"), ("POST", "/api/v1/parent/auth/logout"),
     ("GET", "/api/v1/health"),
 }
 

@@ -139,5 +139,5 @@ def student_overview(db: Session, student: User) -> StudentOverviewOut:
 
     return StudentOverviewOut(
         student=detail, group=group_out, points=points_out, attendance=_attendance(db, student.id), stages=stages, exams=exams,
-        parent_portal=parents_svc.portal_status(db, student.id), notes=parents_svc.list_notes(db, student.id, limit=20),
+        parent_portal=parents_svc.portal_status(db, student), notes=parents_svc.list_notes(db, student.id, limit=20),
     )

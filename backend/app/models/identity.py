@@ -90,6 +90,9 @@ class StudentProfile(Base, TimestampMixin):
     guardian_name: Mapped[str] = mapped_column(String(120), default="", server_default="")
     guardian_relation: Mapped[str] = mapped_column(String(40), default="", server_default="")
     guardian_phone: Mapped[str] = mapped_column(String(40), default="")
+    # «بوابة ولي الأمر» on the student file (Phase R4): the parent logs in with this child's code and
+    # the guardian phone only while this is on and the phone is valid.
+    parent_portal_enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     grade_level: Mapped[GradeLevel | None] = mapped_column(
         SQLEnum(GradeLevel, name="grade_level"), nullable=True, index=True
     )

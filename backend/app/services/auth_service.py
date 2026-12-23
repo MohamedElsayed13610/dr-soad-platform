@@ -33,6 +33,12 @@ ACCESS_COOKIE = "access_token"
 REFRESH_COOKIE = "refresh_token"
 CSRF_COOKIE = "csrf_token"
 REFRESH_COOKIE_PATH = f"{settings.api_prefix}/auth"
+# Parents have their own cookies (Phase R4.4): a parent session never travels as the student/admin
+# one and reaches only /parent/* (api/deps.py), and both can live side by side on a family computer.
+PARENT_ACCESS_COOKIE = "parent_access_token"
+PARENT_REFRESH_COOKIE = "parent_refresh_token"
+PARENT_REFRESH_COOKIE_PATH = f"{settings.api_prefix}/parent/auth"
+PARENT_SESSION_DAYS = 7
 
 # Account-wide lockout. Per (identifier, IP) failures are limited much sooner in the login route
 # (rate_limit.LOGIN_FAILURES_PER_IDENTIFIER_IP), so one attacker can't cheaply lock a student out
@@ -78,22 +84,17 @@ class SessionTokens:
 
 
 def find_user_by_identifier(db: Session, identifier: str) -> User | None:
-    """Email (admins), student code (students) or phone number (parents, SPEC §12)."""
-    from app.core.phone import normalize_phone
-    from app.models.parents import ParentProfile
-
+    """Email (admins) or student code (students). Parents no longer log in here: they have their
+    own page with the child's code + their phone (services/parent_auth.py, Phase R4)."""
     identifier = identifier.strip()
     if "@" in identifier:
         return db.scalar(select(User).where(func.lower(User.email) == identifier.lower()))
-    phone = normalize_phone(identifier) if not any(c.isalpha() for c in identifier) else None
-    if phone:
-        return db.scalar(select(User).join(ParentProfile, ParentProfile.user_id == User.id).where(ParentProfile.phone == phone))
     return db.scalar(select(User).where(func.upper(User.student_code) == identifier.upper()))
 
 
 def authenticate(db: Session, identifier: str, password: str) -> LoginResult:
     user = find_user_by_identifier(db, identifier)
-    if not user:
+    if not user or user.role == UserRole.parent:
         _burn_password_check(password)
         return LoginResult(None, "unknown")
     if user.locked_until and user.locked_until > utcnow():
@@ -150,6 +151,8 @@ def session_row_is_live(revoked_at: datetime | None, rotated_at: datetime | None
 
 
 def _refresh_lifetime(user: User, remember: bool) -> timedelta:
+    if user.role == UserRole.parent:
+        return timedelta(days=PARENT_SESSION_DAYS)
     if user.role == UserRole.admin:
         return timedelta(hours=settings.admin_refresh_token_hours)
     if remember:
@@ -308,6 +311,32 @@ def set_auth_cookies(response: Response, tokens: SessionTokens) -> None:
         CSRF_COOKIE, tokens.csrf_token, max_age=settings.student_refresh_token_days * 24 * 3600,
         httponly=False, secure=secure, samesite="lax", path="/",
     )
+
+
+def set_parent_cookies(response: Response, tokens: SessionTokens) -> None:
+    """The parent's own cookies: 7 days, the refresh one only sent to /parent/auth. The CSRF cookie
+    is the shared double-submit one (it binds to no session)."""
+    secure = settings.is_production
+    session_seconds = max(0, int((tokens.expires_at - utcnow()).total_seconds()))
+    response.set_cookie(
+        PARENT_ACCESS_COOKIE, tokens.access_token, max_age=session_seconds, httponly=True, secure=secure, samesite="lax", path="/",
+    )
+    if tokens.refresh_token is not None:
+        response.set_cookie(
+            PARENT_REFRESH_COOKIE, tokens.refresh_token, max_age=PARENT_SESSION_DAYS * 24 * 3600,
+            httponly=True, secure=secure, samesite="lax", path=PARENT_REFRESH_COOKIE_PATH,
+        )
+    response.set_cookie(
+        CSRF_COOKIE, tokens.csrf_token, max_age=settings.student_refresh_token_days * 24 * 3600,
+        httponly=False, secure=secure, samesite="lax", path="/",
+    )
+
+
+def clear_parent_cookies(response: Response) -> None:
+    """Ends only the parent's session in this browser; a student's or admin's stays (and so does
+    the shared CSRF cookie they need)."""
+    response.delete_cookie(PARENT_ACCESS_COOKIE, path="/")
+    response.delete_cookie(PARENT_REFRESH_COOKIE, path=PARENT_REFRESH_COOKIE_PATH)
 
 
 def clear_auth_cookies(response: Response) -> None:

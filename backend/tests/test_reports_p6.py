@@ -116,8 +116,7 @@ def test_exports_and_permissions(admin_client, db_session):
 
 def test_monthly_parent_report_admin_list_parent_view_and_pdf(admin_client, db_session, engine):
     from app.models.parents import StudentNote
-    from tests.test_appearance import _authed
-    from tests.test_parents_p6 import _change_password
+    from tests.test_parent_login_r4 import _parent
 
     group, _exam, (a, b, _c, _o) = _setup(db_session, admin_client)
     db_session.add_all([
@@ -125,8 +124,8 @@ def test_monthly_parent_report_admin_list_parent_view_and_pdf(admin_client, db_s
         StudentNote(user_id=a.id, body="داخلي", visible_to_parent=False, created_at=_at(12)),
         StudentNote(user_id=a.id, body="ملاحظة ديسمبر", visible_to_parent=True, created_at=datetime(2026, 12, 2, tzinfo=timezone.utc)),
     ])
+    db_session.get(StudentProfile, a.id).guardian_phone = "01007778889"  # b has none: no portal
     db_session.commit()
-    portal = admin_client.post(f"/api/v1/admin/students/{a.id}/parent-portal", json={"name": "أ. والد", "phone": "01007778889"}).json()
 
     with count_queries(engine) as statements:
         listed = admin_client.get(f"{R}/parent-reports", params={"group_id": group.id, "month": NOV})
@@ -141,8 +140,7 @@ def test_monthly_parent_report_admin_list_parent_view_and_pdf(admin_client, db_s
     assert rb["report"]["summary"] == "غياب حصة 20 نوفمبر."
     assert [n["body"] for n in ra["report"]["notes"]] == ["ممتاز في الجبر"]  # shared, and in November only
 
-    parent = _authed("01007778889", portal["generated_code"])
-    _change_password(parent, portal["generated_code"])
+    parent = _parent(a.student_code, "0100 777 8889")
     mine = parent.get("/api/v1/parent/report", params={"child_id": a.id, "month": NOV})
     assert mine.status_code == 200 and mine.json()["summary"] == "حضور كل الحصص الشهر ده." and "داخلي" not in mine.text
     pdf = parent.get("/api/v1/parent/report.pdf", params={"child_id": a.id, "month": NOV})

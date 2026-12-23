@@ -34,4 +34,6 @@ Only things that really need you. Everything else is decided and logged in `DECI
    Check run in R1 (`python -m app.cli.check_direct_enrolments`): **0** students have a direct enrolment and no group.
    Since R1 nothing reads or writes the table; suggested: drop it in R7.
 8. **`lesson_progress`**: replaced by `lesson_watch` in R2. Drop it in R7?
-9. **Existing parent accounts** (old phone + password login): keep the rows, passwords unused after R4. Delete the passwords in R7?
+9. **Existing parent accounts** (old phone + password login): kept as they are; since R4 their passwords are never used (a
+   parent logs in with a child's code + the phone, and gets the same account back). Clear the passwords, or delete
+   parent accounts nobody has used, in R7?

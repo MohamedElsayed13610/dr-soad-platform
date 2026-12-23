@@ -57,13 +57,8 @@ def list_students(
 
 @router.post("", response_model=StudentCreateResponse, status_code=201)
 def create_student(payload: StudentCreate, request: Request, admin: User = Depends(require_admin), academy_id: int = Depends(current_academy_id), db: Session = Depends(get_db)):
-    from app.core.phone import normalize_phone
-
-    student, generated, parent_code = svc.create_student(db, academy_id, payload, admin, request)
-    return StudentCreateResponse(
-        student=svc.student_detail(db, student), generated_password=generated, parent_code=parent_code,
-        parent_phone=normalize_phone(payload.guardian_phone) if payload.parent_portal else None,
-    )
+    student, generated = svc.create_student(db, academy_id, payload, admin, request)
+    return StudentCreateResponse(student=svc.student_detail(db, student), generated_password=generated)
 
 
 @router.get("/import/template.xlsx")

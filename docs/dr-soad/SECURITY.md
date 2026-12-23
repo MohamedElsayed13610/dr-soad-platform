@@ -283,7 +283,7 @@ Still open, by design or for later:
 
 ## 4. Rules for every later phase
 1. **Authorization**: every new route gets an IDOR test (another student, an assistant, anonymous). `test_security_p2`'s OpenAPI sweep fails when a new route answers an anonymous user (unless it is added to `PUBLIC_ROUTES` on purpose) or a new `/admin` route answers a student.
-2. **Brute force**: any new login (the parent login in particular) uses the same per-identifier, per-IP and per-pair limits, the account lockout and audit entries as `/auth/login`.
+2. **Brute force**: any new login (the parent login in particular) uses the same per-identifier, per-IP and per-pair limits, the account lockout and audit entries as `/auth/login`. (R4: the parent login locks per IP, per phone and per student code; see «R4 part 1» below.)
 3. **Uploads**: only through `files.save_upload` / `storage_r2.sanitize_upload` with a purpose; files are private and served by short signed URLs.
 4. **Video**: never return a raw recording URL. Use `services/video.playback` plus the watermark.
 5. **Exams**: correct answers only after submit; one attempt for challenges; practice exams visible to their owner only.
@@ -452,3 +452,21 @@ Still open, by design or for later:
 - `/admin/reports/parent-reports` and `/parent-reports/{id}.pdf` need an admin account (students 403, tested; the
   admin-route walk covers them). The group's list is one request with a fixed number of queries (≤ 20, tested).
 - Opening a report writes at most one audit row per parent, child and month (no growth on repeated opens).
+
+### R4 part 1 — parent login with the child's code + the phone (replaces P6 part 1's phone + password login)
+- `POST /parent/auth/login {student_code, phone}`: one answer for every failure (401 `PARENT_LOGIN_FAILED`, the same
+  message whether the code exists or not, the phone is wrong, there is no guardian phone, or the switch is off), and
+  never faster than 250 ms (tested). There is no secret in this login, so the locks are the guard: 5 failures per IP,
+  per phone and per student code lock that key for 15 minutes (429, tested for each), plus 20 tries a minute per IP.
+  Every attempt is audited with the phone's last 3 digits only (tested).
+- Parent sessions use their own cookies (`parent_access_token`, `parent_refresh_token` on `/api/v1/parent/auth`),
+  7 days, CSRF double-submit like the rest. `get_current_user` refuses a parent token (401) and `require_parent` reads
+  only the parent cookie, so a parent reaches `/parent/*` only and students/admins never reach it (tested). The shared
+  login no longer accepts parents, and `/auth/refresh` ends sessions left from the old parent login (tested).
+- A child is visible only with a link + the portal switch on + the child active + the guardian phone equal to the
+  parent's phone, checked on every request: switching off or changing the phone closes it at once (tested); a phone
+  change also removes the links of the other phone (tested). «+ ابن تاني» follows the same rule, is locked after 5
+  mismatches and audited (tested). Unknown and other families' children answer the same 404 (tested).
+- The parent sees no phone numbers, no addresses, no admin notes and only notes marked «تظهر لولي الأمر» (unchanged
+  from P6, tested). The switch (`PUT /admin/students/{id}/parent-portal`) is audited (`parent.portal.on|off`).
+- The new public routes are `/parent/auth/login|refresh|logout`; the admin-route walk lists them (`test_security_p2`).

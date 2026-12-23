@@ -32,7 +32,8 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P7 | on hold — waiting for the user's review | |
 | R1 Structure (stages, no courses on screen) | done — 2 parts; backend 391 passed (5 batches), unit 83/83, lint + build green | R1 (1/2), R1 (2/2) |
 | R2 Lessons and the in-page player | done — 2 parts; backend 434 passed (5 batches), ruff clean (9 old findings), unit 98/98, lint + build green, preview checked | `749e384`, `eceafa6` |
-| R3 Automatic points | done — 2 parts; backend 452 passed (5 batches + R3 file, touched files re-run), ruff clean (9 old findings), unit 103/103, lint + build green, preview checked. Commit + push held by this session's permission check until the user approves (2026-12-22) | R3 (1/2), R3 (2/2) |
+| R3 Automatic points | done — 2 parts; backend 452 passed (5 batches + R3 file, touched files re-run), ruff clean (9 old findings), unit 103/103, lint + build green, preview checked; pushed after the user's approval | `bc1cc11`, `9c17a17` |
+| R4 Parent portal (code + phone) | part 1 done — backend 464 passed (all 45 files in 6 batches), ruff clean (9 old findings); no frontend file changed (lint, unit, build as at R3) | R4 (1/2) |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -253,7 +254,7 @@ written, so R4 only moves them behind the new parent login.
   settings card; our player with a test clip served in place of the stream: controls, speed, space, full screen
   (frame with watermark and controls), heartbeats, burst. Console: only the expected 404 (unknown lesson) and 409
   (Zoom not connected). Not checked against a real Zoom account (QUESTIONS 2).
-- [x] R3 automatic points (commit + push waiting for the user's approval in this session)
+- [x] R3 automatic points (`bc1cc11`, `9c17a17`, pushed after the user's approval)
   - [x] Part 1 backend (DECISIONS R3-1…R3-9): migration 0024 (`point_events`, six «النقط» settings), `services/points.py`
     (one transaction per change, unique index), hooks in join / the teacher's marks / the scheduler's absent marks,
     the heartbeat's first full watch, submit + auto-submit (first finished attempt only), the pencil as
@@ -266,6 +267,17 @@ written, so R4 only moves them behind the new parent login.
     desktop + phone dark, settings tab (values, a wrong value, the example), student file list, the burst with and
     without a sticker (heartbeat answers mocked); no console errors.
 - [ ] R4 parent portal: login with child code + phone
+  - [x] Part 1 backend (DECISIONS R4-1…R4-10): migration 0025 (`parent_portal_enabled`, on), `services/parent_auth.py`
+    (`POST /parent/auth/login|refresh|logout`, `GET /parent/me`, `POST /parent/children`), own parent cookies (7 days),
+    one generic 401 with a time floor, 5-failure / 15-minute locks per IP, phone and code, audit with the phone's last
+    digits; parent sessions reach only `/parent/*` and the shared login and refresh refuse parents; a child is visible
+    only with a link + the switch on + the same guardian phone; changing the guardian phone unlinks; the switch
+    `GET/PUT /admin/students/{id}/parent-portal`; the old code / reset / disable endpoints, the forced password change
+    and the add-student invite removed (existing parent rows kept, QUESTIONS 9). Phone normalisation takes Arabic
+    digits and the 0 left out. Tests `test_parent_login_r4.py` (12); `test_parents_p6`, `test_reports_p6`,
+    `test_security_p2` moved to the new login.
+  - [ ] Part 2 screens: `/parent/login`, «ولي أمر؟» links, `Parent.dc.html` home, «+ ابن تاني», the student file
+    switch, the add-student form without the invite
 - [ ] R5 design system v2
 - [ ] R6 page-by-page pass (desktop and phone)
 - [ ] R7 cleanup

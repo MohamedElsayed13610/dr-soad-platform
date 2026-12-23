@@ -1,4 +1,5 @@
-"""P6 part 1: parent accounts (phone login, first-login password change, siblings) and teacher notes."""
+"""P6 part 1: parent accounts and teacher notes. Since Phase R4 the parent logs in with the child's
+code + the guardian phone (tests/test_parent_login_r4.py covers that login in full)."""
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -6,86 +7,53 @@ from app.models.identity import User, UserRole
 from app.services import parents as parents_svc
 from tests.test_appearance import _assistant_client, _authed
 from tests.helpers import enroll
+from tests.test_parent_login_r4 import _parent
 
 STUDENTS = "/api/v1/admin/students"
 
 
-def _new_student(admin_client, name, guardian_phone="", portal=False, **extra):
-    payload = {"full_name": name, "guardian_name": "أ. خالد", "guardian_relation": "الأب", "guardian_phone": guardian_phone, "parent_portal": portal, **extra}
+def _new_student(admin_client, name, guardian_phone="", **extra):
+    payload = {"full_name": name, "guardian_name": "أ. خالد", "guardian_relation": "الأب", "guardian_phone": guardian_phone, **extra}
     return admin_client.post(STUDENTS, json=payload)
 
 
-def _change_password(client, current, new="ParentPass123!"):
-    r = client.post("/api/v1/auth/change-password", json={"current_password": current, "new_password": new})
-    assert r.status_code == 200, r.text
-    return new
-
-
-def test_portal_from_add_student_phone_login_first_change_and_siblings(admin_client, db_session):
-    first = _new_student(admin_client, "يوسف خالد", "0100 123 4567", portal=True)
+def test_siblings_share_one_parent_account(admin_client, db_session):
+    first = _new_student(admin_client, "يوسف خالد", "0100 123 4567")
     assert first.status_code == 201, first.text
     body = first.json()
-    assert body["parent_phone"] == "201001234567" and body["parent_code"]
-
-    # Any common way of writing the number logs in; the generated code must be replaced first.
-    parent = _authed("+20 100-123-4567", body["parent_code"])
-    me = parent.get("/api/v1/auth/me").json()
-    assert (me["role"], me["must_change_password"]) == ("parent", True)
-    blocked = parent.get("/api/v1/parent/children")
-    assert blocked.status_code == 403 and blocked.json()["error"]["code"] == "PASSWORD_CHANGE_REQUIRED"
-    password = _change_password(parent, body["parent_code"])
+    assert "parent_code" not in body and "parent_phone" not in body  # no generated parent code any more
+    parent = _parent(body["student"]["student_code"], "+20 100-123-4567")
     assert [c["full_name"] for c in parent.get("/api/v1/parent/children").json()] == ["يوسف خالد"]
 
-    # A sibling with the same number joins the same account, no new code.
-    second = _new_student(admin_client, "سارة خالد", "01001234567", portal=True).json()
-    assert second["parent_code"] is None
-    assert [c["full_name"] for c in parent.get("/api/v1/parent/children").json()] == ["يوسف خالد", "سارة خالد"]
+    # A sibling with the same number: logging in with their code reaches the same account.
+    second = _new_student(admin_client, "سارة خالد", "01001234567").json()
+    again = _parent(second["student"]["student_code"], "01001234567")
+    assert [c["full_name"] for c in again.get("/api/v1/parent/children").json()] == ["يوسف خالد", "سارة خالد"]
+    assert db_session.query(User).filter_by(role=UserRole.parent).count() == 1
     overview = admin_client.get(f"{STUDENTS}/{second['student']['id']}/overview").json()["parent_portal"]
-    assert overview["enabled"] and overview["phone"] == "201001234567" and overview["siblings"] == 1 and overview["has_logged_in"]
-    assert _authed("01001234567", password).get("/api/v1/parent/children").status_code == 200
+    assert overview["enabled"] and overview["open"] and overview["has_logged_in"]
 
 
-def test_portal_validation_reset_and_disable(admin_client, db_session):
-    bad = _new_student(admin_client, "بدون رقم", "", portal=True)
-    assert bad.status_code == 422 and bad.json()["error"]["code"] == "PHONE_INVALID"
-    assert not db_session.query(User).filter(User.full_name == "بدون رقم").count()
-
-    student = _new_student(admin_client, "نور أحمد", "01112223334").json()["student"]
-    portal_url = f"{STUDENTS}/{student['id']}/parent-portal"
-    assert admin_client.get(portal_url).json()["enabled"] is False
-    created = admin_client.post(portal_url, json={"name": "أ. أحمد", "phone": "01112223334", "relation": "الأب"})
-    assert created.status_code == 200, created.text
-    code = created.json()["generated_code"]
-    other = admin_client.post(portal_url, json={"phone": "01099998888"})
-    assert other.status_code == 409 and other.json()["error"]["code"] == "PORTAL_OTHER_PARENT"
-
-    parent = _authed("01112223334", code)
-    reset = admin_client.post(f"{portal_url}/reset").json()["generated_code"]
-    assert reset and reset != code
-    assert parent.get("/api/v1/auth/me").status_code == 401  # signed out by the reset
-    assert TestClient(app).post("/api/v1/auth/login", json={"identifier": "01112223334", "password": code}).status_code == 401
-    _authed("01112223334", reset)
-
-    assert admin_client.delete(portal_url).status_code == 204
-    assert admin_client.get(portal_url).json()["enabled"] is False
-    assert TestClient(app).post("/api/v1/auth/login", json={"identifier": "01112223334", "password": reset}).status_code in (401, 403)
-    # Switching it back on reactivates the same account with a fresh code.
-    again = admin_client.post(portal_url, json={"phone": "0111 222 3334"}).json()
-    assert again["generated_code"] and again["portal"]["enabled"]
+def test_the_old_code_endpoints_and_invite_are_gone(admin_client, db_session):
+    student = _new_student(admin_client, "نور أحمد", "01112223334", parent_portal=True).json()["student"]
+    url = f"{STUDENTS}/{student['id']}/parent-portal"
+    assert admin_client.post(url, json={"phone": "01112223334"}).status_code == 405
+    assert admin_client.post(f"{url}/reset").status_code in (404, 405)
+    assert admin_client.delete(url).status_code == 405
+    assert db_session.query(User).filter_by(role=UserRole.parent).count() == 0  # adding a student makes no account
 
 
 def test_parent_routes_are_parent_only(admin_client, client, db_session):
-    body = _new_student(admin_client, "كريم", "01234567890", portal=True).json()
-    parent = _authed("01234567890", body["parent_code"])
-    _change_password(parent, body["parent_code"])
+    body = _new_student(admin_client, "كريم", "01234567890").json()
+    parent = _parent(body["student"]["student_code"], "01234567890")
     assert TestClient(app).get("/api/v1/parent/children").status_code == 401
-    assert admin_client.get("/api/v1/parent/children").status_code == 403
+    assert admin_client.get("/api/v1/parent/children").status_code == 401
     student = _authed(body["student"]["student_code"], body["generated_password"])
-    assert student.get("/api/v1/parent/children").status_code == 403
+    assert student.get("/api/v1/parent/children").status_code == 401
     # A parent can't use student or admin routes.
-    assert parent.get("/api/v1/me/dashboard").status_code == 403
-    assert parent.get(STUDENTS).status_code == 403
-    assert parent.get(f"{STUDENTS}/{body['student']['id']}/notes").status_code == 403
+    assert parent.get("/api/v1/me/dashboard").status_code == 401
+    assert parent.get(STUDENTS).status_code == 401
+    assert parent.get(f"{STUDENTS}/{body['student']['id']}/notes").status_code == 401
 
 
 def test_teacher_notes_and_parent_visibility(admin_client, db_session):
@@ -149,10 +117,10 @@ def test_parent_overview_is_scoped_and_shows_only_shared_notes(admin_client, db_
     group = StudentGroup(academy_id=get_default_academy_id(db_session), name="EST بيزكس P6", course_id=course.id, schedule_text="السبت 5 م")
     db_session.add(group)
     db_session.commit()
-    created = _new_student(admin_client, "يوسف خالد", "01005556667", portal=True, group_ids=[group.id]).json()
+    created = _new_student(admin_client, "يوسف خالد", "01005556667", group_ids=[group.id]).json()
     child_id = created["student"]["id"]
     admin_client.patch(f"{STUDENTS}/{child_id}", json={"admin_notes": "ملاحظة سرية للإدارة"})
-    other = _new_student(admin_client, "طالب تاني", "01112227777", portal=True).json()
+    other = _new_student(admin_client, "طالب تاني", "01112227777").json()
 
 
     enroll(db_session, child_id, course.id)
@@ -173,8 +141,7 @@ def test_parent_overview_is_scoped_and_shows_only_shared_notes(admin_client, db_
     admin_client.post(notes, json={"body": "ممتاز في الجبر", "visible_to_parent": True})
     admin_client.post(notes, json={"body": "داخلي بس", "visible_to_parent": False})
 
-    parent = _authed("01005556667", created["parent_code"])
-    _change_password(parent, created["parent_code"])
+    parent = _parent(created["student"]["student_code"], "01005556667")
     with count_queries(engine) as statements:
         response = parent.get(f"/api/v1/parent/overview?child_id={child_id}")
     assert response.status_code == 200, response.text
@@ -197,4 +164,4 @@ def test_parent_overview_is_scoped_and_shows_only_shared_notes(admin_client, db_
         r = parent.get(f"/api/v1/parent/overview?child_id={wrong}")
         assert r.status_code == 404 and r.json()["error"]["code"] == "CHILD_NOT_FOUND"
     assert parent.get("/api/v1/parent/overview").json()["child"]["id"] == child_id  # default: the first child
-    assert admin_client.get("/api/v1/parent/overview").status_code == 403
+    assert admin_client.get("/api/v1/parent/overview").status_code == 401
