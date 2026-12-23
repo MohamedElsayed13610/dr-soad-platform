@@ -61,7 +61,7 @@ export default function ParentReportsPage() {
         <>
           <section className="ds-rise mt-3 rounded-[24px] border border-border bg-surface p-4">
             <div className="flex items-center gap-3">
-              <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-deep font-num text-[11px] font-bold text-on-dark">PDF</span>
+              <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-deep font-num text-xs font-bold text-on-dark">PDF</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">تقرير {months.find((m) => m.value === month)?.label.split(" ")[0]}</span>
                 <span className="block text-xs text-text-muted">الحضور والدرجات وملاحظات الدكتورة</span>
@@ -72,15 +72,15 @@ export default function ParentReportsPage() {
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
               <div className="rounded-2xl bg-success-soft p-2.5">
-                <div className="text-[11px] text-success-fg">الحضور</div>
+                <div className="text-xs text-success-fg">الحضور</div>
                 <div className="font-num text-lg font-bold text-success-fg" dir="ltr">{r.sessions ? `${r.attended} / ${r.sessions}` : "—"}</div>
               </div>
               <div className="rounded-2xl bg-primary-soft p-2.5">
-                <div className="text-[11px] text-accent-fg">{averageLabel(r)}</div>
+                <div className="text-xs text-accent-fg">{averageLabel(r)}</div>
                 <div className="font-num text-lg font-bold text-accent-fg" dir="ltr">{averageText(r)}</div>
               </div>
               <div className="rounded-2xl bg-violet-soft p-2.5">
-                <div className="text-[11px] text-violet-fg">الترتيب</div>
+                <div className="text-xs text-violet-fg">الترتيب</div>
                 <div className="font-num text-lg font-bold text-violet-fg" dir="ltr">{r.rank ? `${r.rank} / ${r.rank_of}` : "—"}</div>
               </div>
             </div>

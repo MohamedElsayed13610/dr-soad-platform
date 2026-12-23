@@ -89,3 +89,48 @@ def test_dashboard_blocked_for_expired_external_subscription(admin_client, db_se
     body = dashboard.json()
     assert body["access_blocked"] == {"reason": "subscription_expired"}
     assert body["courses"] == []
+
+
+def test_continue_points_to_the_first_unfinished_lesson_of_her_stage(admin_client, db_session):
+    """PHASE-R R6 «كمّل»: the next lesson notebook, in the «الدروس» order; none once all are seen."""
+    from tests.test_lesson_watch_r2 import _course_row, _lesson, _stage_student
+
+    student, own, _basics, client = _stage_student(admin_client, db_session, "DS-080601")
+    course = _course_row(db_session, own)
+    first = _lesson(db_session, course, "Linear Equations")
+    second = _lesson(db_session, course, "Quadratics")
+    db_session.commit()
+
+    body = client.get("/api/v1/me/dashboard").json()
+    assert (body["next_lesson"]["id"], body["next_lesson"]["number"], body["next_lesson"]["state"]) == (first.id, 1, "new")
+    assert (body["lessons_seen"], body["lessons_total"]) == (0, 2)
+
+    complete_lesson(db_session, student.id, first.id)
+    db_session.commit()
+    body = client.get("/api/v1/me/dashboard").json()
+    assert (body["next_lesson"]["id"], body["next_lesson"]["title"], body["lessons_seen"]) == (second.id, "Quadratics", 1)
+
+    complete_lesson(db_session, student.id, second.id)
+    db_session.commit()
+    body = client.get("/api/v1/me/dashboard").json()
+    assert body["next_lesson"] is None and (body["lessons_seen"], body["lessons_total"]) == (2, 2)
+
+
+def test_my_profile_is_her_own_file(admin_client, db_session):
+    """PHASE-R R6 `/profile`: name, code, group, stage and phones, her own only; staff can't use it."""
+    from tests.test_lesson_watch_r2 import _stage_student
+
+    loner = _make_student(db_session, "DS-080611")
+    body = _login_student(loner.student_code).get("/api/v1/me/profile").json()
+    assert (body["group_name"], body["stage_label"], body["subscription_status"]) == (None, None, "active")
+
+    student, _own, _basics, client = _stage_student(admin_client, db_session, "DS-080612")
+    profile = db_session.get(StudentProfile, student.id)
+    profile.guardian_phone, profile.phone, profile.address = "01001234567", "01112223334", "Nasr City"
+    db_session.commit()
+    body = client.get("/api/v1/me/profile").json()
+    assert body["full_name"] == student.full_name and body["student_code"] == "DS-080612"
+    assert (body["group_name"], body["stage_label"]) == ("G DS-080612", "EST · بيزكس")
+    assert (body["guardian_phone"], body["phone"], body["address"]) == ("01001234567", "01112223334", "Nasr City")
+    assert body["group_color"] in range(8)
+    assert admin_client.get("/api/v1/me/profile").status_code == 403

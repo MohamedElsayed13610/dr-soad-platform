@@ -105,7 +105,7 @@ export function ScoresCard({ data }: { data: StudentOverview }) {
           <div aria-hidden className="mt-[18px] flex h-[190px] items-end gap-2 border-b border-border pb-1">
             {bars.map((b, i) => (
               <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5" title={b.title}>
-                <span className="font-num text-[11px] font-bold" style={{ color: TONE_COLOR[b.tone] }} dir="ltr">
+                <span className="font-num text-xs font-bold" style={{ color: TONE_COLOR[b.tone] }} dir="ltr">
                   {b.percent}%
                 </span>
                 <div className="w-full max-w-[44px] rounded-[10px_10px_4px_4px]" style={{ height: `${Math.max(b.percent, 3)}%`, background: TONE_COLOR[b.tone] }} />
@@ -114,7 +114,7 @@ export function ScoresCard({ data }: { data: StudentOverview }) {
           </div>
           <div aria-hidden className="mt-1.5 flex gap-2">
             {bars.map((b, i) => (
-              <span key={i} className="flex-1 text-center text-[11px] text-text-muted">
+              <span key={i} className="flex-1 text-center text-xs text-text-muted">
                 {b.label}
               </span>
             ))}
@@ -145,7 +145,7 @@ export function AttendanceCard({ data }: { data: StudentOverview }) {
     <section aria-label="سجل الحضور" className={cn(card, "lg:col-span-7")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[17px] font-semibold">سجل الحضور{att.recent.length ? ` · آخر ${att.recent.length} حصة` : ""}</h2>
-        <div className="flex flex-wrap gap-2.5 text-[11px] text-text-muted">
+        <div className="flex flex-wrap gap-2.5 text-xs text-text-muted">
           {Object.values(ATTENDANCE_LOOK).map((l) => (
             <span key={l.label} className="flex items-center gap-[5px]">
               <i className="size-2.5 rounded-[3px]" style={{ background: l.color }} />
@@ -208,7 +208,7 @@ export function NotesCard({ data }: { data: StudentOverview }) {
         {data.notes.map((n) => (
           <li key={n.id} className="group rounded-2xl bg-surface p-3">
             <p className="whitespace-pre-line text-sm leading-[1.7]">{n.body}</p>
-            <div className="mt-1.5 flex items-center gap-2 text-[11px] text-text-muted">
+            <div className="mt-1.5 flex items-center gap-2 text-xs text-text-muted">
               <span>{NOTE_DAY.format(new Date(n.created_at))} · {n.visible_to_parent ? "تظهر لولي الأمر" : "داخلية"}</span>
               <span className="ms-auto flex gap-1">
                 <button

@@ -46,15 +46,15 @@ export function ParentReportsView({ data, brand }: { data: ParentReports; brand:
         </div>
         <div className="mt-[18px] grid grid-cols-3 gap-2.5">
           <div className="rounded-2xl bg-success-soft p-3">
-            <div className="text-[11px] text-success-fg">الحضور</div>
+            <div className="text-xs text-success-fg">الحضور</div>
             <div className="font-num text-[22px] font-bold text-success-fg" dir="ltr" style={{ textAlign: "right" }}>{r.sessions ? `${r.attended} / ${r.sessions}` : "—"}</div>
           </div>
           <div className="rounded-2xl bg-primary-soft p-3">
-            <div className="text-[11px] text-accent-fg">{averageLabel(r)}</div>
+            <div className="text-xs text-accent-fg">{averageLabel(r)}</div>
             <div className="font-num text-[22px] font-bold text-accent-fg" dir="ltr" style={{ textAlign: "right" }}>{averageText(r)}</div>
           </div>
           <div className="rounded-2xl bg-violet-soft p-3">
-            <div className="text-[11px] text-violet-fg">الترتيب</div>
+            <div className="text-xs text-violet-fg">الترتيب</div>
             <div className="font-num text-[22px] font-bold text-violet-fg" dir="ltr" style={{ textAlign: "right" }}>{r.rank ? `${r.rank} / ${r.rank_of}` : "—"}</div>
           </div>
         </div>
@@ -83,13 +83,13 @@ export function ParentReportsView({ data, brand }: { data: ParentReports; brand:
                 <button type="button" onClick={() => setPicked(m.student_id)} className="min-w-0 flex-1 truncate text-right text-[13px]" aria-pressed={on}>
                   {m.full_name}
                 </button>
-                <span className={cn("text-[11px]", p.opened ? "text-success-fg" : "text-text-muted")}>{p.opened ? "اتفتح" : p.portal ? "لسه" : "مفيش بوابة"}</span>
+                <span className={cn("text-xs", p.opened ? "text-success-fg" : "text-text-muted")}>{p.opened ? "اتفتح" : p.portal ? "لسه" : "مفيش بوابة"}</span>
                 {href ? (
                   <a href={href} target="_blank" rel="noreferrer" aria-label={`واتساب ولي أمر ${m.full_name}`} className={cn("ds-press flex size-[34px] items-center justify-center rounded-[10px]", p.opened ? "bg-success-soft text-[#128C4B]" : "bg-[#128C4B] text-white")}>
                     <MessageCircle size={16} aria-hidden />
                   </a>
                 ) : (
-                  <span className="text-[11px] text-text-subtle" title="مفيش رقم لولي الأمر">—</span>
+                  <span className="text-xs text-text-subtle" title="مفيش رقم لولي الأمر">—</span>
                 )}
               </li>
             );

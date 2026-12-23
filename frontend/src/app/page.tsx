@@ -84,7 +84,7 @@ export default function LandingPage() {
             <BrandMark size={40} variant="outline" />
             <span dir="ltr" style={{ display: "flex", flexDirection: "column", lineHeight: 1.15 }}>
               <strong style={{ fontSize: 17, fontWeight: 600, letterSpacing: 0.2 }}>Dr. Soad Hassan</strong>
-              <span style={{ fontSize: 11, color: "#F3B6C6", letterSpacing: 1.5 }}>EST · SAT MATH</span>
+              <span style={{ fontSize: 12, color: "#F3B6C6", letterSpacing: 1.5 }}>EST · SAT MATH</span>
             </span>
           </a>
           <nav aria-label="أقسام الصفحة" style={{ display: "flex", gap: 26, fontSize: 15, marginInlineStart: "auto", flexWrap: "wrap" }}>

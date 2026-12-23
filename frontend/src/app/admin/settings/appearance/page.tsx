@@ -117,7 +117,7 @@ export default function AppearancePage() {
                 >
                   <div className="relative h-[84px] overflow-hidden" style={{ background: t.bg }}>
                     <div className="absolute -top-10 size-[110px] rounded-full opacity-45" style={{ background: t.accent, left: -30 }} />
-                    <span className="absolute bottom-2.5 right-3 rounded-full px-2.5 py-1 text-[11px]" style={{ background: t.accent, color: t.onAccent }}>
+                    <span className="absolute bottom-2.5 right-3 rounded-full px-2.5 py-1 text-xs" style={{ background: t.accent, color: t.onAccent }}>
                       ابدأ
                     </span>
                   </div>
@@ -176,7 +176,7 @@ export default function AppearancePage() {
               <div className="text-sm font-semibold">اللوجو وصورة الدكتورة</div>
               <div className="mt-2.5 flex gap-2.5">
                 <label
-                  className={`flex size-16 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-[var(--brand-200)] bg-[var(--brand-50)] text-[11px] text-[var(--brand-400)] ${canEdit ? "cursor-pointer" : ""}`}
+                  className={`flex size-16 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-[var(--brand-200)] bg-[var(--brand-50)] text-xs text-[var(--brand-400)] ${canEdit ? "cursor-pointer" : ""}`}
                 >
                   {logoSrc ? (
                     // The saved logo is a redirect to a short-lived signed URL; a fresh upload is a blob: URL.
@@ -222,21 +222,21 @@ export default function AppearancePage() {
             </div>
             <div className="mt-2.5 grid grid-cols-2 gap-2.5">
               <div className="rounded-[18px] p-3.5" style={{ background: current.accent, color: current.onAccent }}>
-                <div className="text-[11px] opacity-85">الخطوة الجاية</div>
+                <div className="text-xs opacity-85">الخطوة الجاية</div>
                 <div className="mt-1 text-sm font-semibold" dir="ltr">Quiz · Linear</div>
-                <span className="mt-2.5 inline-block rounded-full px-3 py-1 text-[11px]" style={{ background: current.bg, color: current.onBg }}>
+                <span className="mt-2.5 inline-block rounded-full px-3 py-1 text-xs" style={{ background: current.bg, color: current.onBg }}>
                   ابدأ
                 </span>
               </div>
               <div className="rounded-[18px] border p-3.5" style={{ background: pv.card, borderColor: pv.line, color: pv.text }}>
-                <div className="text-[11px] opacity-75">متوسطك</div>
+                <div className="text-xs opacity-75">متوسطك</div>
                 <div className="ds-num mt-0.5 text-[26px] font-bold">78%</div>
                 <div className="mt-2 h-1.5 rounded-md" style={{ background: pv.soft }}>
                   <div className="h-1.5 w-[78%] rounded-md" style={{ background: current.accent }} />
                 </div>
               </div>
             </div>
-            <div className="mt-2.5 flex gap-1.5 text-[11px]" dir="ltr">
+            <div className="mt-2.5 flex gap-1.5 text-xs" dir="ltr">
               <span className="rounded-full px-2.5 py-1" style={{ background: STATUS_COLORS.mastered.soft, color: STATUS_COLORS.mastered.text }}>Mastered</span>
               <span className="rounded-full px-2.5 py-1" style={{ background: STATUS_COLORS.needs_work.soft, color: STATUS_COLORS.needs_work.text }}>Needs work</span>
               <span className="rounded-full px-2.5 py-1" style={{ background: STATUS_COLORS.needs_improvement.soft, color: STATUS_COLORS.needs_improvement.text }}>

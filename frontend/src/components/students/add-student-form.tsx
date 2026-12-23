@@ -287,11 +287,11 @@ export function AddStudentForm() {
             </div>
             <div className="relative mt-[18px] grid grid-cols-2 gap-2.5">
               <div className="rounded-[14px] bg-on-dark-tint px-3 py-2.5">
-                <div className="text-[11px] text-on-dark-accent">كود الطالب</div>
+                <div className="text-xs text-on-dark-accent">كود الطالب</div>
                 <div className="font-num text-xl font-bold tracking-[1px]" dir="ltr">{showSaved ? saved.student.student_code : "—"}</div>
               </div>
               <div className="rounded-[14px] bg-on-dark-tint px-3 py-2.5">
-                <div className="text-[11px] text-on-dark-accent">كلمة السر المؤقتة</div>
+                <div className="text-xs text-on-dark-accent">كلمة السر المؤقتة</div>
                 <div className="font-num text-xl font-bold tracking-[1px]" dir="ltr">{showSaved ? saved.password ?? "—" : "—"}</div>
               </div>
             </div>

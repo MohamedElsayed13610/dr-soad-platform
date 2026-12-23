@@ -17,7 +17,7 @@ from app.services import lessons as lessons_svc
 from app.services import live_sessions as live_svc
 from app.services import student_exams as exams_svc
 from app.services.access import effective_subscription_status, load_student_access, subscription_allows_access
-from app.schemas.dashboard import AccessBlockedOut, AttendanceSummaryOut, DashboardOut, DashboardStudentOut
+from app.schemas.dashboard import AccessBlockedOut, AttendanceSummaryOut, DashboardOut, DashboardStudentOut, NextLessonOut
 from app.schemas.student_exams import Result, StudentExamCard
 from app.services.exam_scope import scored
 
@@ -65,6 +65,8 @@ def get_dashboard(db: Session, academy_id: int, user: User) -> DashboardOut:
     blocked = _access_blocked(user, profile)
 
     courses = [] if blocked else lessons_svc.list_course_cards(db, user, access)
+    # R6 «كمّل»: the first unfinished lesson of her own stage (the «الدروس» order).
+    upcoming, seen, total = (None, 0, 0) if blocked else lessons_svc.next_lesson(db, user, access)
     known_titles = {c.id: c.title for c in courses}  # sessions and exams reuse these, no second lookup
     sessions = [] if blocked else live_svc.list_my_sessions(db, academy_id, user, None, access, known_titles)
     now = utcnow()
@@ -91,4 +93,9 @@ def get_dashboard(db: Session, academy_id: int, user: User) -> DashboardOut:
         unread_notifications=unread,
         recent_results=_recent_results(db, user.id),
         points=None if blocked else group_points.student_points_card(db, user, access.group_ids, {c.id: c for c in courses}),
+        next_lesson=NextLessonOut(
+            id=upcoming.id, number=upcoming.number, title=upcoming.title, unit=upcoming.unit, state=upcoming.state, percent=upcoming.percent,
+        ) if upcoming else None,
+        lessons_seen=seen,
+        lessons_total=total,
     )

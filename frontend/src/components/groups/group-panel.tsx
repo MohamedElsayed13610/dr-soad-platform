@@ -76,7 +76,7 @@ function MemberRow({ row, index, groupId }: { row: StandingRow; index: number; g
         </span>
         <span className="truncate text-sm">{row.full_name}</span>
       </Link>
-      <span className={cn("rounded-full px-2 py-0.5 text-[11px]", scoreTone(row.score_percent))} dir="ltr" title="متوسط الامتحانات">
+      <span className={cn("rounded-full px-2 py-0.5 text-xs", scoreTone(row.score_percent))} dir="ltr" title="متوسط الامتحانات">
         {percentText(row.score_percent)}
       </span>
       {editing ? (
@@ -245,15 +245,15 @@ export function GroupPanel({ groupId, groups }: { groupId: number; groups: Group
       <div className="mt-4 grid grid-cols-3 gap-2">
         <div className="rounded-2xl bg-primary-soft p-3 text-center">
           <div className="font-num text-[22px] font-bold">{group.members_count}</div>
-          <div className="text-[11px] text-text-muted">طالب</div>
+          <div className="text-xs text-text-muted">طالب</div>
         </div>
         <div className="rounded-2xl bg-success-soft p-3 text-center text-success-fg">
           <div className="font-num text-[22px] font-bold" dir="ltr">{percentText(group.attendance_percent)}</div>
-          <div className="text-[11px]">حضور</div>
+          <div className="text-xs">حضور</div>
         </div>
         <div className="rounded-2xl bg-violet-soft p-3 text-center text-violet-fg">
           <div className="font-num text-[22px] font-bold" dir="ltr">{percentText(group.average_percent)}</div>
-          <div className="text-[11px]">متوسط</div>
+          <div className="text-xs">متوسط</div>
         </div>
       </div>
 

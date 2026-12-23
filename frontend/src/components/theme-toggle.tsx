@@ -13,7 +13,8 @@ function getStored(): "light" | "dark" | null {
   }
 }
 
-export function ThemeToggle({ className }: { className?: string } = {}) {
+/** `labelled` shows the words next to the icon (the student's file, R6) instead of an icon-only button. */
+export function ThemeToggle({ className, labelled }: { className?: string; labelled?: boolean } = {}) {
   const [theme, setTheme] = useState<"light" | "dark" | null>(null);
 
   useEffect(() => {
@@ -41,10 +42,11 @@ export function ThemeToggle({ className }: { className?: string } = {}) {
     <button
       type="button"
       onClick={toggle}
-      aria-label="تبديل الوضع الليلي"
+      aria-label={labelled ? undefined : "تبديل الوضع الليلي"}
       className={className ?? "flex size-10 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-2 hover:text-text"}
     >
-      {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
+      {theme === "dark" ? <Sun size={19} aria-hidden /> : <Moon size={19} aria-hidden />}
+      {labelled ? (theme === "dark" ? "خلّيها فاتحة" : "خلّيها غامقة") : null}
     </button>
   );
 }

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BookX, ChartNoAxesColumn, House, LogOut, PlayCircle, Radio, ScrollText, UserRound } from "lucide-react";
-import { type ComponentType } from "react";
+import { Bell, BookX, ChartNoAxesColumn, Ellipsis, House, LogOut, PlayCircle, Radio, ScrollText, UserRound } from "lucide-react";
+import { useId, useState, type ComponentType } from "react";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLogout, useMe } from "@/hooks/use-auth";
 import { useCachedDashboard } from "@/hooks/use-dashboard";
-import { pillOnCurrent } from "@/lib/motion";
+import { pillOnCurrent, pillOnDock } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>; also?: string[] };
 
@@ -22,6 +23,9 @@ const dock: NavItem[] = [
   { href: "/analytics", label: "تحليلاتي", icon: ChartNoAxesColumn },
   { href: "/profile", label: "حسابي", icon: UserRound },
 ];
+// Phones (PHASE-R R6): the first four, and «المزيد» opens the rest above the dock (design v2 `dockM`).
+const dockMain = dock.slice(0, 4);
+const dockMore = dock.slice(4);
 
 const circle =
   "relative flex size-11 items-center justify-center rounded-full border border-border bg-surface text-text transition-colors hover:border-accent";
@@ -36,6 +40,11 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
 
   const under = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const isActive = (item: NavItem) => under(item.href) || (item.also ?? []).some(under);
+  // Open only on the page it was opened on, so going anywhere closes it.
+  const [moreOn, setMoreOn] = useState<string | null>(null);
+  const moreOpen = moreOn === pathname;
+  const moreId = useId();
+  const inMore = dockMore.some(isActive);
 
   return (
     <div className="ds-wash min-h-dvh">
@@ -67,7 +76,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
       <nav
         ref={pillOnCurrent}
         aria-label="القائمة"
-        className="fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-16px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-[28px] border border-rail-line bg-dock p-2 shadow-[var(--dock-shadow)] backdrop-blur-[16px] sm:bottom-6 sm:gap-1.5 sm:p-2.5"
+        className="fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-16px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-[28px] border border-rail-line bg-dock p-2 shadow-[var(--dock-shadow)] backdrop-blur-[16px] max-sm:hidden sm:bottom-6 sm:gap-1.5 sm:p-2.5"
         style={{ marginBottom: "env(safe-area-inset-bottom)" }}
       >
         {/* The highlight is the item's ::before (ds-pill), so it slides between items (R5.4). */}
@@ -78,7 +87,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`ds-pill ds-tap flex shrink-0 flex-col items-center gap-1 rounded-[20px] px-2.5 py-2.5 text-[11px] transition-[transform,translate,scale,background] duration-[250ms] ease-[var(--ease)] hover:-translate-y-2.5 hover:scale-[1.12] sm:px-[13px] sm:text-xs ${
+              className={`ds-pill ds-tap flex shrink-0 flex-col items-center gap-1 rounded-[20px] px-2.5 py-2.5 text-xs transition-[transform,translate,scale,background] duration-[250ms] ease-[var(--ease)] hover:-translate-y-2.5 hover:scale-[1.12] sm:px-[13px] ${
                 active ? "text-on-accent" : "text-rail-muted hover:bg-rail-hover hover:text-rail-fg"
               }`}
             >
@@ -87,6 +96,77 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
             </Link>
           );
         })}
+      </nav>
+
+      {/* Phones: four items and «المزيد», the whole width (design v2 `dk-mob`). */}
+      {moreOpen ? <div aria-hidden className="fixed inset-0 z-20 sm:hidden" onClick={() => setMoreOn(null)} /> : null}
+      <nav
+        ref={pillOnDock}
+        aria-label="القائمة"
+        className="fixed inset-x-3 bottom-3 z-30 flex gap-0.5 rounded-[24px] border border-rail-line bg-dock p-2 shadow-[var(--dock-shadow)] backdrop-blur-[16px] sm:hidden"
+        style={{ marginBottom: "env(safe-area-inset-bottom)" }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && moreOpen) setMoreOn(null);
+        }}
+      >
+        {dockMain.map((item) => {
+          const active = isActive(item);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "ds-pill ds-tap flex min-h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[16px] text-xs font-semibold transition-[transform,scale] duration-200",
+                active ? "text-on-accent" : "text-rail-muted",
+              )}
+            >
+              <item.icon size={20} aria-hidden />
+              {item.label}
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          aria-expanded={moreOpen}
+          aria-controls={moreId}
+          aria-current={inMore ? "true" : undefined}
+          onClick={() => setMoreOn(moreOpen ? null : pathname)}
+          className={cn(
+            "ds-pill ds-tap flex min-h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[16px] text-xs font-semibold transition-[transform,scale,background] duration-200",
+            inMore ? "text-on-accent" : moreOpen ? "bg-surface-2 text-text" : "text-rail-muted",
+          )}
+        >
+          <Ellipsis size={20} aria-hidden />
+          المزيد
+        </button>
+        {moreOpen ? (
+          <ul
+            id={moreId}
+            aria-label="باقي القائمة"
+            className="ds-rise absolute inset-x-0 bottom-[calc(100%+8px)] flex flex-col gap-0.5 rounded-[22px] border border-rail-line bg-dock p-2 shadow-[var(--dock-shadow)] backdrop-blur-[16px]"
+          >
+            {dockMore.map((item) => {
+              const active = isActive(item);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setMoreOn(null)}
+                    className={cn(
+                      "flex min-h-[50px] items-center gap-3 rounded-[15px] px-4 text-base font-semibold",
+                      active ? "bg-accent text-on-accent" : "text-text hover:bg-rail-hover",
+                    )}
+                  >
+                    <item.icon size={20} aria-hidden />
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
       </nav>
     </div>
   );

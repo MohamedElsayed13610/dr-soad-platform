@@ -40,7 +40,7 @@ export default function StudentLivePage() {
       </div>
     );
   }
-  if (error || !data) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل الحصص"} onRetry={() => refetch()} />;
+  if (error || !data) return <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الحصص، جرّب تاني"} onRetry={() => refetch()} />;
   return <LiveScreen page={data} refetch={refetch} />;
 }
 
@@ -63,8 +63,8 @@ function LiveScreen({ page, refetch }: { page: LivePage; refetch: () => void }) 
   return (
     <div>
       <header>
-        <div className="text-sm font-semibold text-accent">الحصص اللايف</div>
-        <h1 className="mt-1 text-[26px] font-bold sm:text-[32px]"><bdi dir="rtl">{title}</bdi></h1>
+        <div className="text-sm font-semibold text-text-muted">الحصص اللايف</div>
+        <h1 className="mt-1 font-display text-[34px] font-normal leading-tight sm:text-[44px]"><bdi dir="rtl">{title}</bdi></h1>
       </header>
 
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
@@ -132,7 +132,7 @@ function Hero({ page, now }: { page: LivePage; now: number }) {
                 {countdown(next.starts_at, now).map((c) => (
                   <div key={c.l} className="min-w-[70px] rounded-2xl bg-[rgba(252,239,243,.08)] p-2.5 text-center">
                     <div className="font-num text-[30px] font-bold leading-tight">{c.v}</div>
-                    <div className="text-[11px] text-[#F3B6C6]">{c.l}</div>
+                    <div className="text-xs text-[#F3B6C6]">{c.l}</div>
                   </div>
                 ))}
               </div>
@@ -280,7 +280,7 @@ function Past({ page }: { page: LivePage }) {
                   {pastLabel(p.status, p.minutes_late)}
                 </span>
                 {href ? (
-                  <a href={href} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 justify-self-end text-[13px] text-accent hover:underline sm:justify-self-start">
+                  <a href={href} target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-1.5 justify-self-end text-[13px] font-semibold text-primary-soft-fg underline-offset-4 hover:underline sm:justify-self-start">
                     <PlayCircle size={15} aria-hidden /> شوف التسجيل
                   </a>
                 ) : (

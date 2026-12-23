@@ -1,59 +1,96 @@
 "use client";
 
 import Link from "next/link";
-import { IdCard, KeyRound, Mail, UserRound } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { KeyRound, LogOut } from "lucide-react";
+import type { ReactNode } from "react";
+import { FileHeader } from "@/components/objects/file-header";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useMe } from "@/hooks/use-auth";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { useLogout } from "@/hooks/use-auth";
+import { useMyProfile } from "@/hooks/use-dashboard";
+import { ApiError } from "@/lib/api";
+import { groupPair } from "@/lib/object-palette";
+import { subscriptionChip } from "@/lib/student-profile";
 
-// Full profile editing (guardian phone, notification prefs, etc.) ships in a later phase. For now
-// this is the entry point for the optional, self-service "change password" flow.
+const row = "ds-press flex min-h-[52px] w-full items-center gap-3 rounded-2xl bg-surface-2 px-4 text-[15px] font-semibold";
+
+/** The student's own file (PHASE-R R6): who she is, her group and stage, her phones (the guardian's
+ *  is read-only: the admin changes it, it also opens the parent portal), and her account. */
 export default function ProfilePage() {
-  const { data: me, isLoading } = useMe();
+  const { data: me, isLoading, error, refetch } = useMyProfile();
+  const logout = useLogout();
 
+  if (error) return <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل ملفك، جرّب تاني"} onRetry={() => refetch()} />;
+  if (isLoading || !me) {
+    return (
+      <div aria-busy="true" className="mx-auto flex max-w-[860px] flex-col gap-4">
+        <Skeleton className="h-52 w-full rounded-[30px]" />
+        <Skeleton className="h-48 w-full rounded-[24px]" />
+      </div>
+    );
+  }
+
+  const chip = subscriptionChip(me.subscription_status, me.subscription_expires_at);
   return (
-    <div>
-      <h1 className="text-h1">الملف الشخصي</h1>
-
-      {isLoading ? (
-        <Skeleton className="mt-6 h-32 w-full max-w-md" />
-      ) : me ? (
-        <div className="mt-6 flex max-w-md flex-col gap-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <UserRound size={18} /> {me.full_name}
-              </CardTitle>
-              {me.grade_level ? <CardDescription>{me.grade_level}</CardDescription> : null}
-            </CardHeader>
-            <div className="flex flex-col gap-2 text-body-sm text-text-muted">
-              {me.student_code ? (
-                <span className="flex items-center gap-2 ltr">
-                  <IdCard size={15} /> {me.student_code}
-                </span>
-              ) : null}
-              {me.email ? (
-                <span className="flex items-center gap-2 ltr">
-                  <Mail size={15} /> {me.email}
-                </span>
-              ) : null}
-            </div>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <KeyRound size={18} /> الأمان
-              </CardTitle>
-              <CardDescription>غيّر كلمة مرورك في أي وقت تحب.</CardDescription>
-            </CardHeader>
-            <Button asChild variant="secondary">
-              <Link href="/change-password">تغيير كلمة المرور</Link>
-            </Button>
-          </Card>
+    <div className="mx-auto flex max-w-[860px] flex-col gap-4">
+      <FileHeader label="ملفي" tag={me.student_code ?? undefined} pair={groupPair(me.group_color)} title={me.full_name}>
+        <div className="flex flex-wrap gap-2 text-sm">
+          {me.group_name ? (
+            <span className="rounded-full bg-white/20 px-3 py-1">
+              جروب <bdi>{me.group_name}</bdi>
+            </span>
+          ) : (
+            <span className="rounded-full bg-white/20 px-3 py-1">لسه مش في جروب</span>
+          )}
+          {me.stage_label ? (
+            <span dir="ltr" className="rounded-full bg-white/20 px-3 py-1">{me.stage_label}</span>
+          ) : null}
+          <span className="rounded-full bg-white/90 px-3 py-1 font-semibold text-[#210A28]">الاشتراك {chip.text}</span>
         </div>
-      ) : null}
+      </FileHeader>
+
+      <Panel title="بياناتي">
+        <dl className="grid gap-2.5 sm:grid-cols-2">
+          <Fact name="الكود" value={me.student_code} ltr />
+          <Fact name="رقمك" value={me.phone} ltr />
+          <Fact name="رقم ولي الأمر" value={me.guardian_phone} ltr note="لو عايز تغيّره كلّم د. سعاد" />
+          {me.address ? <Fact name="العنوان" value={me.address} /> : null}
+        </dl>
+      </Panel>
+
+      <Panel title="حسابي">
+        <div className="grid gap-2.5 sm:grid-cols-3">
+          <Link href="/change-password" className={row}>
+            <KeyRound size={19} aria-hidden /> غيّر الباسورد
+          </Link>
+          <ThemeToggle labelled className={row} />
+          <button type="button" onClick={() => logout.mutate()} className={`${row} text-danger-fg`}>
+            <LogOut size={19} aria-hidden /> اخرج من حسابك
+          </button>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-[24px] border border-border bg-surface p-[18px] shadow-[var(--shadow-1)] sm:p-[22px]">
+      <h2 className="mb-3 font-display text-2xl font-normal">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Fact({ name, value, ltr, note }: { name: string; value: string | null | undefined; ltr?: boolean; note?: string }) {
+  return (
+    <div className="rounded-2xl bg-surface-2 px-4 py-3">
+      <dt className="text-xs text-text-muted">{name}</dt>
+      <dd dir={ltr ? "ltr" : undefined} className={ltr ? "text-right font-num text-base font-bold" : "text-base font-bold"}>
+        {value || "—"}
+      </dd>
+      {note ? <p className="mt-0.5 text-xs text-text-muted">{note}</p> : null}
     </div>
   );
 }

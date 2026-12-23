@@ -4,21 +4,14 @@ import { MessageCircle } from "lucide-react";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GroupBoard } from "@/components/student-home/group-board";
-import { ContinueCard, CoursesCard, NextExamCard, ResultsCard } from "@/components/student-home/home-cards";
+import { ContinueCard, NextExamCard, ResultsCard } from "@/components/student-home/home-cards";
 import { PointsCard } from "@/components/student-home/points-card";
 import { StageHero } from "@/components/student-home/stage-hero";
 import { useBranding } from "@/hooks/use-branding";
 import { useDashboard } from "@/hooks/use-dashboard";
 import { useMe } from "@/hooks/use-auth";
 import { ApiError } from "@/lib/api";
-import { safeHref } from "@/lib/safe-url";
-import type { AccessBlockedReason } from "@/lib/types";
-
-const ACCESS_BLOCKED_MESSAGE: Record<AccessBlockedReason, string> = {
-  subscription_expired: "انتهى اشتراكك — تواصل معنا لتجديده والوصول لكل الدروس.",
-  subscription_pending: "اشتراكك قيد المراجعة حاليًا — هيتفعّل قريبًا.",
-  subscription_suspended: "تم إيقاف اشتراكك مؤقتًا — تواصل مع الإدارة.",
-};
+import { ACCESS_BLOCKED, blockedAsk } from "@/lib/student-home";
 
 /** Student home (design/Student-Home.dc.html): current stage, group points and stickers, group board,
  *  next quiz / mock, latest results, where to continue. Goal + countdown (P7), average and
@@ -29,7 +22,7 @@ export default function DashboardPage() {
   const { data, isLoading, error, refetch } = useDashboard();
   const firstName = me?.full_name.split(" ")[0] ?? "";
 
-  if (error) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل الرئيسية"} onRetry={() => refetch()} />;
+  if (error) return <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الرئيسية، جرّب تاني"} onRetry={() => refetch()} />;
 
   if (isLoading || !data) {
     return (
@@ -42,19 +35,21 @@ export default function DashboardPage() {
   }
 
   if (data.access_blocked) {
+    const reason = data.access_blocked.reason;
+    const ask = blockedAsk(reason, me?.full_name ?? "", me?.student_code, branding?.whatsapp_url);
     return (
       <div className="flex flex-col gap-5">
-        <h1 className="text-h1">أهلاً {firstName}</h1>
-        <div className="flex flex-col items-center gap-3 rounded-[30px] border border-warning-soft bg-warning-soft px-6 py-10 text-center">
-          <p className="text-body-lg text-warning-fg">{ACCESS_BLOCKED_MESSAGE[data.access_blocked.reason]}</p>
-          {branding?.whatsapp_url ? (
+        <h1 className="font-display text-[40px] font-normal leading-tight">أهلاً {firstName}</h1>
+        <div className="flex flex-col items-center gap-4 rounded-[30px] border border-warning-soft bg-warning-soft px-6 py-10 text-center">
+          <p className="text-lg font-semibold text-warning-fg">{ACCESS_BLOCKED[reason].text}</p>
+          {ask ? (
             <a
-              href={safeHref(branding.whatsapp_url)}
+              href={ask}
               target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-body-sm font-medium text-primary-fg hover:bg-primary-hover"
+              rel="noopener noreferrer"
+              className="ds-press flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-fg"
             >
-              <MessageCircle size={16} /> تواصل عبر واتساب
+              <MessageCircle size={17} aria-hidden /> كلّم د. سعاد على واتساب
             </a>
           ) : null}
         </div>
@@ -79,8 +74,13 @@ export default function DashboardPage() {
       ) : null}
       {data.next_exam ? <NextExamCard exam={data.next_exam} stage={stage} /> : null}
       {data.recent_results.length ? <ResultsCard results={data.recent_results} stage={stage} /> : null}
-      <ContinueCard course={current} session={data.next_session} attendance={data.attendance} />
-      <CoursesCard courses={data.courses} />
+      <ContinueCard
+        lesson={data.next_lesson}
+        seen={data.lessons_seen ?? 0}
+        total={data.lessons_total ?? 0}
+        session={data.next_session}
+        attendance={data.attendance}
+      />
     </div>
   );
 }

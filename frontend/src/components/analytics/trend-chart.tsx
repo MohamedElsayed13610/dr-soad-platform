@@ -100,7 +100,7 @@ export function TrendChart({ stage, points, max }: { stage: AnalyticsStage; poin
             <g className="stroke-border" strokeWidth={1}>
               {ticks.map((t) => <path key={t} d={`M${LEFT} ${y(t)}H${width - 10}`} />)}
             </g>
-            <g className="fill-text-muted font-num" fontSize={11}>
+            <g className="fill-text-muted font-num" fontSize={12}>
               {ticks.map((t) => (
                 <text key={t} x={LEFT - 8} y={y(t) + 4} textAnchor="end">{format(t)}</text>
               ))}
@@ -121,7 +121,7 @@ export function TrendChart({ stage, points, max }: { stage: AnalyticsStage; poin
                 {format(shown.value)}
               </text>
             ) : null}
-            <g className="fill-text-muted" fontSize={11}>
+            <g className="fill-text-muted" fontSize={12}>
               {points.map((p, i) =>
                 i % every === 0 || i === points.length - 1 ? (
                   <text key={p.attempt_id} x={x(i)} y={H - 18} textAnchor="middle" direction="rtl">{`${word} ${i + 1}`}</text>

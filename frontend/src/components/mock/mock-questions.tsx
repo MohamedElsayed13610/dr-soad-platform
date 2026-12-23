@@ -189,9 +189,9 @@ function Images({ exam, size, locked }: { exam: AdminExamDetail; size: number; l
                 // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
                 <img src={q.image_url} alt={`سؤال ${q.position}`} loading="lazy" className="h-[72px] w-full bg-white object-contain" />
               ) : (
-                <div dir="ltr" className="h-[72px] overflow-hidden p-1.5 text-[10px] text-paper-ink">{q.prompt_text}</div>
+                <div dir="ltr" className="h-[72px] overflow-hidden p-1.5 text-xs text-paper-ink">{q.prompt_text}</div>
               )}
-              <span className="absolute start-1 top-1 rounded-md bg-deep/85 px-1.5 font-num text-[11px] text-on-dark">{q.position}</span>
+              <span className="absolute start-1 top-1 rounded-md bg-deep/85 px-1.5 font-num text-xs text-on-dark">{q.position}</span>
               {!locked ? (
                 <button
                   type="button"
@@ -352,7 +352,7 @@ function Lessons({ exam }: { exam: AdminExamDetail }) {
                 <li
                   key={q.id}
                   title={`س ${q.position} · ${name(q.lesson_id)}`}
-                  className={cn("flex h-[26px] items-center justify-center rounded-md font-num text-[10px]", q.lesson_id ? cn(tone(q.lesson_id), "text-white") : "border border-dashed border-border-strong text-text-muted")}
+                  className={cn("flex h-[26px] items-center justify-center rounded-md font-num text-xs", q.lesson_id ? cn(tone(q.lesson_id), "text-white") : "border border-dashed border-border-strong text-text-muted")}
                 >
                   {q.position}
                 </li>

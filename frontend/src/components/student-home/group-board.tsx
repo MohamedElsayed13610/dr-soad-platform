@@ -59,7 +59,7 @@ export function GroupBoard({ card }: { card: PointsCardOut }) {
                 {row.full_name}
                 {row.is_me ? " (إنت)" : ""}
               </span>
-              <span className={cn("text-[11px]", trendClass(row.trend))} title="مقارنة ببداية الأسبوع">
+              <span className={cn("text-xs", trendClass(row.trend))} title="مقارنة ببداية الأسبوع">
                 {trendText(row.trend)}
               </span>
               <strong className="text-left font-num text-[15px] text-primary-soft-fg">{row.points.toLocaleString("en-US")}</strong>

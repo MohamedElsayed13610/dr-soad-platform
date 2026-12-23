@@ -7,7 +7,7 @@ re-checking who's asking. Watched / complete comes from lesson_watch (services/l
 from __future__ import annotations
 
 from fastapi import Request
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import settings
@@ -181,6 +181,30 @@ def my_lessons(db: Session, user: User) -> MyLessonsOut:
         lessons=own, review=review, seen=sum(1 for c in own if c.state == "done"), total=len(own),
         lesson_points=points_svc.values(db, user.academy_id).lesson,
     )
+
+
+def next_lesson(db: Session, user: User, access: StudentAccess) -> tuple[LessonCardOut | None, int, int]:
+    """The home's «كمّل» (PHASE-R R6): the first lesson of her own stage she hasn't finished, in the
+    «الدروس» order, with how many of them she has seen. One query on top of the loaded access."""
+    own = sorted(access.course_ids - access.review_course_ids) if access.subscription_ok else []
+    if not own:
+        return None, 0, 0
+    rows = db.execute(
+        select(Lesson, Section.title, LessonWatch)
+        .join(Section, Section.id == Lesson.section_id)
+        .join(Course, Course.id == Section.course_id)
+        .outerjoin(LessonWatch, and_(LessonWatch.lesson_id == Lesson.id, LessonWatch.user_id == user.id))
+        .where(Section.course_id.in_(own), Course.is_published.is_(True))
+        .order_by(Course.id, Section.position, Section.id, Lesson.position, Lesson.id)
+    ).all()
+    upcoming: LessonCardOut | None = None
+    seen = 0
+    for number, (lesson, unit, watch) in enumerate(rows, start=1):
+        if watch is not None and watch.first_completed_at:
+            seen += 1
+        elif upcoming is None:
+            upcoming = _card(lesson, unit, number, watch, counts=True)
+    return upcoming, seen, len(rows)
 
 
 def _student_lesson(db: Session, user: User, lesson_id: int) -> tuple[Lesson, Course, bool]:

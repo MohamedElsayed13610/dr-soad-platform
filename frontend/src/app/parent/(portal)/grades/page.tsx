@@ -18,7 +18,7 @@ export default function ParentGradesPage() {
         ) : (
           <p className="mt-2 text-[13px] text-text-muted">لسه مفيش امتحانات اتحلّت.</p>
         )}
-        <p className="mt-3 text-[11px] leading-[1.6] text-text-muted">الموك بيظهر بالدرجة من 800، والكويز بالنقط.</p>
+        <p className="mt-3 text-xs leading-[1.6] text-text-muted">الموك بيظهر بالدرجة من 800، والكويز بالنقط.</p>
       </section>
     </>
   );

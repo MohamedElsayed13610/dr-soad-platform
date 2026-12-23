@@ -75,6 +75,8 @@ function slidingPill(selector: string) {
 
 export const pillOnCurrent = slidingPill('[aria-current="page"]');
 export const pillOnSelected = slidingPill('[aria-selected="true"]');
+/** The phone dock: a page link, or «المزيد» standing for the page under it (`aria-current="true"`). */
+export const pillOnDock = slidingPill('.ds-pill:is([aria-current="page"], [aria-current="true"])');
 
 /*
  * Card → hero (PHASE-R R5.4, "FLIP as in the prototypes": design v2 Main / Lessons `hero`). Clicking a

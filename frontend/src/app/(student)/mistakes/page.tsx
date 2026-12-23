@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 export default function MistakesPage() {
   const { data, isLoading, error, refetch } = useMistakes();
 
-  if (error) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل أخطائك"} onRetry={() => refetch()} />;
+  if (error) return <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل أخطائك، جرّب تاني"} onRetry={() => refetch()} />;
   if (isLoading || !data) {
     return (
       <div>
@@ -77,8 +77,8 @@ function Header({ data }: { data: MistakesOut }) {
   return (
     <header className="flex flex-wrap items-end gap-4">
       <div className="min-w-0 flex-1">
-        <div className="text-sm font-semibold text-accent">أخطائي</div>
-        <h1 className="mt-1 text-[26px] font-bold sm:text-[32px]">{headline(data.open_count)}</h1>
+        <div className="text-sm font-semibold text-text-muted">أخطائي</div>
+        <h1 className="mt-1 font-display text-[34px] font-normal leading-tight sm:text-[44px]">{headline(data.open_count)}</h1>
         <p className="mt-1 text-[13px] text-text-muted">كل سؤال بتغلط فيه في أي امتحان بييجي هنا · لما تحله صح مرتين بيخرج لوحده</p>
       </div>
       <div className="flex gap-2.5">
@@ -93,7 +93,7 @@ function Counter({ value, label, className }: { value: number; label: string; cl
   return (
     <div className={cn("rounded-[18px] px-4 py-2.5 text-center", className)}>
       <div className="font-num text-2xl font-bold">{value}</div>
-      <div className="text-[11px]">{label}</div>
+      <div className="text-xs">{label}</div>
     </div>
   );
 }
@@ -132,7 +132,7 @@ function PracticeCard({ lessons }: { lessons: MistakeLesson[] }) {
               aria-pressed={on}
               onClick={() => setPicked(toggle(ids, l.lesson_id))}
               className={cn(
-                "ds-press h-[34px] rounded-full border px-3 text-xs transition-colors",
+                "ds-press min-h-11 rounded-full border px-3.5 text-sm transition-colors",
                 on ? "border-accent bg-accent text-on-accent" : "border-on-dark-line bg-on-dark-tint text-on-dark hover:border-on-dark-accent",
               )}
             >
@@ -155,7 +155,7 @@ function PracticeCard({ lessons }: { lessons: MistakeLesson[] }) {
           step={1}
           value={count}
           onChange={(e) => setWanted(Number(e.target.value))}
-          className="w-full accent-accent"
+          className="h-11 w-full accent-accent"
         />
       </label>
       <div className="relative text-xs text-on-dark-accent">متاح {max} سؤال من الدروس اللي اخترتها</div>

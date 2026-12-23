@@ -81,7 +81,7 @@ function Disclosure({ label, open, onToggle, panelId }: { label: string; open: b
       aria-expanded={open}
       aria-controls={panelId}
       onClick={onToggle}
-      className="inline-flex min-h-9 items-center gap-1.5 rounded-full text-sm font-semibold text-primary-soft-fg underline-offset-4 hover:underline"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-full text-sm font-semibold text-primary-soft-fg underline-offset-4 hover:underline"
     >
       {label}
       <ChevronDown size={16} aria-hidden className={cn("transition-transform duration-200", open && "rotate-180")} />

@@ -80,7 +80,7 @@ export function PointsCard({ card }: { card: PointsCardOut }) {
                 >
                   {s.name}
                 </span>
-                <span className="font-num text-[11px] text-text-muted">{s.unlocked ? "اتفتح" : `${s.threshold.toLocaleString("en-US")} نقطة`}</span>
+                <span className="font-num text-xs text-text-muted">{s.unlocked ? "اتفتح" : `${s.threshold.toLocaleString("en-US")} نقطة`}</span>
               </li>
             );
           })}

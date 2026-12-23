@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { ArrowLeft, PlayCircle } from "lucide-react";
 import { cairoDayMonth, cairoWeekdayTime, formatCairo } from "@/lib/cairo-time";
-import { courseTag } from "@/lib/courses";
 import { scoreTone } from "@/lib/stickers";
 import { cn } from "@/lib/utils";
 import type { CourseStage } from "@/lib/courses";
-import type { AttendanceSummaryOut, CourseCard, ExamResult, LiveSessionCard, StudentExamCard } from "@/lib/types";
+import { morphCard, morphName } from "@/lib/motion";
+import type { AttendanceSummaryOut, ExamResult, LiveSessionCard, NextLessonOut, StudentExamCard } from "@/lib/types";
 
 const TONE: Record<ReturnType<typeof scoreTone>, string> = {
   success: "bg-success-soft text-success-fg",
@@ -76,96 +76,77 @@ export function ResultsCard({ results, stage }: { results: ExamResult[]; stage: 
   );
 }
 
-/** "كمّل من مكانك": the current course's progress and the next live session. */
+/** «كمّل من مكانك» (PHASE-R R6): the next lesson notebook of her stage, and the next live session. */
 export function ContinueCard({
-  course,
+  lesson,
+  seen,
+  total,
   session,
   attendance,
 }: {
-  course: CourseCard | undefined;
+  lesson: NextLessonOut | null | undefined;
+  seen: number;
+  total: number;
   session: LiveSessionCard | null;
   attendance: AttendanceSummaryOut;
 }) {
-  if (!course && !session) return null;
-  const done = course ? course.completed_count >= course.lesson_count : false;
+  if (!total && !session) return null;
   return (
-    <section aria-label="كمّل من مكانك" className={cn(card, "bg-primary-soft p-[26px] lg:col-span-5")}>
-      <h2 className="text-[17px] font-semibold">كمّل من مكانك</h2>
-      {course ? (
-        <Link href="/lessons" className="mt-4 flex items-center gap-3.5 rounded-[22px] bg-[var(--theme-bg)] p-[18px] text-on-dark">
-          <span className="flex size-[52px] flex-none items-center justify-center rounded-2xl bg-accent text-on-accent">
-            <PlayCircle size={24} aria-hidden />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-semibold">
-              <bdi dir="ltr">{course.title}</bdi>
+    <section aria-label="كمّل من مكانك" className={cn(card, "bg-primary-soft p-[22px] sm:p-[26px] lg:col-span-12")}>
+      <h2 className="font-display text-2xl font-normal">كمّل من مكانك</h2>
+      <div className="mt-4 grid gap-3.5 lg:grid-cols-2">
+        {total ? (
+          <Link
+            href={lesson ? `/lessons/${lesson.id}` : "/lessons"}
+            onClick={lesson ? morphCard(morphName("lesson", lesson.id)) : undefined}
+            className="flex items-center gap-3.5 rounded-[22px] bg-[var(--theme-bg)] p-[18px] text-on-dark"
+          >
+            <span className="flex size-[52px] flex-none items-center justify-center rounded-2xl bg-accent text-on-accent">
+              <PlayCircle size={24} aria-hidden />
             </span>
-            <span className="block text-xs text-on-dark-muted">
-              {done ? "خلصت كل الدروس" : `الدرس ${course.completed_count + 1} من ${course.lesson_count}`}
+            <span className="min-w-0 flex-1">
+              {lesson ? (
+                <>
+                  <span dir="ltr" className="block truncate text-right text-[15px] font-semibold">
+                    Lesson {lesson.number} · {lesson.title}
+                  </span>
+                  <span className="block text-xs text-on-dark-muted">
+                    {lesson.state === "mid" ? `وقفت عند ${lesson.percent}%، كمّل من مكانك` : "الدرس الجاي"}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="block text-[15px] font-semibold">خلصت كل دروس مرحلتك</span>
+                  <span className="block text-xs text-on-dark-muted">تقدر تراجع أي درس من «الدروس»</span>
+                </>
+              )}
+              <span className="mt-2 flex items-center gap-2 text-xs text-on-dark-muted">
+                <span aria-hidden className="block h-1.5 flex-1 rounded-full bg-on-dark-line">
+                  <span className="block h-1.5 rounded-full bg-on-dark-accent" style={{ width: `${Math.round((100 * seen) / total)}%` }} />
+                </span>
+                <span className="flex-none">شفت {seen} من {total}</span>
+              </span>
             </span>
-            <span className="mt-2 block h-1.5 rounded-full bg-on-dark-line">
-              <span className="block h-1.5 rounded-full bg-on-dark-accent" style={{ width: `${Math.min(100, course.progress)}%` }} />
+          </Link>
+        ) : null}
+        {session ? (
+          <Link href="/live" className="flex items-center gap-3 rounded-[18px] bg-surface p-3.5">
+            <span className="flex size-12 flex-none flex-col items-center justify-center rounded-[14px] bg-primary-soft text-xs leading-none text-primary-soft-fg">
+              <strong className="font-num text-[17px] text-text">{cairoDayMonth(session.starts_at).day}</strong>
+              {cairoDayMonth(session.starts_at).month}
             </span>
-          </span>
-        </Link>
-      ) : null}
-      {session ? (
-        <Link href="/live" className="mt-3.5 flex items-center gap-3 rounded-[18px] bg-surface p-3.5">
-          <span className="flex size-11 flex-none flex-col items-center justify-center rounded-[14px] bg-primary-soft text-[11px] leading-none text-accent">
-            <strong className="font-num text-[17px] text-text">{cairoDayMonth(session.starts_at).day}</strong>
-            {cairoDayMonth(session.starts_at).month}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium">
-              <bdi dir="ltr">{session.title}</bdi>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">
+                <bdi dir="ltr">{session.title}</bdi>
+              </span>
+              <span className="block text-xs text-text-muted">{cairoWeekdayTime(session.starts_at)} · لايف على المنصة</span>
             </span>
-            <span className="block text-xs text-text-muted">{cairoWeekdayTime(session.starts_at)} · لايف على المنصة</span>
-          </span>
-          {attendance.total > 0 ? (
-            <span className="flex-none rounded-full bg-success-soft px-2.5 py-1 text-xs text-success-fg">حضورك {attendance.rate}%</span>
-          ) : null}
-        </Link>
-      ) : null}
-    </section>
-  );
-}
-
-/** The student's courses as compact rows (the old dashboard's grid, in the design's card style). */
-export function CoursesCard({ courses }: { courses: CourseCard[] }) {
-  return (
-    <section aria-label="دروسك" className={cn(card, "border border-border bg-surface p-[26px] lg:col-span-7")}>
-      <div className="flex items-center justify-between">
-        <h2 className="text-[17px] font-semibold">دروسك</h2>
-        <Link href="/lessons" className="text-[13px] text-accent">
-          عرض الكل
-        </Link>
+            {attendance.total > 0 ? (
+              <span className="flex-none rounded-full bg-success-soft px-2.5 py-1 text-xs text-success-fg">حضورك {attendance.rate}%</span>
+            ) : null}
+          </Link>
+        ) : null}
       </div>
-      {courses.length === 0 ? (
-        <p className="mt-4 text-sm text-text-muted">لسه مفيش دروس متاحة. أول ما تدخل جروب، دروس مرحلتك هتظهر هنا.</p>
-      ) : (
-        <ul className="mt-3 flex flex-col">
-          {courses.slice(0, 4).map((c) => (
-            <li key={c.id}>
-              <Link href="/lessons" className="flex items-center gap-3.5 rounded-2xl px-2.5 py-3 transition-colors hover:bg-primary-soft">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-medium">
-                    <bdi dir="ltr">{c.title}</bdi>
-                  </span>
-                  <span className="block text-xs text-text-muted">{courseTag(c)}</span>
-                </span>
-                <span className="w-28 flex-none">
-                  <span className="block h-1.5 rounded-full bg-neutral-soft">
-                    <span className="block h-1.5 rounded-full bg-accent" style={{ width: `${Math.min(100, c.progress)}%` }} />
-                  </span>
-                </span>
-                <span className="w-10 flex-none text-left font-num text-sm font-bold" dir="ltr">
-                  {Math.round(c.progress)}%
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }

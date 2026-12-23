@@ -81,7 +81,7 @@ export function QuestionView({
                 onClick={() => onStrike(c.id)}
                 aria-label={`شطب الاختيار ${c.label}`}
                 aria-pressed={struck}
-                className={cn("size-9 flex-none rounded-[10px] border bg-paper font-num text-sm text-text-muted line-through", struck ? "border-paper-ink" : "border-paper-line")}
+                className={cn("size-11 flex-none rounded-[10px] border bg-paper font-num text-sm text-text-muted line-through sm:size-9", struck ? "border-paper-ink" : "border-paper-line")}
               >
                 {c.label}
               </button>

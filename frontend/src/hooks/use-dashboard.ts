@@ -2,7 +2,7 @@
 
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { DashboardOut } from "@/lib/types";
+import type { DashboardOut, MyProfileOut } from "@/lib/types";
 
 const dashboardQuery = queryOptions({
   queryKey: ["me", "dashboard"],
@@ -16,4 +16,9 @@ export function useDashboard() {
 /** The dashboard as already cached by the home page; never fetches (the shell's bell dot). */
 export function useCachedDashboard() {
   return useQuery({ ...dashboardQuery, enabled: false });
+}
+
+/** The student's own file (`/profile`, PHASE-R R6): one request. */
+export function useMyProfile() {
+  return useQuery({ queryKey: ["me", "profile"], queryFn: () => api.get<MyProfileOut>("/me/profile") });
 }

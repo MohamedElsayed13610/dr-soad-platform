@@ -48,7 +48,7 @@ export function GroupLaneCard({
         </div>
         <span
           className={cn(
-            "shrink-0 rounded-full px-2.5 py-1 text-[11px]",
+            "shrink-0 rounded-full px-2.5 py-1 text-xs",
             dark ? "bg-on-dark-line text-on-dark-accent" : "bg-primary-soft text-accent-fg",
           )}
         >

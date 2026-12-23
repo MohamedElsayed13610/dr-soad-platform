@@ -114,7 +114,7 @@ export function BeadBar({
               aria-label={`سؤال ${i + 1}${isAnswered(i) ? " · محلول" : ""}${isFlagged(i) ? " · متعلّم" : ""}`}
               aria-current={i === current ? "step" : undefined}
               className={cn(
-                "relative flex size-[34px] flex-none items-center justify-center rounded-[11px] border-2 font-num text-[13px] font-bold transition-colors",
+                "relative flex size-11 flex-none items-center justify-center rounded-[11px] border-2 font-num text-[13px] font-bold transition-colors sm:size-[34px]",
                 state === "current" && "border-accent bg-primary-soft text-paper-ink",
                 state === "done" && "border-paper-ink bg-paper-ink text-paper",
                 state === "todo" && "border-paper-line bg-paper-sheet text-paper-ink",

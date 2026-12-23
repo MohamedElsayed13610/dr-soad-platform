@@ -74,6 +74,17 @@ class PointsCardOut(BaseModel):
     board: list[LeaderboardRow]
 
 
+class NextLessonOut(BaseModel):
+    """PHASE-R R6 «كمّل»: the first lesson of her own stage she hasn't finished, the notebook it opens."""
+
+    id: int
+    number: int
+    title: str
+    unit: str
+    state: Literal["new", "mid"]
+    percent: int
+
+
 class DashboardOut(BaseModel):
     student: DashboardStudentOut
     access_blocked: AccessBlockedOut | None
@@ -85,3 +96,7 @@ class DashboardOut(BaseModel):
     recent_results: list[Result]
     # None while the student has no group.
     points: PointsCardOut | None = None
+    # PHASE-R R6: «كمّل» opens this lesson; seen / total are her own stage's lessons.
+    next_lesson: NextLessonOut | None = None
+    lessons_seen: int = 0
+    lessons_total: int = 0

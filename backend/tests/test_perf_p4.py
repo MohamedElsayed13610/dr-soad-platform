@@ -61,5 +61,6 @@ def test_student_home_does_not_refetch_what_it_already_loaded(admin_client, clie
     assert not any("SELECT courses.id, courses.title" in s for s in statements), statements
     assert not any(s.lstrip().startswith("SELECT exams.id, exams.title") for s in statements), statements
     assert sum("FROM group_memberships" in s for s in statements) == 1, statements
-    # 19 after P-SEC part 4, + 3 for the P1 group points card (group, standings, week snapshot).
-    assert len(statements) <= 22, len(statements)
+    # 19 after P-SEC part 4, + 3 for the P1 group points card (group, standings, week snapshot),
+    # + 1 for R6 «كمّل» (the stage's lessons with her watches, in one query).
+    assert len(statements) <= 23, len(statements)

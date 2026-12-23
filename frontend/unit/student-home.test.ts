@@ -1,7 +1,7 @@
 // Student home helpers (P1): hero title per stage, Arabic number agreement, board rows, stickers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { heroTitle, lessonsLeftText, visibleRows } from "../src/lib/student-home.ts";
+import { ACCESS_BLOCKED, blockedAsk, heroTitle, lessonsLeftText, visibleRows } from "../src/lib/student-home.ts";
 import { medalFor, scoreTone, stickerLook, trendText } from "../src/lib/stickers.ts";
 
 const card = (over: Record<string, unknown> = {}) =>
@@ -38,4 +38,11 @@ test("trend, medals, sticker looks and score tones", () => {
   assert.equal(stickerLook(4).bg, "#3a1240");
   assert.equal(stickerLook(7).bg, stickerLook(2).bg);
   assert.deepEqual([scoreTone(80), scoreTone(79), scoreTone(50), scoreTone(49)], ["success", "warning", "warning", "danger"]);
+});
+
+test("a closed home says why in her words, with a ready WhatsApp ask (R6)", () => {
+  assert.equal(ACCESS_BLOCKED.subscription_expired.text, "اشتراكك خلص. كلّم د. سعاد تجدّده وترجع لدروسك.");
+  const link = blockedAsk("subscription_expired", "يحيى سامح", "DS-000022", "https://wa.me/201000000000");
+  assert.equal(new URL(link!).searchParams.get("text"), "أهلاً يا دكتورة، أنا يحيى (DS-000022). اشتراكي خلص وعايز أجدده.");
+  assert.equal(blockedAsk("subscription_pending", "يحيى", null, null), null);
 });

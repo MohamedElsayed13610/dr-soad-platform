@@ -32,7 +32,7 @@ const bottomNav: NavItem[] = [
 ];
 
 const itemClass =
-  "ds-tap flex w-[76px] flex-col items-center gap-[3px] rounded-[16px] py-2 text-[10.5px] leading-tight transition-[background,transform,scale] duration-200 hover:scale-[1.06]";
+  "ds-tap flex w-[76px] flex-col items-center gap-[3px] rounded-[16px] py-2 text-xs leading-tight transition-[background,transform,scale] duration-200 hover:scale-[1.06]";
 // Design v2: the rail is light in light mode (surface + border) and deep in dark mode (--rail tokens).
 const idle = "text-rail-muted hover:bg-rail-hover hover:text-rail-fg";
 
@@ -75,7 +75,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <ThemeToggle className={`${itemClass} ${idle}`} />
         {me ? (
           <Link href="/change-password" title={me.full_name} className={`${itemClass} ${idle}`}>
-            <span className="flex size-6 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-on-accent" aria-hidden>
+            <span className="flex size-6 items-center justify-center rounded-full bg-accent text-xs font-semibold text-on-accent" aria-hidden>
               {me.full_name.charAt(0)}
             </span>
             حسابي

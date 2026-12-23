@@ -323,7 +323,15 @@ written, so R4 only moves them behind the new parent login.
     pre-start at 1280 and 360 dark, a mock report at 1280 and a quiz report at 390 dark, the runner at 360 light
     and dark (mocked attempt): no sideways scroll anywhere, smallest tap target 40 px; console errors only the
     script's own 423 and the preview's http images.
-  - [ ] Student dashboard, notifications, profile, dock «المزيد» on phones, live / mistakes / analytics phone rules
+  - [x] Part 2 student pages + phone rules (DECISIONS R6-7…R6-12): phone dock with «المزيد», home «كمّل» → next lesson
+    (backend `next_lesson` on `/me/dashboard`, test `test_continue_points_to_the_first_unfinished_lesson_of_her_stage`),
+    `CoursesCard` gone, blocked home in Egyptian + WhatsApp ask, notifications as buttons with unread style, her own file
+    (`GET /me/profile`, test `test_my_profile_is_her_own_file`), live / mistakes / analytics heads and copy, global phone
+    rules (12 px floor, 16 px fields, bottom-sheet dialogs, thin scrollbars, 44 px targets). Unit `student-home.test.ts`
+    (+1). Preview (`preview-r6-student.mjs`, `preview-r6-notifications.mjs`): dock at 390 (four + «المزيد», Escape,
+    highlight on «المزيد» on أخطائي) and seven at 1280; every student page at 360 dark and the runner with 50 questions
+    + the reference sheet (bottom sheet): no sideways scroll, no text under 12 px, no visible target under 40 px;
+    notifications with two real rows (tap marks one read); no console errors.
   - [ ] Admin home, students folders, student file
   - [ ] Groups shelves, group file
   - [ ] Admin exams / bank + the per-student reopen (migration 0027)

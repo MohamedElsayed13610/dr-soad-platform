@@ -211,7 +211,7 @@ export function StepLessons({
                 c.lessons.length ? (
                   <div key={c.id}>
                     {notAdded.length > 1 ? (
-                      <div className="px-2 pt-2 text-[11px] text-text-subtle">
+                      <div className="px-2 pt-2 text-xs text-text-subtle">
                         <bdi dir="ltr">{c.title}</bdi>
                       </div>
                     ) : null}

@@ -27,7 +27,7 @@ export default function ExamAttemptPage() {
   }, [status, attemptId]);
 
   if (isLoading) return <Skeleton className="h-[70vh] w-full" />;
-  if (error || !data) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل المحاولة"} onRetry={() => refetch()} />;
+  if (error || !data) return <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الامتحان، جرّب تاني"} onRetry={() => refetch()} />;
 
   if (data.status === "locked") return <LockedScreen violationCount={data.violation_count} violationLimit={data.violation_limit} />;
   if (data.status === "submitted" || data.status === "expired") return <ClosedScreen status={data.status} attemptId={attemptId} />;

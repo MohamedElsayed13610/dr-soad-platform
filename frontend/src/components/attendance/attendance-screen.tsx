@@ -433,7 +433,7 @@ function FollowUp({ rows }: { rows: FollowUpRow[] }) {
       ) : (
         <p className="mt-2 text-[13px] opacity-80">مفيش حد محتاج متابعة دلوقتي.</p>
       )}
-      <p className="mt-3 text-[11px] opacity-70">غياب حصتين ورا بعض، أو تأخير 4 مرات أو أكتر في نفس الشهر.</p>
+      <p className="mt-3 text-xs opacity-70">غياب حصتين ورا بعض، أو تأخير 4 مرات أو أكتر في نفس الشهر.</p>
     </div>
   );
 }

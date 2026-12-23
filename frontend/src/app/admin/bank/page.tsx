@@ -169,7 +169,7 @@ export default function BankPage() {
             {lessons.data?.courses.map((course) => (
               <div key={course.id} className="contents">
                 {lessons.data!.courses.length > 1 ? (
-                  <div className="hidden px-2 pt-2 text-[11px] text-text-subtle lg:block">
+                  <div className="hidden px-2 pt-2 text-xs text-text-subtle lg:block">
                     <bdi dir="ltr">{course.title}</bdi>
                   </div>
                 ) : null}

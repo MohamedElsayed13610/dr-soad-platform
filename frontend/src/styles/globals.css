@@ -743,7 +743,7 @@
 /* The current nav item / tab paints its highlight on ::before, so lib/motion.ts can slide it from
    the item that was current before. --pill / --pill-shadow set its look per list. */
 .ds-pill { position: relative; isolation: isolate; }
-.ds-pill:is([aria-current="page"], [aria-selected="true"])::before {
+.ds-pill:is([aria-current="page"], [aria-current="true"], [aria-selected="true"])::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -785,3 +785,17 @@
 @media (prefers-reduced-motion: reduce) {
   .ds-skel { animation: none; }
 }
+
+/* ------------------------------------------------------------------ phone rules (PHASE-R R6) ---- */
+/* Unlayered on purpose: these win over any utility class on the element. */
+/* iOS zooms into a field whose text is under 16 px: phones get 16 px in every field. */
+@media (max-width: 639.98px) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea, select { font-size: 16px; }
+  /* A dialog is a bottom sheet on phones (components/ui/dialog.tsx `ds-dialog`). */
+  .ds-dialog { animation: ds-sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+}
+/* Thin scrollbars in the theme's colours instead of the default ones. */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text-muted) 40%, transparent) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { border-radius: 8px; background: color-mix(in srgb, var(--text-muted) 40%, transparent); }

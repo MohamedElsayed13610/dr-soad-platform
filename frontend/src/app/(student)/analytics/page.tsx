@@ -29,7 +29,7 @@ export default function AnalyticsPage() {
   const [stage, setStage] = useState<AnalyticsStage | null>(null);
   const { data, isLoading, error, refetch, isPlaceholderData } = useAnalytics(stage);
 
-  if (error) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل تحليلاتك"} onRetry={() => refetch()} />;
+  if (error) return <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل تحليلاتك، جرّب تاني"} onRetry={() => refetch()} />;
   if (isLoading || !data) {
     return (
       <div>
@@ -46,8 +46,8 @@ export default function AnalyticsPage() {
     <div className={cn("transition-opacity", isPlaceholderData && "opacity-60")} aria-busy={isPlaceholderData}>
       <header className="flex flex-wrap items-end gap-4">
         <div className="min-w-[min(100%,420px)] flex-1">
-          <div className="text-sm font-semibold text-accent">تحليلاتي</div>
-          <h1 className="mt-1 text-[26px] font-bold sm:text-[34px]">{PAGE_TITLE[data.stage]}</h1>
+          <div className="text-sm font-semibold text-text-muted">تحليلاتي</div>
+          <h1 className="mt-1 font-display text-[34px] font-normal leading-tight sm:text-[44px]">{PAGE_TITLE[data.stage]}</h1>
           <p className="mt-1 text-[13px] text-text-muted">كل مرحلة ليها تحليلاتها لوحدها · بتظهر المرحلة اللي إنت فيها، واللي خلصتها بتفضل موجودة للرجوع ليها</p>
         </div>
         <div role="group" aria-label="المرحلة" className="flex rounded-full bg-primary-soft p-1">
@@ -62,7 +62,7 @@ export default function AnalyticsPage() {
                 title={missing ? (s === "advanced" ? "لسه ما وصلتش للأدفانسد" : "مفيش مرحلة بيزكس") : undefined}
                 onClick={() => setStage(s)}
                 className={cn(
-                  "rounded-full px-4 py-2 text-sm transition-colors sm:px-5",
+                  "min-h-11 rounded-full px-4 text-sm transition-colors sm:px-5",
                   data.stage === s ? "bg-primary text-primary-fg" : "text-primary-soft-fg",
                   missing && "cursor-not-allowed opacity-50",
                 )}
@@ -180,7 +180,7 @@ function LessonTile({ lesson }: { lesson: AnalyticsLesson }) {
       <div dir="ltr" className="truncate text-left text-[13px] font-medium">{lesson.title}</div>
       <div className="mt-2.5 flex items-end justify-between">
         <strong className="font-num text-2xl" dir="ltr">{lesson.percentage}%</strong>
-        <span className="text-[11px] opacity-80">{lesson.total} سؤال</span>
+        <span className="text-xs opacity-80">{lesson.total} سؤال</span>
       </div>
     </li>
   );

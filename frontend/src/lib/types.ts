@@ -1113,6 +1113,33 @@ export interface DashboardOut {
   attendance: AttendanceSummaryOut;
   unread_notifications: number;
   recent_results: ExamResult[];
+  /** PHASE-R R6 «كمّل»: the first unfinished lesson of her own stage; seen / total of that stage. */
+  next_lesson?: NextLessonOut | null;
+  lessons_seen?: number;
+  lessons_total?: number;
+}
+
+/** GET /me/profile (PHASE-R R6): the student's own file. */
+export interface MyProfileOut {
+  full_name: string;
+  student_code: string | null;
+  phone: string;
+  address: string | null;
+  guardian_phone: string;
+  group_name: string | null;
+  group_color: number | null;
+  stage_label: string | null;
+  subscription_status: SubscriptionStatus;
+  subscription_expires_at: string | null;
+}
+
+export interface NextLessonOut {
+  id: number;
+  number: number;
+  title: string;
+  unit: string;
+  state: "new" | "mid";
+  percent: number;
 }
 
 export type AnnouncementTargetType = "all" | "course" | "group";

@@ -1,5 +1,19 @@
 // Pure helpers for the student home (design Student-Home); unit-tested in unit/student-home.test.ts.
-import type { CourseCard, LeaderboardRow, PointsCardOut } from "@/lib/types";
+import { whatsappWithText } from "@/lib/parent";
+import type { AccessBlockedReason, CourseCard, LeaderboardRow, PointsCardOut } from "@/lib/types";
+
+/** Why the home is closed, in her words, and what the WhatsApp message asks (PHASE-R R6). */
+export const ACCESS_BLOCKED: Record<AccessBlockedReason, { text: string; ask: string }> = {
+  subscription_expired: { text: "اشتراكك خلص. كلّم د. سعاد تجدّده وترجع لدروسك.", ask: "اشتراكي خلص وعايز أجدده." },
+  subscription_pending: { text: "اشتراكك لسه بيتراجع، وهيتفعّل قريب.", ask: "اشتراكي لسه مستني التفعيل." },
+  subscription_suspended: { text: "اشتراكك واقف دلوقتي. كلّم د. سعاد تعرف السبب.", ask: "اشتراكي واقف، ممكن أعرف السبب؟" },
+};
+
+/** The ready WhatsApp chat to Dr. Soad about it, or null with no WhatsApp in the settings. */
+export function blockedAsk(reason: AccessBlockedReason, name: string, code: string | null | undefined, whatsapp: string | null | undefined): string | null {
+  const first = name.trim().split(/\s+/)[0] || name;
+  return whatsappWithText(whatsapp, `أهلاً يا دكتورة، أنا ${first}${code ? ` (${code})` : ""}. ${ACCESS_BLOCKED[reason].ask}`);
+}
 
 /** "فاضلك 3 دروس", with Arabic number agreement. */
 export function lessonsLeftText(n: number): string {

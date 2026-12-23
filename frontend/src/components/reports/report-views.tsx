@@ -51,7 +51,7 @@ export function PerformanceView({ data }: { data: GroupPerformance }) {
             </div>
             <div className="mt-1.5 flex gap-3">
               {data.quizzes.map((q) => (
-                <span key={q.exam_id} title={q.title} className="flex-1 truncate text-center text-[11px] text-text-muted">{q.title}</span>
+                <span key={q.exam_id} title={q.title} className="flex-1 truncate text-center text-xs text-text-muted">{q.title}</span>
               ))}
             </div>
           </>
@@ -130,9 +130,9 @@ export function AttendanceView({ data }: { data: GroupAttendance }) {
       <div className="mt-3.5 grid items-center gap-1.5" style={{ gridTemplateColumns: columns, minWidth: 140 + data.sessions.length * 40 + 66 }}>
         <span />
         {data.sessions.map((s) => (
-          <span key={s.id} title={s.title} className="text-center font-num text-[11px] text-text-muted">{dayMonth(s.starts_at)}</span>
+          <span key={s.id} title={s.title} className="text-center font-num text-xs text-text-muted">{dayMonth(s.starts_at)}</span>
         ))}
-        <span className="text-center text-[11px] text-text-muted">النسبة</span>
+        <span className="text-center text-xs text-text-muted">النسبة</span>
         {data.rows.map((r) => (
           <div key={r.student_id} className="contents">
             <span className="truncate text-[13px]">{r.full_name}</span>

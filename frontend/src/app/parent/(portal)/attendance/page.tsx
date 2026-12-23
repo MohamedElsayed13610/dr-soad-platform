@@ -38,7 +38,7 @@ export default function ParentAttendancePage() {
         ) : (
           <p className="mt-2 text-[13px] text-text-muted">لسه مفيش حصص.</p>
         )}
-        <p className="mt-3 text-[11px] leading-[1.6] text-text-muted">الحضور بيتسجّل لوحده لما يدخل الحصة من المنصة، وبعد ربع ساعة بيتحسب متأخر.</p>
+        <p className="mt-3 text-xs leading-[1.6] text-text-muted">الحضور بيتسجّل لوحده لما يدخل الحصة من المنصة، وبعد ربع ساعة بيتحسب متأخر.</p>
       </section>
     </>
   );
