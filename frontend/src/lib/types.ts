@@ -315,17 +315,6 @@ export interface GroupStandings {
   members: StandingRow[];
 }
 
-export interface AdminCourse {
-  id: number;
-  title: string;
-  track: CourseTrack;
-  stage: CourseStage;
-  accent: string;
-  is_published: boolean;
-  lesson_count: number;
-  student_count: number;
-}
-
 export type CourseAccent = "blue" | "navy" | "sky" | "teal" | "gold" | "violet" | "rose";
 export type MaterialType = "pdf" | "link" | "file";
 
@@ -339,8 +328,6 @@ export interface CourseIn {
   cover_file_id?: string | null;
   is_published?: boolean;
 }
-
-export type CoursePatch = Partial<CourseIn>;
 
 export interface AdminMaterial {
   id: number;
@@ -359,7 +346,6 @@ export interface AdminLesson {
   duration_minutes: number;
   recording_url: string | null;
   position: number;
-  is_preview: boolean;
   materials: AdminMaterial[];
   video: AdminVideo | null;
 }
@@ -419,25 +405,6 @@ export interface AdminCourseDetail {
   student_count: number;
   lesson_count: number;
   sections: AdminSection[];
-}
-
-export interface CourseDeletePreview {
-  sections: number;
-  lessons: number;
-  materials: number;
-  enrollments: number;
-  exams: number;
-  live_sessions: number;
-  students_with_progress: number;
-}
-
-export interface CourseStudentRow {
-  student_id: number;
-  full_name: string;
-  student_code: string | null;
-  source: "direct" | "group";
-  source_label: string;
-  progress: number;
 }
 
 export interface FileOut {
@@ -559,7 +526,6 @@ export interface LessonDetail {
 // ------------------------------------------------------------------------ live sessions ----
 
 export type AttendanceStatus = "present" | "late" | "absent" | "excused" | "unmarked";
-export type LiveSessionStatusFilter = "upcoming" | "live" | "ended";
 
 export interface LiveSessionIn {
   title: string;
@@ -1245,18 +1211,6 @@ export interface ReportAttendanceOut {
   rate: number;
 }
 
-export interface StudentReportRow {
-  student: StudentReportStudentOut;
-  overall_progress: number;
-  courses_count: number;
-  completed_lessons: number;
-  total_lessons: number;
-  exams_taken: number;
-  exam_average: number | null;
-  attendance: ReportAttendanceOut;
-  last_login_at: string | null;
-}
-
 export interface CourseProgressOut {
   course_id: number;
   course_title: string;
@@ -1271,20 +1225,6 @@ export interface ExamSummaryOut {
   attempts_used: number;
 }
 
-export interface StudentReportDetail {
-  student: StudentReportStudentOut;
-  subscription: string;
-  subscription_expires_at: string | null;
-  groups: StudentGroupSummary[];
-  courses: CourseProgressOut[];
-  attendance: ReportAttendanceOut;
-  attendance_records_count: number;
-  exams: ExamSummaryOut[];
-  last_login_at: string | null;
-  admin_notes: string;
-  whatsapp_summary_text: string;
-}
-
 export type ExamResultStatus = "submitted" | "not_taken" | "locked";
 
 export interface ExamResultLatestOut {
@@ -1293,16 +1233,6 @@ export interface ExamResultLatestOut {
   total_points: number;
   passed: boolean;
   submitted_at: string | null;
-}
-
-export interface ExamResultRow {
-  student_id: number;
-  full_name: string;
-  student_code: string | null;
-  status: ExamResultStatus;
-  best: number | null;
-  latest: ExamResultLatestOut | null;
-  attempts_used: number;
 }
 
 // ------------------------------------------------------------------------------------- Phase 9 ----
@@ -1514,11 +1444,6 @@ export interface AdminResetPasswordRequest {
   new_password: string;
 }
 
-export interface ChangePasswordRequest {
-  current_password: string;
-  new_password: string;
-}
-
 export interface AuditLogRow {
   id: number;
   actor_label: string;
@@ -1549,16 +1474,6 @@ export interface PeriodLessonOut {
   lesson_title: string;
   course_title: string;
   completed_at: string;
-}
-
-export interface StudentPeriodReport {
-  student: StudentReportStudentOut;
-  period: PeriodOut;
-  courses: CourseProgressOut[];
-  attendance: ReportAttendanceOut;
-  exams: PeriodExamOut[];
-  completed_lessons: PeriodLessonOut[];
-  admin_notes: string;
 }
 
 // --------------------------------------------------------------- question bank (P2, SPEC §5) ----

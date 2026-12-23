@@ -49,14 +49,6 @@ export function useStudents(filters: StudentFilters) {
   });
 }
 
-export function useStudent(id: number | null) {
-  return useQuery<StudentDetail>({
-    queryKey: ["admin", "students", id],
-    queryFn: () => api.get<StudentDetail>(`/admin/students/${id}`),
-    enabled: id !== null,
-  });
-}
-
 /** The admin student profile in one request. Lives under ["admin", "students"], so every student
  *  mutation here refreshes it too. */
 export function useStudentOverview(id: number) {

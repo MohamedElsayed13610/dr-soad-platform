@@ -7,12 +7,6 @@ export const BEST_TOPIC_MIN_PERCENT = 60;
 
 export type LessonLevel = "mastered" | "needs_work" | "needs_improvement";
 
-export const LEVEL_LABEL: Record<LessonLevel, string> = {
-  mastered: "Mastered",
-  needs_work: "Needs work",
-  needs_improvement: "Needs improvement",
-};
-
 export const STATUS_COLORS: Record<LessonLevel, { solid: string; soft: string; text: string }> = {
   mastered: { solid: "#2FB572", soft: "#E6F5EC", text: "#17663C" },
   needs_work: { solid: "#E9A23B", soft: "#FFF5E0", text: "#8A5A00" },

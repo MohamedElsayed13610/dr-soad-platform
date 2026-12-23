@@ -66,12 +66,6 @@ export function cairoWeekdayTime(iso: string): string {
   return `${day} · ${time}`;
 }
 
-/** "5:07 م" — time only, Cairo. */
-export function formatCairoTime(iso?: string | null): string {
-  if (!iso) return "";
-  return new Intl.DateTimeFormat(AR, { timeZone: CAIRO_TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
-}
-
 /** "الخميس 24 ديسمبر، 9:00 م" (design v2 Exams: a paper's deadline or opening). */
 export function cairoDayDateTime(iso: string): string {
   const date = new Date(iso);

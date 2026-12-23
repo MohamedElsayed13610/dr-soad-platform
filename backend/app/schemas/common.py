@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Generic, TypeVar
 
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel
 
 T = TypeVar("T")
 
@@ -12,15 +12,6 @@ class Page(BaseModel, Generic[T]):
     total: int
     page: int
     page_size: int
-
-
-class PaginationParams(BaseModel):
-    page: int = Field(default=1, ge=1)
-    page_size: int = Field(default=25, ge=1, le=100)
-
-    @property
-    def offset(self) -> int:
-        return (self.page - 1) * self.page_size
 
 
 def _http_url(value: str | None) -> str | None:

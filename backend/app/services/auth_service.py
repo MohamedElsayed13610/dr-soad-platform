@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 from fastapi import Request, Response
 from sqlalchemy import func, or_, select
@@ -126,17 +126,6 @@ def session_remember(db: Session, raw_refresh: str | None) -> bool:
         return False
     session = db.scalar(select(AuthSession).where(AuthSession.refresh_token_hash == hash_refresh_token(raw_refresh)))
     return bool(session and session.remember)
-
-
-def session_is_live(db: Session, session_id: str, user_id: int) -> bool:
-    """An access token's `sid` still names an unrevoked, unexpired session of that user."""
-    row = db.execute(
-        select(AuthSession.revoked_at, AuthSession.rotated_at, AuthSession.expires_at)
-        .where(AuthSession.id == session_id, AuthSession.user_id == user_id)
-    ).first()
-    if row is None:
-        return False
-    return session_row_is_live(*row)
 
 
 def session_row_is_live(revoked_at: datetime | None, rotated_at: datetime | None, expires_at: datetime | None) -> bool:
@@ -340,7 +329,6 @@ def clear_parent_cookies(response: Response) -> None:
 
 
 def clear_auth_cookies(response: Response) -> None:
-    secure = settings.is_production
     response.delete_cookie(ACCESS_COOKIE, path="/")
     response.delete_cookie(REFRESH_COOKIE, path=REFRESH_COOKIE_PATH)
     response.delete_cookie(CSRF_COOKIE, path="/")

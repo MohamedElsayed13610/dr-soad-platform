@@ -16,37 +16,6 @@ StageL = Literal["basics", "advanced"]
 
 # ---------------------------------------------------------------- admin: course list/detail ----
 
-class AdminCourseOut(BaseModel):
-    id: int
-    title: str
-    track: TrackL
-    stage: StageL
-    accent: str
-    is_published: bool
-    lesson_count: int
-    student_count: int
-
-
-class CourseIn(BaseModel):
-    title: str = Field(min_length=2, max_length=180)
-    subtitle: str = Field(default="", max_length=255)
-    description: str = Field(default="", max_length=5000)
-    track: TrackL = "est"
-    stage: StageL = "basics"
-    accent: Accent = "blue"
-    cover_file_id: str | None = None
-    is_published: bool = False
-
-
-class CoursePatch(BaseModel):
-    title: str | None = Field(default=None, min_length=2, max_length=180)
-    subtitle: str | None = Field(default=None, max_length=255)
-    description: str | None = Field(default=None, max_length=5000)
-    track: TrackL | None = None
-    stage: StageL | None = None
-    accent: Accent | None = None
-    cover_file_id: str | None = None
-    is_published: bool | None = None
 
 
 class AdminMaterialOut(BaseModel):
@@ -66,7 +35,6 @@ class AdminLessonOut(BaseModel):
     duration_minutes: int
     recording_url: str | None
     position: int
-    is_preview: bool
     materials: list[AdminMaterialOut] = Field(default_factory=list)
     video: AdminVideoOut | None = None
 
@@ -94,25 +62,6 @@ class AdminCourseDetail(BaseModel):
     sections: list[AdminSectionOut] = Field(default_factory=list)
 
 
-class CourseDeletePreview(BaseModel):
-    sections: int
-    lessons: int
-    materials: int
-    enrollments: int
-    exams: int
-    live_sessions: int
-    students_with_progress: int
-
-
-class CourseStudentRow(BaseModel):
-    student_id: int
-    full_name: str
-    student_code: str | None
-    source: Literal["direct", "group"]
-    source_label: str
-    progress: int
-
-
 # ------------------------------------------------------------------------- sections/lessons ----
 
 class SectionIn(BaseModel):
@@ -126,7 +75,6 @@ class LessonIn(BaseModel):
     recording_url: HttpUrlStr | None = Field(default=None, max_length=800)
     # A Zoom cloud recording from the picker (replaces recording_url; checked against Zoom).
     zoom: ZoomPickIn | None = None
-    is_preview: bool = False
 
 
 class LessonPatch(BaseModel):
@@ -136,7 +84,6 @@ class LessonPatch(BaseModel):
     recording_url: HttpUrlStr | None = Field(default=None, max_length=800)
     # Set: link this Zoom recording. Sending recording_url (even null) without zoom unlinks it.
     zoom: ZoomPickIn | None = None
-    is_preview: bool | None = None
 
 
 class MaterialIn(BaseModel):
@@ -176,7 +123,6 @@ class StudentLessonSummary(BaseModel):
     title: str
     duration_minutes: int
     completed: bool
-    is_preview: bool
     has_recording: bool
     materials_count: int
 

@@ -2,7 +2,6 @@ from app.core.search import normalize_search_text
 from app.core.security import hash_password
 from app.db.scope import get_default_academy_id
 from app.models.courses import Course, CourseAccent, LessonWatch
-from app.models.groups import Enrollment
 from app.models.identity import StudentProfile, SubscriptionStatus, User, UserRole
 
 # Minimal-but-valid file bytes for magic-byte sniffing (storage_r2.sniff_content_type).
@@ -39,10 +38,9 @@ def _login_student(client, code, password="Whatever123!"):
 
 # --------------------------------------------------------------------- admin course CRUD ----
 
-def test_create_course_and_full_tree(admin_client):
-    created = admin_client.post("/api/v1/admin/courses", json={"title": "EST Math Basics", "track": "est", "stage": "basics"})
-    assert created.status_code == 201, created.text
-    course_id = created.json()["id"]
+def test_build_the_full_lesson_tree(admin_client, db_session):
+    # Stage courses are made by services.stages.stage_course; the admin only builds their tree.
+    course_id = _make_course(db_session, title="EST Math Basics").id
 
     section = admin_client.post(f"/api/v1/admin/courses/{course_id}/sections", json={"title": "Foundations"})
     assert section.status_code == 201
@@ -59,22 +57,6 @@ def test_create_course_and_full_tree(admin_client):
     assert tree["lesson_count"] == 1
 
 
-def test_course_list_filters_by_published(admin_client, db_session):
-    _make_course(db_session, title="Published Course", published=True)
-    _make_course(db_session, title="Draft Course", published=False)
-
-    published = admin_client.get("/api/v1/admin/courses?published=true").json()
-    assert {c["title"] for c in published} == {"Published Course"}
-
-
-def test_update_course(admin_client, db_session):
-    course = _make_course(db_session)
-    response = admin_client.patch(f"/api/v1/admin/courses/{course.id}", json={"title": "Renamed", "is_published": False})
-    assert response.status_code == 200
-    assert response.json()["title"] == "Renamed"
-    assert response.json()["is_published"] is False
-
-
 def test_reorder_sections_rejects_mismatched_ids(admin_client, db_session):
     course = _make_course(db_session)
     admin_client.post(f"/api/v1/admin/courses/{course.id}/sections", json={"title": "A"})
@@ -82,27 +64,6 @@ def test_reorder_sections_rejects_mismatched_ids(admin_client, db_session):
     response = admin_client.put(f"/api/v1/admin/courses/{course.id}/sections/order", json={"ids": [999999]})
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "ORDER_MISMATCH"
-
-
-def test_delete_preview_and_cascade_delete_course(admin_client, db_session):
-    course = _make_course(db_session)
-    student = _make_student(db_session)
-    enroll(db_session, student.id, course.id)
-    db_session.commit()
-    section = admin_client.post(f"/api/v1/admin/courses/{course.id}/sections", json={"title": "S1"}).json()["sections"][0]
-    admin_client.post(f"/api/v1/admin/sections/{section['id']}/lessons", json={"title": "L1"})
-
-    preview = admin_client.get(f"/api/v1/admin/courses/{course.id}/delete-preview")
-    assert preview.status_code == 200
-    body = preview.json()
-    assert body["sections"] == 1
-    assert body["lessons"] == 1
-    assert body["enrollments"] == 1
-
-    delete = admin_client.delete(f"/api/v1/admin/courses/{course.id}")
-    assert delete.status_code == 204
-    assert db_session.get(Course, course.id) is None
-    assert db_session.query(Enrollment).filter(Enrollment.course_id == course.id).count() == 0
 
 
 # ----------------------------------------------------------------------------- file upload ----
@@ -165,7 +126,7 @@ def test_material_with_uploaded_file_and_signed_download(admin_client, client, d
     assert download.status_code == 302
     assert download.headers["location"].startswith("https://fake-r2.test/")
 
-    other_student = _make_student(db_session, code="TA-050081")
+    _make_student(db_session, code="TA-050081")
     other_authed = _login_student(client, "TA-050081")
     forbidden = other_authed.get(f"/api/v1/me/materials/{material_id}/download", follow_redirects=False)
     # Same 404 as the lesson page itself, so lesson/material ids can't be probed (P-SEC).

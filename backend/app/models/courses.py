@@ -97,6 +97,8 @@ class Lesson(Base, TimestampMixin):
     duration_minutes: Mapped[int] = mapped_column(Integer, default=20)
     recording_url: Mapped[str | None] = mapped_column(String(800), nullable=True)
     position: Mapped[int] = mapped_column(Integer, default=0)
+    # No longer read or written (PHASE-R R7: the "تعريفي" lesson is gone). Kept mapped, default False, until
+    # the owner answers QUESTIONS 11 about dropping the column.
     is_preview: Mapped[bool] = mapped_column(Boolean, default=False)
     # A Zoom cloud recording played in the lesson page (Phase R2, services/zoom.py). Never its
     # download URL: the streaming endpoint asks Zoom for a fresh one.

@@ -124,10 +124,6 @@ class ExamDeletePreview(BaseModel):
     answers: int
 
 
-class PublishError(BaseModel):
-    question_numbers: list[int]
-
-
 # ------------------------------------------------------------------------------- questions ----
 
 class ChoiceIn(BaseModel):

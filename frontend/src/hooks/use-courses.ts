@@ -42,11 +42,11 @@ export function useReorderSections(courseId: number) {
 }
 
 export function useAddLesson(courseId: number) {
-  return useCourseTreeMutation(courseId, ({ sectionId, ...payload }: { sectionId: number; title: string; description?: string; duration_minutes?: number; recording_url?: string | null; zoom?: ZoomPick | null; is_preview?: boolean }) =>
+  return useCourseTreeMutation(courseId, ({ sectionId, ...payload }: { sectionId: number; title: string; description?: string; duration_minutes?: number; recording_url?: string | null; zoom?: ZoomPick | null }) =>
     api.post<AdminCourseDetail>(`/admin/sections/${sectionId}/lessons`, payload));
 }
 export function useUpdateLesson(courseId: number) {
-  return useCourseTreeMutation(courseId, ({ id, ...payload }: { id: number; title?: string; description?: string; duration_minutes?: number; recording_url?: string | null; zoom?: ZoomPick | null; is_preview?: boolean }) =>
+  return useCourseTreeMutation(courseId, ({ id, ...payload }: { id: number; title?: string; description?: string; duration_minutes?: number; recording_url?: string | null; zoom?: ZoomPick | null }) =>
     api.patch<AdminCourseDetail>(`/admin/lessons/${id}`, payload));
 }
 export function useDeleteLesson(courseId: number) {

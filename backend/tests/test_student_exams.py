@@ -261,7 +261,7 @@ def test_manual_submit_grades_objectively_and_replays_idempotently(admin_client,
 def test_auto_submit_job_expires_and_grades_overdue_attempt(admin_client, client, db_session):
     course = _make_course(db_session)
     exam = _create_exam_via_api(admin_client, course.id, duration_minutes=1)
-    question = _add_text_question(admin_client, exam["id"], correct="A")
+    _add_text_question(admin_client, exam["id"], correct="A")
     _publish(admin_client, exam["id"])
 
     student = _make_student(db_session)

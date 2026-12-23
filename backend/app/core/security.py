@@ -21,7 +21,6 @@ from app.core.config import settings
 ALGORITHM = "HS256"
 _hasher = PasswordHasher()
 
-_LEGACY_PBKDF2_ITERATIONS = 310_000
 
 
 def hash_password(password: str) -> str:

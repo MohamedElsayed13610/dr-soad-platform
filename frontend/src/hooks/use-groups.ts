@@ -34,27 +34,11 @@ export function useGroups(q?: string) {
   });
 }
 
-export function useGroup(id: number | null) {
-  return useQuery<AdminGroup>({
-    queryKey: ["admin", "groups", id],
-    queryFn: () => api.get<AdminGroup>(`/admin/groups/${id}`),
-    enabled: id !== null,
-  });
-}
-
 /** «ملف الجروب» in one request (PHASE-R R6). Under ["admin", "groups", id], so every group mutation refreshes it. */
 export function useGroupFile(id: number) {
   return useQuery<GroupFile>({
     queryKey: ["admin", "groups", id, "file"],
     queryFn: () => api.get<GroupFile>(`/admin/groups/${id}/file`),
-  });
-}
-
-export function useGroupMembers(id: number | null, q?: string) {
-  return useQuery<Page<StudentRow>>({
-    queryKey: ["admin", "groups", id, "members", q],
-    queryFn: () => api.get<Page<StudentRow>>(`/admin/groups/${id}/members${q ? `?q=${encodeURIComponent(q)}` : ""}`),
-    enabled: id !== null,
   });
 }
 
@@ -90,14 +74,6 @@ export function useDeleteGroup() {
   });
 }
 
-export function useAddMembers(groupId: number) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (studentIds: number[]) => api.post<{ added: number }>(`/admin/groups/${groupId}/members`, { student_ids: studentIds }),
-    onSuccess: () => invalidateGroups(queryClient, groupId),
-  });
-}
-
 export function useRemoveMember(groupId: number) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -128,14 +104,6 @@ export function useGroupsBoard() {
 }
 
 const standingsKey = (id: number | null) => ["admin", "groups", id, "standings"] as const;
-
-export function useGroupStandings(id: number | null) {
-  return useQuery<GroupStandings>({
-    queryKey: standingsKey(id),
-    queryFn: () => api.get<GroupStandings>(`/admin/groups/${id}/standings`),
-    enabled: id !== null,
-  });
-}
 
 /** The answer is the group's new standings, so nothing is refetched after an edit. */
 export function useSetPoints(groupId: number) {

@@ -163,25 +163,6 @@ def test_dev_seed_students_have_subscription_end_dates(db_session, engine, monke
 
 # ------------------------------------------------------------------------------ courses ----
 
-def test_course_track_and_stage(admin_client, db_session):
-    created = admin_client.post("/api/v1/admin/courses", json={"title": "SAT Math Advanced", "track": "sat", "stage": "advanced"})
-    assert created.status_code == 201, created.text
-    assert (created.json()["track"], created.json()["stage"]) == ("sat", "advanced")
-
-    default = admin_client.post("/api/v1/admin/courses", json={"title": "EST Basics"})
-    assert (default.json()["track"], default.json()["stage"]) == ("est", "basics")
-
-    bad = admin_client.post("/api/v1/admin/courses", json={"title": "X course", "track": "act"})
-    assert bad.status_code == 422
-
-    patched = admin_client.patch(f"/api/v1/admin/courses/{default.json()['id']}", json={"stage": "advanced"})
-    assert patched.status_code == 200, patched.text
-    assert patched.json()["stage"] == "advanced"
-
-    sat_only = admin_client.get("/api/v1/admin/courses?track=sat").json()
-    assert [c["title"] for c in sat_only] == ["SAT Math Advanced"]
-    advanced = admin_client.get("/api/v1/admin/courses?stage=advanced").json()
-    assert {c["title"] for c in advanced} == {"SAT Math Advanced", "EST Basics"}
 
 
 def test_student_course_card_shows_track_and_stage(client, db_session):

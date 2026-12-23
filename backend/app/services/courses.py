@@ -2,32 +2,22 @@
 
 from __future__ import annotations
 
-from fastapi import Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import ConflictError, NotFoundError
-from app.core.search import normalize_search_text
-from app.models.courses import Course, CourseAccent, CourseStage, CourseTrack, Lesson, LessonMaterial, LessonWatch, MaterialType, Section
-from app.models.exams import Exam
+from app.models.courses import Course, Lesson, LessonMaterial, MaterialType, Section
 from app.models.files import FilePurpose
 from app.models.groups import GroupCourseEnrollment, GroupMembership
 from app.models.identity import StudentProfile, User, UserRole
-from app.models.live import LiveSession
 from app.services import files as files_svc
 from app.services import lesson_video
 from app.services.access import subscription_ok_clause
-from app.services.audit import record_audit
 from app.schemas.courses import (
     AdminCourseDetail,
-    AdminCourseOut,
     AdminLessonOut,
     AdminMaterialOut,
     AdminSectionOut,
-    CourseDeletePreview,
-    CourseIn,
-    CoursePatch,
-    CourseStudentRow,
     LessonIn,
     LessonPatch,
     MaterialIn,
@@ -70,37 +60,6 @@ def course_student_ids_many(db: Session, course_ids: set[int]) -> dict[int, set[
 
 # --------------------------------------------------------------------------------- listing ----
 
-def list_courses(db: Session, academy_id: int, q: str | None, track: str | None, stage: str | None, published: bool | None) -> list[AdminCourseOut]:
-    stmt = select(Course).where(Course.academy_id == academy_id)
-    if q:
-        stmt = stmt.where(Course.title_search.ilike(f"%{normalize_search_text(q)}%"))
-    if track:
-        stmt = stmt.where(Course.track == CourseTrack(track))
-    if stage:
-        stmt = stmt.where(Course.stage == CourseStage(stage))
-    if published is not None:
-        stmt = stmt.where(Course.is_published.is_(published))
-    courses = db.scalars(stmt.order_by(Course.created_at.desc())).all()
-    if not courses:
-        return []
-    course_ids = [c.id for c in courses]
-
-    lesson_counts = dict(db.execute(
-        select(Section.course_id, func.count(Lesson.id)).select_from(Section)
-        .join(Lesson, Lesson.section_id == Section.id)
-        .where(Section.course_id.in_(course_ids)).group_by(Section.course_id)
-    ).all())
-
-    student_counts = {cid: len(course_student_ids(db, cid)) for cid in course_ids}
-
-    return [
-        AdminCourseOut(
-            id=c.id, title=c.title, track=c.track.value, stage=c.stage.value, accent=c.accent.value,
-            is_published=c.is_published, lesson_count=int(lesson_counts.get(c.id, 0) or 0),
-            student_count=student_counts.get(c.id, 0),
-        )
-        for c in courses
-    ]
 
 
 def _detail(db: Session, course: Course) -> AdminCourseDetail:
@@ -131,7 +90,7 @@ def _detail(db: Session, course: Course) -> AdminCourseDetail:
                     AdminLessonOut(
                         id=lesson.id, title=lesson.title, description=lesson.description,
                         duration_minutes=lesson.duration_minutes, recording_url=lesson.recording_url,
-                        position=lesson.position, is_preview=lesson.is_preview, video=lesson_video.admin_video(lesson),
+                        position=lesson.position, video=lesson_video.admin_video(lesson),
                         materials=[
                             AdminMaterialOut(id=m.id, title=m.title, material_type=m.material_type.value, url=m.url, file_id=m.file_id, is_downloadable=m.is_downloadable, position=m.position)
                             for m in lesson.materials
@@ -154,103 +113,6 @@ def get_course_or_404(db: Session, academy_id: int, course_id: int) -> Course:
 
 def course_detail(db: Session, course: Course) -> AdminCourseDetail:
     return _detail(db, course)
-
-
-def create_course(db: Session, academy_id: int, payload: CourseIn, actor: User, request: Request | None) -> AdminCourseDetail:
-    course = Course(
-        academy_id=academy_id, title=payload.title.strip(), title_search=normalize_search_text(payload.title),
-        subtitle=payload.subtitle.strip(), description=payload.description.strip(),
-        track=CourseTrack(payload.track), stage=CourseStage(payload.stage), accent=CourseAccent(payload.accent),
-        cover_file_id=files_svc.require_file(db, academy_id, payload.cover_file_id, FilePurpose.course_cover).id if payload.cover_file_id else None,
-        is_published=payload.is_published,
-    )
-    db.add(course)
-    db.flush()
-    record_audit(db, academy_id=academy_id, actor=actor, action="course.create", entity_type="course", entity_id=str(course.id), summary={"title": course.title}, request=request)
-    db.commit()
-    return _detail(db, course)
-
-
-def update_course(db: Session, academy_id: int, course: Course, payload: CoursePatch, actor: User, request: Request | None) -> AdminCourseDetail:
-    data = payload.model_dump(exclude_unset=True)
-    if "title" in data and data["title"] is not None:
-        course.title = data["title"].strip()
-        course.title_search = normalize_search_text(data["title"])
-    for field in ("subtitle", "description"):
-        if field in data and data[field] is not None:
-            setattr(course, field, data[field].strip())
-    if "track" in data and data["track"] is not None:
-        course.track = CourseTrack(data["track"])
-    if "stage" in data and data["stage"] is not None:
-        course.stage = CourseStage(data["stage"])
-    if "accent" in data and data["accent"] is not None:
-        course.accent = CourseAccent(data["accent"])
-    if "cover_file_id" in data:
-        cover_id = data["cover_file_id"]
-        course.cover_file_id = files_svc.require_file(db, academy_id, cover_id, FilePurpose.course_cover).id if cover_id else None
-    if "is_published" in data and data["is_published"] is not None:
-        course.is_published = data["is_published"]
-    record_audit(db, academy_id=academy_id, actor=actor, action="course.update", entity_type="course", entity_id=str(course.id), summary=data, request=request)
-    db.commit()
-    return _detail(db, course)
-
-
-def delete_preview(db: Session, course: Course) -> CourseDeletePreview:
-    section_ids = db.scalars(select(Section.id).where(Section.course_id == course.id)).all()
-    lesson_ids = db.scalars(select(Lesson.id).where(Lesson.section_id.in_(section_ids))).all() if section_ids else []
-    materials = db.scalar(select(func.count()).where(LessonMaterial.lesson_id.in_(lesson_ids)).select_from(LessonMaterial)) if lesson_ids else 0
-    enrollments = db.scalar(select(func.count()).where(GroupCourseEnrollment.course_id == course.id).select_from(GroupCourseEnrollment)) or 0
-    exams = db.scalar(select(func.count()).where(Exam.course_id == course.id).select_from(Exam)) or 0
-    live_sessions = db.scalar(select(func.count()).where(LiveSession.course_id == course.id).select_from(LiveSession)) or 0
-    students_with_progress = 0
-    if lesson_ids:
-        students_with_progress = db.scalar(
-            select(func.count(func.distinct(LessonWatch.user_id))).where(LessonWatch.lesson_id.in_(lesson_ids))
-        ) or 0
-    return CourseDeletePreview(
-        sections=len(section_ids), lessons=len(lesson_ids), materials=materials or 0,
-        enrollments=enrollments, exams=exams, live_sessions=live_sessions,
-        students_with_progress=students_with_progress,
-    )
-
-
-def delete_course(db: Session, academy_id: int, course: Course, cascade: bool, actor: User, request: Request | None) -> None:
-    preview = delete_preview(db, course)
-    if (preview.exams or preview.live_sessions) and not cascade:
-        raise ConflictError(
-            code="COURSE_HAS_DEPENDENTS",
-            message="الكورس له امتحانات أو حصص لايف. أكّد الحذف لإزالتها أيضًا.",
-            details=preview.model_dump(),
-        )
-    if cascade:
-        for session in db.scalars(select(LiveSession).where(LiveSession.course_id == course.id)).all():
-            db.delete(session)
-        for exam in db.scalars(select(Exam).where(Exam.course_id == course.id)).all():
-            db.delete(exam)
-    record_audit(db, academy_id=academy_id, actor=actor, action="course.delete", entity_type="course", entity_id=str(course.id), summary={"title": course.title, **preview.model_dump()}, request=request)
-    db.delete(course)  # cascades sections/lessons/materials/progress/enrollments via ON DELETE CASCADE
-    db.commit()
-
-
-def course_students(db: Session, course: Course) -> list[CourseStudentRow]:
-    from app.services.lessons import course_progress_percent  # local import avoids a cycle
-
-    grouped = db.execute(
-        select(GroupMembership.user_id, User.full_name, User.student_code, GroupCourseEnrollment.group_id)
-        .join(User, User.id == GroupMembership.user_id)
-        .join(GroupCourseEnrollment, GroupCourseEnrollment.group_id == GroupMembership.group_id)
-        .where(GroupCourseEnrollment.course_id == course.id)
-    ).all()
-    from app.models.groups import StudentGroup
-
-    group_names = {g.id: g.name for g in db.scalars(select(StudentGroup)).all()}
-
-    rows: dict[int, CourseStudentRow] = {}
-    for uid, name, code, gid in grouped:
-        if uid in rows:
-            continue
-        rows[uid] = CourseStudentRow(student_id=uid, full_name=name, student_code=code, source="group", source_label=group_names.get(gid, ""), progress=course_progress_percent(db, uid, course.id))
-    return sorted(rows.values(), key=lambda r: r.full_name.lower())
 
 
 # ----------------------------------------------------------------------------- sections ----
@@ -294,7 +156,7 @@ def add_lesson(db: Session, section: Section, payload: LessonIn) -> None:
     lesson = Lesson(
         section_id=section.id, title=payload.title.strip(), description=payload.description.strip(),
         duration_minutes=payload.duration_minutes, recording_url=(payload.recording_url or "").strip() or None,
-        position=position, is_preview=payload.is_preview,
+        position=position,
     )
     if payload.zoom is not None:
         lesson_video.link_recording(lesson, payload.zoom.meeting_uuid, payload.zoom.file_id)
@@ -322,8 +184,6 @@ def update_lesson(db: Session, lesson: Lesson, payload: LessonPatch) -> None:
     elif "recording_url" in data:
         lesson.recording_url = (data["recording_url"] or "").strip() or None
         lesson_video.unlink_recording(lesson)
-    if "is_preview" in data and data["is_preview"] is not None:
-        lesson.is_preview = data["is_preview"]
     db.commit()
 
 

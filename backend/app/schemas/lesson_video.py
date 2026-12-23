@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -32,12 +32,6 @@ class ZoomRecordingOut(BaseModel):
     duration_s: int
     size_bytes: int
     recording_type: str
-
-
-class ZoomRecordingsQuery(BaseModel):
-    date_from: date | None = None
-    date_to: date | None = None
-    q: str | None = Field(default=None, max_length=100)
 
 
 class ZoomMatchIn(BaseModel):

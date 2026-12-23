@@ -40,7 +40,6 @@ THEME_PRESETS: dict[str, ThemePreset] = {
 
 THEME_KEYS: tuple[str, ...] = (*THEME_PRESETS.keys(), CUSTOM_THEME_KEY)
 
-CUSTOM_PAGE = "#FBF8F8"
 
 
 def resolve_theme_colors(theme_key: str, custom_primary: str | None, custom_accent: str | None) -> tuple[str, str]:

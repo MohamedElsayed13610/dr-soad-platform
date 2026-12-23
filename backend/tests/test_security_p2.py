@@ -162,9 +162,6 @@ def test_clearing_a_link_with_an_empty_string_still_works(admin_client):
 
 def test_files_must_fit_their_use_and_bulk_targets_must_exist(admin_client, db_session, fake_s3):
     image = admin_client.post("/api/v1/admin/files", files={"file": ("q.png", FAKE_PNG, "image/png")}, data={"purpose": "question_image"}).json()
-    created = admin_client.post("/api/v1/admin/courses", json={"title": "Cover test", "cover_file_id": image["id"]})
-    assert created.status_code == 422 and created.json()["error"]["code"] == "FILE_INVALID"
-
     course = _make_course(db_session, title="Material test")
     lesson = _lesson(admin_client, course.id)
     wrong = admin_client.post(f"/api/v1/admin/lessons/{lesson['id']}/materials", json={"title": "x", "material_type": "file", "file_id": image["id"]})

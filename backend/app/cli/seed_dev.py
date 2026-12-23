@@ -73,7 +73,7 @@ def main() -> int:
         section = Section(course_id=course.id, title="Algebra", position=1)
         db.add(section)
         db.flush()
-        db.add(Lesson(section_id=section.id, title="Linear Equations", duration_minutes=20, position=1, is_preview=True))
+        db.add(Lesson(section_id=section.id, title="Linear Equations", duration_minutes=20, position=1))
 
         # SPEC §16 D2/D3: access comes only through the group, and the group carries the stage.
         from app.services.stages import set_group_stage

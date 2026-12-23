@@ -38,14 +38,3 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
     </Dialog>
   );
 }
-
-/** Small helper for pages that need one reusable confirm dialog for several actions. */
-export function useConfirmDialog() {
-  const [state, setState] = useState<{ open: boolean; payload: unknown } | null>(null);
-  return {
-    isOpen: !!state?.open,
-    payload: state?.payload,
-    open: (payload?: unknown) => setState({ open: true, payload }),
-    close: () => setState(null),
-  };
-}

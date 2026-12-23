@@ -82,14 +82,3 @@ export function useUpdateAttendance(sessionId: number) {
     },
   });
 }
-
-export function useFinalizeAttendance(sessionId: number) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => api.post<AttendanceSheet>(`/admin/live-sessions/${sessionId}/attendance/finalize`),
-    onSuccess: (data) => {
-      queryClient.setQueryData(["admin", "live-sessions", sessionId, "attendance"], data);
-      invalidate(queryClient);
-    },
-  });
-}

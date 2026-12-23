@@ -228,12 +228,3 @@ _EXT_BY_TYPE = {"application/pdf": "pdf", "image/png": "png", "image/jpeg": "jpg
 def ext_for_content_type(content_type: str) -> str:
     return _EXT_BY_TYPE.get(content_type, "bin")
 
-
-def ensure_bucket(bucket: str) -> None:
-    """Creates the bucket if missing — only needed for local MinIO; R2 buckets are created once by
-    hand in the Cloudflare dashboard in production."""
-    client = _client()
-    try:
-        client.head_bucket(Bucket=bucket)
-    except ClientError:
-        client.create_bucket(Bucket=bucket)

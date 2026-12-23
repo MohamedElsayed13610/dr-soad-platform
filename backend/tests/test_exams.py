@@ -81,7 +81,7 @@ def test_update_exam(admin_client, db_session):
 
 
 def test_anonymous_and_student_cannot_access_admin_exams(client, db_session):
-    course = _make_course(db_session)
+    _make_course(db_session)
     academy_id = get_default_academy_id(db_session)
     student = User(academy_id=academy_id, role=UserRole.student, full_name="S", student_code="TA-070001", password_hash=hash_password("Whatever123!"))
     db_session.add(student)
@@ -116,7 +116,7 @@ def test_cross_academy_exam_returns_404(admin_client, db_session):
 def test_exam_state_filter(admin_client, db_session):
     course = _make_course(db_session)
     now = utcnow()
-    draft = _create_exam_via_api(admin_client, course.id, title="Draft Exam")
+    _create_exam_via_api(admin_client, course.id, title="Draft Exam")
 
     upcoming = _create_exam_via_api(admin_client, course.id, title="Upcoming Exam", starts_at=(now + timedelta(days=1)).isoformat(), ends_at=(now + timedelta(days=2)).isoformat())
     _add_text_question(admin_client, upcoming["id"])
@@ -187,7 +187,7 @@ def test_publish_succeeds_with_valid_question_and_unpublish_works(admin_client, 
 def test_add_text_question_and_reorder(admin_client, db_session):
     course = _make_course(db_session)
     exam = _create_exam_via_api(admin_client, course.id)
-    q1 = _add_text_question(admin_client, exam["id"])
+    _add_text_question(admin_client, exam["id"])
     q2 = _add_text_question(admin_client, exam["id"])
     ids = [q["id"] for q in q2["questions"]]
     assert len(ids) == 2
@@ -330,7 +330,7 @@ def test_answer_key_preview_reports_count_mismatch(admin_client, db_session):
 def test_apply_answer_key_updates_existing_questions_without_recreating(admin_client, db_session):
     course = _make_course(db_session)
     exam = _create_exam_via_api(admin_client, course.id)
-    q1 = _add_text_question(admin_client, exam["id"], correct="A")
+    _add_text_question(admin_client, exam["id"], correct="A")
     detail = _add_text_question(admin_client, exam["id"], correct="A")
     original_ids = sorted(q["id"] for q in detail["questions"])
 

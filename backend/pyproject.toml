@@ -19,7 +19,6 @@ dependencies = [
     "boto3>=1.35,<2",
     "apscheduler>=3.10,<4",
     "openpyxl>=3.1,<4",
-    "nh3>=0.2,<1",
     "reportlab>=4.2,<5",
     "arabic-reshaper>=3.0,<4",
     "python-bidi>=0.6,<1",
@@ -29,7 +28,6 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=9.0.3,<10",  # PYSEC-2026-1845
-    "pytest-asyncio>=1.2,<2",  # first line that supports pytest 9
     "ruff>=0.7,<1",
     "mypy>=1.13,<2",
 ]

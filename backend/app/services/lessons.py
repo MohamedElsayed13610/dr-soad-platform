@@ -124,7 +124,7 @@ def course_detail(db: Session, user: User, course_id: int) -> CourseDetailOut:
                 lessons=[
                     StudentLessonSummary(
                         id=lesson.id, title=lesson.title, duration_minutes=lesson.duration_minutes,
-                        completed=lesson.id in completed_ids, is_preview=lesson.is_preview,
+                        completed=lesson.id in completed_ids,
                         has_recording=bool(lesson.recording_url), materials_count=len(lesson.materials),
                     )
                     for lesson in s.lessons

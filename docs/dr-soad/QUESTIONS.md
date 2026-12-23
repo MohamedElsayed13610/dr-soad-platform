@@ -34,8 +34,18 @@ Only things that really need you. Everything else is decided and logged in `DECI
 7. **`enrollments`** (direct student → course): 1 row in the preview data (DS-000001 → course 1). That student is in a
    group, but the group ("SAT Saturday Group") has no course, so they lose lessons until it gets a track and stage.
    Check run in R1 (`python -m app.cli.check_direct_enrolments`): **0** students have a direct enrolment and no group.
-   Since R1 nothing reads or writes the table; suggested: drop it in R7.
+   Since R1 nothing writes the table; the only reader left is the student delete preview, which counts the rows the
+   delete would take with it. Suggested: drop it in R7.
 8. **`lesson_progress`**: replaced by `lesson_watch` in R2. Drop it in R7?
 9. **Existing parent accounts** (old phone + password login): kept as they are; since R4 their passwords are never used (a
    parent logs in with a child's code + the phone, and gets the same account back). Clear the passwords, or delete
    parent accounts nobody has used, in R7?
+11. **R7 clean-up: tables and columns nothing uses any more** (row counts from the local preview data,
+   2026-12-23). No drop migration is written; each is a separate migration once you say yes.
+
+   | Table / column | Rows | Used by | Suggested |
+   |---|---|---|---|
+   | `enrollments` | 1 | the student delete preview only (counts it) | drop the table (item 7) |
+   | `lesson_progress` | 2 | nothing since R2 (`lesson_watch` replaced it) | drop the table (item 8) |
+   | `lessons.is_preview` | 1 lesson set | nothing since R7 (the «تعريفي» badge and its API field are gone) | drop the column |
+   | `users.password_hash` / `must_change_password` for parents | 4 parents, all with a hash, none forced to change | nothing since R4 | the columns serve students and admins too, so they stay; clear the 4 parent hashes (item 9) |

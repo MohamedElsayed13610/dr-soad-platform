@@ -11,35 +11,16 @@
   /* --- Plum ramp (theme "bg" colour family; names kept from the old blue ramp so existing
          var(--brand-*) uses keep working) --- */
   --brand-50: #fceff3;   /* blush */
-  --brand-100: #f7dce4;
   --brand-200: #f3b6c6;  /* rose-light */
   --brand-300: #e9c9d3;
   --brand-400: #b0426a;
-  --brand-500: #8b3a8f;
-  --brand-600: #3a1240;  /* plum */
-  --brand-700: #2a0c30;  /* deepest */
-  --brand-800: #2a0c30;
   --brand-900: #2a0c30;
-  --brand-950: #17121a;
-  --brand-bright: #e0577a;
-
-  /* --- Accent (rose) --- */
-  --gold-400: #f3b6c6;
-  --gold-500: #e0577a;
-  --gold-600: #b0426a;
 
   /* --- Neutrals (warm, plum-cast) --- */
-  --n-0: #ffffff;
   --n-50: #fff8f5;   /* page */
   --n-100: #fceff3;
-  --n-200: #f3d3dd;  /* border */
-  --n-300: #e9c9d3;
   --n-400: #b08a9c;
-  --n-500: #8a4a64;  /* text muted */
   --n-600: #6b3e58;
-  --n-700: #4a2a44;
-  --n-800: #3a1240;
-  --n-900: #2a0c30;
 
   /* --- Semantic tokens (light) ---
      Design v2 (PHASE-R R5.1): the page is the theme's page colour one warm step deeper, so white
@@ -131,8 +112,6 @@
      deuteranopes, so every use also has a label, an order or the wrong hatch (.ds-hatch). */
   --res-correct: #2fb572;
   --res-wrong: #e5534b;
-  --res-wrong-soft: #f0a39d;
-  --res-skip: #c9b6bf;
   --live: #e5534b;
 
   /* On the theme's deep colour (admin rail, Advanced lane). Derived from --theme-* so every
@@ -143,26 +122,12 @@
   --on-dark-line: color-mix(in srgb, var(--theme-on-bg) 14%, transparent);
   --on-dark-accent: color-mix(in srgb, var(--theme-accent) 40%, var(--theme-on-bg));
   --success-on-dark: #9bebc4;
-  --success-on-dark-soft: rgb(126 224 176 / 0.15);
-  --violet-on-dark: #e4bdf0;
-  --violet-on-dark-soft: rgb(199 125 219 / 0.18);
   /* The points card's pink wash (design Student-Home #FFE6EE / #F7C6D4), from the theme accent. */
   --accent-wash: color-mix(in srgb, var(--theme-accent) 14%, var(--surface));
   --accent-wash-line: color-mix(in srgb, var(--theme-accent) 32%, var(--surface));
 
-  /* Lesson levels: Mastered ≥ 80, Needs work 50–79, Needs improvement < 50 (lib/thresholds.ts) */
-  --level-mastered: #2fb572;       --level-mastered-soft: #e6f5ec;       --level-mastered-text: #17663c;
-  --level-needs-work: #e9a23b;     --level-needs-work-soft: #fff5e0;     --level-needs-work-text: #8a5a00;
-  --level-needs-improve: #e5534b;  --level-needs-improve-soft: #fdedeb;  --level-needs-improve-text: #9b2c22;
-
-  /* --- Course accents (kept for the existing course cards) --- */
-  --accent-blue-fg: #3a1240;   --accent-blue-soft: #f6eefb;   --accent-blue-bar: #3a1240;
-  --accent-navy-fg: #2a0c30;   --accent-navy-soft: #f4eef1;   --accent-navy-bar: #2a0c30;
-  --accent-sky-fg: #0f7ba8;    --accent-sky-soft: #e6f6fb;    --accent-sky-bar: #0f7ba8;
-  --accent-teal-fg: #0f8a72;   --accent-teal-soft: #e6f7f3;   --accent-teal-bar: #0f8a72;
-  --accent-gold-fg: #8a5a00;   --accent-gold-soft: #fff5e0;   --accent-gold-bar: #e9a23b;
-  --accent-violet-fg: #6b2a8f; --accent-violet-soft: #f6eefb; --accent-violet-bar: #6b2a8f;
-  --accent-rose-fg: #b0426a;   --accent-rose-soft: #fceff3;   --accent-rose-bar: #e0577a;
+  /* --- Violet (text-violet-fg / bg-violet-soft), the one old course accent still in use --- */
+  --accent-violet-fg: #6b2a8f; --accent-violet-soft: #f6eefb;
 
   /* --- Radius / elevation / motion --- */
   --radius-sm: 10px;
@@ -247,8 +212,6 @@
     --paper-line: #3f2a4c;
     --paper-ink: #f8f1fb;
     --paper-muted: #8f7a9b;
-    --res-skip: #8f7a9b;
-    --res-wrong-soft: #b9645e;
     --shadow-1: var(--sh);
     --shadow-2: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 8px 20px rgb(0 0 0 / 0.4);
     --shadow-3: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 20px 48px rgb(0 0 0 / 0.5);
@@ -309,8 +272,6 @@
   --paper-line: #3f2a4c;
   --paper-ink: #f8f1fb;
   --paper-muted: #8f7a9b;
-  --res-skip: #8f7a9b;
-  --res-wrong-soft: #b9645e;
   --shadow-1: var(--sh);
   --shadow-2: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 8px 20px rgb(0 0 0 / 0.4);
   --shadow-3: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 20px 48px rgb(0 0 0 / 0.5);
@@ -360,8 +321,6 @@
   --color-paper-muted: var(--paper-muted);
   --color-res-correct: var(--res-correct);
   --color-res-wrong: var(--res-wrong);
-  --color-res-wrong-soft: var(--res-wrong-soft);
-  --color-res-skip: var(--res-skip);
   --color-live: var(--live);
   --color-deep: var(--theme-bg-deep);
   --color-on-dark: var(--on-dark);
@@ -370,9 +329,6 @@
   --color-on-dark-line: var(--on-dark-line);
   --color-on-dark-accent: var(--on-dark-accent);
   --color-success-on-dark: var(--success-on-dark);
-  --color-success-on-dark-soft: var(--success-on-dark-soft);
-  --color-violet-on-dark: var(--violet-on-dark);
-  --color-violet-on-dark-soft: var(--violet-on-dark-soft);
   --color-violet-fg: var(--accent-violet-fg);
   --color-violet-soft: var(--accent-violet-soft);
   --color-accent-wash: var(--accent-wash);
