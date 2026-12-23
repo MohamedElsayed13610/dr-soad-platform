@@ -25,11 +25,13 @@ export default function ChangePasswordPage() {
 
   const home = (role: string | undefined) => (role === "admin" ? "/admin" : "/profile");
   const backHref = home(me?.role);
+  // Admin copy is feminine (Dr. Soad); students get the masculine form like their other pages.
+  const she = me?.role === "admin";
 
   const mutation = useMutation<LoginResponse, ApiError>({
     mutationFn: () => api.post<LoginResponse>("/auth/change-password", { current_password: currentPassword, new_password: newPassword }),
     onSuccess: (data) => {
-      toast.success("تم تغيير كلمة المرور بنجاح");
+      toast.success("الباسورد اتغيّر");
       router.push(home(data.user.role));
     },
   });
@@ -38,7 +40,7 @@ export default function ChangePasswordPage() {
     event.preventDefault();
     setMismatchError("");
     if (newPassword !== confirmPassword) {
-      setMismatchError("كلمتا المرور غير متطابقتين");
+      setMismatchError("الباسورد الجديد مش زي التأكيد");
       return;
     }
     mutation.mutate();
@@ -51,30 +53,30 @@ export default function ChangePasswordPage() {
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center justify-between">
           <Brand compact />
-          <Link href={backHref} className="flex items-center gap-1.5 text-body-sm text-text-muted hover:text-text">
-            <ArrowLeft size={16} className="rtl-flip" /> رجوع
+          <Link href={backHref} className="flex min-h-11 items-center gap-1.5 rounded-[12px] px-2 text-body-sm text-text-muted hover:text-text">
+            <ArrowLeft size={16} className="rtl-flip" /> {she ? "ارجعي" : "ارجع"}
           </Link>
         </div>
-        <div className="rounded-lg border border-border bg-surface p-6 shadow-[var(--shadow-1)]">
+        <div className="rounded-[26px] border border-border bg-surface p-6 shadow-[var(--sh)]">
           <span className="flex size-11 items-center justify-center rounded-full bg-primary-soft text-primary-soft-fg">
             <KeyRound size={20} />
           </span>
-          <h1 className="mt-4 text-h2">تغيير كلمة المرور</h1>
+          <h1 className="m-0 mt-4 font-display text-[32px] font-normal leading-tight">{she ? "غيّري الباسورد" : "غيّر الباسورد"}</h1>
           <p className="mt-1 text-body-sm text-text-muted">
-            اختياري — غيّر كلمة مرورك في أي وقت تحب.
+            {she ? "مش لازم، غيّريه في أي وقت." : "مش لازم، غيّره في أي وقت."} 8 حروف على الأقل.
           </p>
 
           <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="current">كلمة المرور الحالية</Label>
+              <Label htmlFor="current">الباسورد الحالي</Label>
               <Input id="current" dir="ltr" type="password" required value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="new">كلمة المرور الجديدة</Label>
+              <Label htmlFor="new">الباسورد الجديد</Label>
               <Input id="new" dir="ltr" type="password" required minLength={8} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="confirm">تأكيد كلمة المرور</Label>
+              <Label htmlFor="confirm">{she ? "اكتبي الباسورد الجديد تاني" : "اكتب الباسورد الجديد تاني"}</Label>
               <Input id="confirm" dir="ltr" type="password" required minLength={8} value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
             </div>
             {errorMessage ? (
@@ -83,7 +85,7 @@ export default function ChangePasswordPage() {
               </p>
             ) : null}
             <Button size="lg" loading={mutation.isPending} className="mt-2">
-              حفظ كلمة المرور الجديدة
+              {she ? "احفظي الباسورد الجديد" : "احفظ الباسورد الجديد"}
             </Button>
           </form>
         </div>

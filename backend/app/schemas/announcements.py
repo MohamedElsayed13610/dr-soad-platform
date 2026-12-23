@@ -43,6 +43,9 @@ class AdminAnnouncementOut(BaseModel):
     target_type: AnnouncementTargetL
     course_id: int | None
     course_title: str | None
+    # PHASE-R R6: a "course" target is a stage; the list shows «EST · بيزكس».
+    track: Literal["est", "sat"] | None = None
+    stage: Literal["basics", "advanced"] | None = None
     group_id: int | None
     group_name: str | None
     is_active: bool

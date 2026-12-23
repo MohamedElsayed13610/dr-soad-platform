@@ -362,6 +362,14 @@ written, so R4 only moves them behind the new parent login.
     (`preview-r6-admin.mjs`): the list, an exam's settings / questions / attempts (one exam's window closed for the
     check, then put back) and the bank at 1280 light / dark, 390 and 360 dark: no sideways scroll, no text under
     12 px, no small targets left besides the shell's theme switch, no console errors. Backend 484 passed (49 files).
-  - [ ] Reports, announcements, settings («النقط»), login, landing
+  - [x] Part 6 reports, announcements, settings («النقط»), login, landing (DECISIONS R6-25, R6-26): announcements name
+    their stage and load their targets in two queries (new test in `test_announcements.py`), Egyptian copy and v2
+    headings across reports / settings / appearance / login / change password, «الباسورد» everywhere, 44 px tabs, row
+    actions, theme switches and landing links. Unit `announcements.test.ts`. Preview (`preview-r6-admin.mjs`,
+    new `preview-r6-public.mjs` signed out): the five admin pages, change password, landing, login and parent login at
+    1280 light / dark, 390 and 360 dark: no sideways scroll, no text under 12 px, no small targets (login's checkbox
+    sits in a 44 px label), no console errors. Backend 485 passed (49 files); unit 140; lint, build clean.
+    Found on the way: `e2e/exam-runner.spec.ts` still presses «بدء الامتحان» / «تسليم الامتحان», renamed in part 1;
+    fixed with the screenshot specs.
   - [ ] Copy pass; Playwright screenshot specs at 390 / 1280 in both themes
 - [ ] R7 cleanup

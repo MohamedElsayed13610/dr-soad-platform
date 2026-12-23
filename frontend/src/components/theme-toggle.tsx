@@ -42,7 +42,7 @@ export function ThemeToggle({ className, labelled }: { className?: string; label
     <button
       type="button"
       onClick={toggle}
-      aria-label={labelled ? undefined : "تبديل الوضع الليلي"}
+      aria-label={labelled ? undefined : theme === "dark" ? "خلّيها فاتحة" : "خلّيها غامقة"}
       className={className ?? "flex size-10 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-2 hover:text-text"}
     >
       {theme === "dark" ? <Sun size={19} aria-hidden /> : <Moon size={19} aria-hidden />}

@@ -116,3 +116,28 @@ def test_student_sees_only_targeted_announcements_and_read_tracking(admin_client
 
     not_visible = student_client.post(f"/api/v1/me/notifications/{course_b_ann['id']}/read")
     assert not_visible.status_code == 404
+
+
+def test_admin_list_names_the_stage_and_costs_the_same_for_more_rows(admin_client, db_session, engine):
+    """PHASE-R R6: a stage target shows its track + stage; the list's lookups are batched (no N+1)."""
+    from app.models.courses import CourseStage, CourseTrack
+    from tests.test_query_counts import count_queries
+
+    course = _make_course(db_session, "Announce stage")
+    course.track, course.stage = CourseTrack.sat, CourseStage.advanced
+    academy_id = get_default_academy_id(db_session)
+    group = StudentGroupModel(academy_id=academy_id, name="Announce G", name_search="announce g")
+    db_session.add(group)
+    db_session.commit()
+    assert admin_client.post("/api/v1/admin/announcements", json={"title": "For a stage", "target_type": "course", "course_id": course.id}).status_code == 201
+    assert admin_client.post("/api/v1/admin/announcements", json={"title": "For a group", "target_type": "group", "group_id": group.id}).status_code == 201
+    with count_queries(engine) as first:
+        items = admin_client.get("/api/v1/admin/announcements?page_size=50").json()["items"]
+    stage_row = next(a for a in items if a["title"] == "For a stage")
+    assert (stage_row["track"], stage_row["stage"]) == ("sat", "advanced")
+    assert next(a for a in items if a["title"] == "For a group")["group_name"] == "Announce G"
+    for i in range(4):
+        admin_client.post("/api/v1/admin/announcements", json={"title": f"More {i}", "target_type": "group" if i % 2 else "course", "group_id": group.id, "course_id": course.id})
+    with count_queries(engine) as second:
+        assert len(admin_client.get("/api/v1/admin/announcements?page_size=50").json()["items"]) >= 6
+    assert len(second) == len(first), (len(first), len(second))

@@ -316,6 +316,10 @@ Design: `Admin-Attendance.dc.html`, `Student-Live.dc.html`.
 - **Reports** (`Admin-Reports.dc.html`): group performance, attendance grid, parent monthly
   report (preview + per-parent WhatsApp button), exam results, subscriptions. Export Excel
   and PDF with the existing `excel_style.py` / `pdf_report.py` (Arabic font already there).
+- **Announcements**: for every student, one stage (shown as «EST · بيزكس») or one group; never a
+  course by name (PHASE-R R6, DECISIONS R6-25).
+- **Settings**: بيانات المنصة، الحدود، النقط، حسابات الإدارة، سجل النشاط, plus the separate
+  «المظهر» page. Copy says «الباسورد», as the design does (DECISIONS R6-26).
 
 ## 14. Phases
 

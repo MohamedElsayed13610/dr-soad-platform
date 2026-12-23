@@ -21,7 +21,7 @@ export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof
     <TabsPrimitive.Trigger
       className={cn(
         // The active background is ::before (ds-pill), so it slides between tabs (R5.4).
-        "ds-pill rounded-[calc(var(--radius-md)-4px)] px-3.5 py-2 text-body-sm font-medium text-text-muted transition-colors",
+        "ds-pill inline-flex min-h-11 items-center justify-center rounded-[calc(var(--radius-md)-4px)] px-3.5 py-2 text-body-sm font-medium text-text-muted transition-colors",
         "[--pill-shadow:var(--shadow-1)] [--pill:var(--surface)] data-[state=active]:text-text",
         className,
       )}

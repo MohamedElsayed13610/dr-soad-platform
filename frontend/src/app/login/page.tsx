@@ -23,21 +23,21 @@ export default function LoginPage() {
   }
 
   const errorMessage =
-    login.error instanceof ApiError ? login.error.message : login.isError ? "تعذر تسجيل الدخول" : null;
+    login.error instanceof ApiError ? login.error.message : login.isError ? "مقدرناش ندخّلك، جرّب تاني" : null;
 
   return (
     <main className="grid min-h-dvh lg:grid-cols-2">
       <section className="flex flex-col justify-center gap-8 p-6 sm:p-10 lg:p-16">
         <div className="flex items-center justify-between">
           <Brand />
-          <Link href="/" className="flex items-center gap-1.5 text-body-sm text-text-muted hover:text-text">
-            العودة للموقع <ArrowLeft size={16} className="rtl-flip" />
+          <Link href="/" className="flex min-h-11 items-center gap-1.5 rounded-[12px] px-2 text-body-sm text-text-muted hover:text-text">
+            ارجع للموقع <ArrowLeft size={16} className="rtl-flip" />
           </Link>
         </div>
 
         <div className="mx-auto w-full max-w-sm">
           <span className="text-overline text-primary">STUDENT PORTAL</span>
-          <h1 className="mt-2 text-h1">أهلًا بيك من جديد 👋</h1>
+          <h1 className="m-0 mt-2 font-display text-[40px] font-normal leading-tight">أهلًا بيك من جديد 👋</h1>
           <p className="mt-2 text-body-sm text-text-muted">الطالب يدخل بكود الطالب، والأدمن بإيميل الإدارة.</p>
 
           <form onSubmit={submit} className="mt-8 flex flex-col gap-5">
@@ -59,14 +59,14 @@ export default function LoginPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="password">كلمة المرور</Label>
+              <Label htmlFor="password">الباسورد</Label>
               <div className="relative">
                 <LockKeyhole size={18} className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 text-text-subtle" />
                 <Input
                   id="password"
                   dir="ltr"
                   type={showPassword ? "text" : "password"}
-                  className="ps-10 pe-10"
+                  className="ps-10 pe-12"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -74,18 +74,19 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  aria-label="إظهار كلمة المرور"
-                  className="absolute end-3 top-1/2 -translate-y-1/2 text-text-subtle hover:text-text"
+                  aria-label={showPassword ? "خبّي الباسورد" : "ورّيني الباسورد"}
+                  aria-pressed={showPassword}
+                  className="absolute end-0.5 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-[12px] text-text-subtle hover:text-text"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-body-sm">
-              <label className="flex items-center gap-2 text-text-muted">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 text-body-sm">
+              <label className="flex min-h-11 items-center gap-2 text-text-muted">
                 <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="size-4 rounded border-border" />
-                تذكرني
+                افتكرني
               </label>
               <span className="text-text-subtle">لو نسيت الباسورد كلّمنا على واتساب.</span>
             </div>
@@ -97,12 +98,12 @@ export default function LoginPage() {
             ) : null}
 
             <Button size="lg" loading={login.isPending} className="mt-2">
-              تسجيل الدخول <ArrowLeft size={18} className="rtl-flip" />
+              ادخل <ArrowLeft size={18} className="rtl-flip" />
             </Button>
           </form>
           {/* Parents have their own page: the child's code + their phone (Phase R4). */}
-          <Link href="/parent/login" className="mt-5 block text-center text-body-sm font-semibold text-primary underline-offset-4 hover:underline">
-            ولي أمر؟
+          <Link href="/parent/login" className="mx-auto mt-4 flex min-h-11 w-fit items-center px-3 text-body-sm font-semibold text-primary underline-offset-4 hover:underline">
+            ولي أمر؟ ادخل من هنا
           </Link>
         </div>
       </section>

@@ -22,7 +22,7 @@ export function ReferenceSheetCard({ url, canEdit }: { url: string | null; canEd
       await update.mutateAsync({ reference_sheet_file_id: id });
       toast.success("اتحفظت ورقة القوانين");
     } catch (e) {
-      toast.error(e instanceof ApiError ? e.message : "تعذر رفع الصورة");
+      toast.error(e instanceof ApiError ? e.message : "مقدرناش نرفع الصورة، جرّبي تاني");
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";

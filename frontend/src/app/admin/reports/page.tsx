@@ -24,7 +24,7 @@ const TYPES: { kind: ReportKind; name: string; hint: string }[] = [
 ];
 const STAGE = { basics: "البيزكس", advanced: "الأدفانسد" } as const;
 const ALL = "all";
-const chip = "h-10 w-auto gap-1.5 rounded-xl border-border bg-surface px-3.5 text-[13px]";
+const chip = "h-11 w-auto gap-1.5 rounded-xl border-border bg-surface px-3.5 text-[13px]";
 
 /** التقارير · اعملي تقرير (design Admin-Reports, SPEC §13). */
 export default function AdminReportsPage() {
@@ -58,25 +58,25 @@ export default function AdminReportsPage() {
       const { blob, filename } = await api.getBlob(`/admin/reports/export.${format}${qs}`);
       saveBlob(blob, filename || `report-${kind}.${format}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "تعذر تحميل التقرير");
+      toast.error(err instanceof ApiError ? err.message : "مقدرناش ننزّل التقرير، جرّبي تاني");
     } finally {
       setDownloading(null);
     }
   }
 
-  if (boardError) return <ErrorState message={boardError instanceof ApiError ? boardError.message : "تعذر تحميل الجروبات"} onRetry={() => refetch()} />;
+  if (boardError) return <ErrorState message={boardError instanceof ApiError ? boardError.message : "مقدرناش نحمّل الجروبات، جرّبي تاني"} onRetry={() => refetch()} />;
 
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="text-[13px] text-text-muted">التقارير</div>
-          <h1 className="mt-0.5 text-[28px] font-bold">اعملي تقرير</h1>
+          <h1 className="m-0 mt-0.5 font-display text-[40px] font-normal leading-tight">اعملي تقرير</h1>
         </div>
-        <button type="button" onClick={() => download("xlsx")} disabled={downloading !== null} className="ds-press h-11 rounded-[14px] border border-border bg-surface px-4 text-sm text-success-fg disabled:opacity-60">
+        <button type="button" onClick={() => download("xlsx")} disabled={downloading !== null} className="ds-press min-h-12 rounded-[15px] border border-border bg-surface px-4 text-sm font-semibold text-success-fg disabled:opacity-60">
           {downloading === "xlsx" ? "بيتحمّل…" : "تحميل Excel"}
         </button>
-        <button type="button" onClick={() => download("pdf")} disabled={downloading !== null} className="ds-press h-11 rounded-[14px] bg-primary px-[18px] text-sm font-semibold text-primary-fg disabled:opacity-60">
+        <button type="button" onClick={() => download("pdf")} disabled={downloading !== null} className="ds-press min-h-12 rounded-[15px] bg-primary px-[18px] text-sm font-semibold text-primary-fg disabled:opacity-60">
           {downloading === "pdf" ? "بيتحمّل…" : "تحميل PDF"}
         </button>
       </div>
@@ -130,7 +130,7 @@ export default function AdminReportsPage() {
           </Select>
         )}
         {group?.stage ? (
-          <span className="flex h-10 items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5">
+          <span className="flex h-11 items-center gap-1.5 rounded-xl border border-border bg-surface px-3.5">
             <span className="text-text-muted">المرحلة:</span> <strong>{STAGE[group.stage]}</strong>
           </span>
         ) : null}
@@ -141,7 +141,7 @@ export default function AdminReportsPage() {
       ) : kind === "exam" && examId === null && !exams.isPending ? (
         <p className="mt-4 rounded-[26px] border border-border bg-surface p-[22px] text-sm text-text-muted">مفيش امتحانات لمرحلة الجروب ده.</p>
       ) : current.error ? (
-        <div className="mt-4"><ErrorState message={current.error instanceof ApiError ? current.error.message : "تعذر تحميل التقرير"} onRetry={() => current.refetch()} /></div>
+        <div className="mt-4"><ErrorState message={current.error instanceof ApiError ? current.error.message : "مقدرناش نحمّل التقرير، جرّبي تاني"} onRetry={() => current.refetch()} /></div>
       ) : (
         <>
           {kind === "performance" && perf.data ? <PerformanceView data={perf.data} /> : null}

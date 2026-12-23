@@ -23,7 +23,7 @@ export function PointsSettings() {
   const update = useUpdateAcademySettings();
   const [edits, setEdits] = useState<Partial<Record<PointSettingKey, string>>>({});
 
-  if (error) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل الإعدادات"} onRetry={() => refetch()} />;
+  if (error) return <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الإعدادات، جرّبي تاني"} onRetry={() => refetch()} />;
   if (isLoading || !data) return <Skeleton className="h-96 w-full max-w-2xl" />;
 
   const text = (key: PointSettingKey) => edits[key] ?? String(data[key]);

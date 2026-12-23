@@ -1206,6 +1206,9 @@ export interface AdminAnnouncementOut {
   target_type: AnnouncementTargetType;
   course_id: number | null;
   course_title: string | null;
+  /** PHASE-R R6: a "course" target is a stage. */
+  track?: "est" | "sat" | null;
+  stage?: "basics" | "advanced" | null;
   group_id: number | null;
   group_name: string | null;
   is_active: boolean;

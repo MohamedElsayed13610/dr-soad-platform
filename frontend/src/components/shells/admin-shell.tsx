@@ -72,7 +72,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       {visible(mainNav).map(link)}
       <div className="mt-auto flex flex-col items-center gap-1 pt-3">
         {visible(bottomNav).map(link)}
-        <ThemeToggle className={`${itemClass} ${idle}`} />
+        <ThemeToggle className={`${itemClass} ${idle} min-h-11 justify-center`} />
         {me ? (
           <Link href="/change-password" title={me.full_name} className={`${itemClass} ${idle}`}>
             <span className="flex size-6 items-center justify-center rounded-full bg-accent text-xs font-semibold text-on-accent" aria-hidden>

@@ -39,7 +39,7 @@ export default function AppearancePage() {
   const [draft, setDraft] = useState<Draft>({});
   const [previewDark, setPreviewDark] = useState(false);
 
-  if (error) return <ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل الإعدادات"} onRetry={() => refetch()} />;
+  if (error) return <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الإعدادات، جرّبي تاني"} onRetry={() => refetch()} />;
   if (isLoading || !data) return <Skeleton className="h-[640px] w-full" />;
 
   const themeKey = draft.theme_key ?? data.theme_key;
@@ -63,7 +63,7 @@ export default function AppearancePage() {
       setDraft({});
       toast.success("اتحفظ المظهر واتطبّق على المنصة");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "تعذر الحفظ");
+      toast.error(err instanceof ApiError ? err.message : "مقدرناش نحفظ، جرّبي تاني");
     }
   }
 
@@ -75,7 +75,7 @@ export default function AppearancePage() {
       const uploaded = await upload.mutateAsync({ file, purpose: "logo" });
       setDraft((d) => ({ ...d, logo_file_id: uploaded.id, logo_preview: URL.createObjectURL(file) }));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "تعذر رفع اللوجو");
+      toast.error(err instanceof ApiError ? err.message : "مقدرناش نرفع اللوجو، جرّبي تاني");
     }
   }
 
@@ -88,7 +88,7 @@ export default function AppearancePage() {
       <div className="flex flex-wrap items-center gap-3.5">
         <div className="min-w-0 flex-1">
           <div className="text-body-sm text-text-muted">الإعدادات</div>
-          <h1 className="mt-0.5 text-[28px] font-bold leading-tight">المظهر</h1>
+          <h1 className="m-0 mt-0.5 font-display text-[40px] font-normal leading-tight">المظهر</h1>
         </div>
         {canEdit ? (
           <Button size="lg" onClick={onSave} loading={save.isPending} disabled={!dirty || upload.isPending}>
@@ -159,9 +159,9 @@ export default function AppearancePage() {
               <button
                 type="button"
                 onClick={() => setPreviewDark((v) => !v)}
-                aria-label="تبديل الوضع الغامق في المعاينة"
+                aria-label="المعاينة غامقة"
                 aria-pressed={previewDark}
-                className="mt-2.5 flex items-center gap-2.5 text-[13px] text-text-muted"
+                className="mt-2 flex min-h-11 items-center gap-2.5 text-[13px] text-text-muted"
               >
                 <span className="relative block h-[30px] w-[52px] rounded-full transition-colors" style={{ background: previewDark ? "var(--theme-bg)" : "#E8D9DF" }}>
                   <span

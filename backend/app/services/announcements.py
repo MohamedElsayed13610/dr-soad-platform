@@ -21,12 +21,25 @@ from app.schemas.announcements import AdminAnnouncementOut, AnnouncementIn, Anno
 from app.schemas.common import Page
 
 
-def _to_admin_out(db: Session, a: Announcement) -> AdminAnnouncementOut:
-    course_title = db.scalar(select(Course.title).where(Course.id == a.course_id)) if a.course_id else None
-    group_name = db.scalar(select(StudentGroup.name).where(StudentGroup.id == a.group_id)) if a.group_id else None
+def _targets(db: Session, rows: list[Announcement]) -> tuple[dict, dict]:
+    """The courses (title, track, stage) and group names the rows point at: two queries for any number of rows."""
+    course_ids = {a.course_id for a in rows if a.course_id}
+    group_ids = {a.group_id for a in rows if a.group_id}
+    courses = {cid: (title, track, stage) for cid, title, track, stage in db.execute(
+        select(Course.id, Course.title, Course.track, Course.stage).where(Course.id.in_(course_ids))
+    ).all()} if course_ids else {}
+    groups = dict(db.execute(select(StudentGroup.id, StudentGroup.name).where(StudentGroup.id.in_(group_ids))).all()) if group_ids else {}
+    return courses, groups
+
+
+def _to_admin_out(db: Session, a: Announcement, targets: tuple[dict, dict] | None = None) -> AdminAnnouncementOut:
+    courses, groups = targets if targets is not None else _targets(db, [a])
+    course = courses.get(a.course_id) if a.course_id else None
     return AdminAnnouncementOut(
         id=a.id, title=a.title, body=a.body, target_type=a.target_type.value, course_id=a.course_id,
-        course_title=course_title, group_id=a.group_id, group_name=group_name, is_active=a.is_active, created_at=a.created_at,
+        course_title=course[0] if course else None,
+        track=course[1].value if course and course[1] else None, stage=course[2].value if course and course[2] else None,
+        group_id=a.group_id, group_name=groups.get(a.group_id) if a.group_id else None, is_active=a.is_active, created_at=a.created_at,
     )
 
 
@@ -34,23 +47,24 @@ def list_admin_announcements(db: Session, academy_id: int, page: int, page_size:
     stmt = select(Announcement).where(Announcement.academy_id == academy_id).order_by(Announcement.created_at.desc())
     total = db.scalar(select(func.count()).select_from(stmt.with_only_columns(Announcement.id).subquery())) or 0
     rows = db.scalars(stmt.offset((page - 1) * page_size).limit(page_size)).all()
-    return Page[AdminAnnouncementOut](items=[_to_admin_out(db, a) for a in rows], total=total, page=page, page_size=page_size)
+    targets = _targets(db, list(rows))
+    return Page[AdminAnnouncementOut](items=[_to_admin_out(db, a, targets) for a in rows], total=total, page=page, page_size=page_size)
 
 
 def get_announcement_or_404(db: Session, academy_id: int, announcement_id: int) -> Announcement:
     row = db.scalar(select(Announcement).where(Announcement.id == announcement_id, Announcement.academy_id == academy_id))
     if not row:
-        raise NotFoundError(code="ANNOUNCEMENT_NOT_FOUND", message="الإعلان غير موجود")
+        raise NotFoundError(code="ANNOUNCEMENT_NOT_FOUND", message="الإعلان ده مش موجود")
     return row
 
 
 def _validate_target(db: Session, academy_id: int, payload: AnnouncementIn | AnnouncementPatch, target_type: str) -> None:
     if target_type == "course" and payload.course_id:
         if not db.scalar(select(Course.id).where(Course.id == payload.course_id, Course.academy_id == academy_id)):
-            raise NotFoundError(code="COURSE_NOT_FOUND", message="الكورس غير موجود")
+            raise NotFoundError(code="COURSE_NOT_FOUND", message="المرحلة دي مش موجودة")
     if target_type == "group" and payload.group_id:
         if not db.scalar(select(StudentGroup.id).where(StudentGroup.id == payload.group_id, StudentGroup.academy_id == academy_id)):
-            raise NotFoundError(code="GROUP_NOT_FOUND", message="المجموعة غير موجودة")
+            raise NotFoundError(code="GROUP_NOT_FOUND", message="الجروب ده مش موجود")
 
 
 def create_announcement(db: Session, academy_id: int, payload: AnnouncementIn, actor: User, request: Request | None) -> AdminAnnouncementOut:
@@ -84,9 +98,9 @@ def update_announcement(db: Session, academy_id: int, row: Announcement, payload
     if "group_id" in data:
         row.group_id = data["group_id"]
     if target_type == "course" and not row.course_id:
-        raise ValidationAppError(code="TARGET_REQUIRED", message="يجب اختيار كورس عند الاستهداف بكورس")
+        raise ValidationAppError(code="TARGET_REQUIRED", message="اختاري المرحلة")
     if target_type == "group" and not row.group_id:
-        raise ValidationAppError(code="TARGET_REQUIRED", message="يجب اختيار مجموعة عند الاستهداف بمجموعة")
+        raise ValidationAppError(code="TARGET_REQUIRED", message="اختاري الجروب")
     if target_type != "course":
         row.course_id = None
     if target_type != "group":
@@ -151,7 +165,7 @@ def list_my_notifications(db: Session, academy_id: int, user: User, page: int, p
 
 def mark_read(db: Session, academy_id: int, user: User, announcement_id: int) -> None:
     if announcement_id not in visible_announcement_ids(db, academy_id, user):
-        raise NotFoundError(code="ANNOUNCEMENT_NOT_FOUND", message="الإعلان غير موجود")
+        raise NotFoundError(code="ANNOUNCEMENT_NOT_FOUND", message="الإعلان ده مش موجود")
     if not db.scalar(select(AnnouncementRead.id).where(AnnouncementRead.announcement_id == announcement_id, AnnouncementRead.user_id == user.id)):
         db.add(AnnouncementRead(announcement_id=announcement_id, user_id=user.id))
         db.commit()
