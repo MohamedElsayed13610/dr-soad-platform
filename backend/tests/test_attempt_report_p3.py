@@ -113,3 +113,41 @@ def test_report_queries_do_not_grow_with_questions(admin_client, db_session, eng
         return len(statements)
 
     assert measure(ids[0]) == measure(ids[1])
+
+
+def test_report_hero_time_rank_group_average_and_difficulty(admin_client, db_session):
+    """PHASE-R R6 (design v2 Exams `report`): time used, rank and average in her group on this exam
+    (each member's best), and each question's difficulty for «بالصعوبة»."""
+    from sqlalchemy import select
+
+    from app.models.groups import GroupMembership
+
+    course, exam = _basic_exam(admin_client, db_session)
+    me = _student(db_session, course, "DS-090461")
+    attempt_id = _take(me, exam["id"], {1: "B", 2: "B", 3: "A", 5: "D", 6: "A"})  # 50 %
+    my_id = me.get("/api/v1/auth/me").json()["id"]
+    group_id = db_session.scalar(select(GroupMembership.group_id).where(GroupMembership.user_id == my_id))
+    for code in ("DS-090462", "DS-090463"):
+        db_session.add(GroupMembership(group_id=group_id, user_id=_make_student(db_session, code).id))
+    db_session.commit()
+    _take(_authed("DS-090462", "Whatever123!"), exam["id"], {1: "B", 2: "B", 5: "D", 4: "B", 3: "B", 6: "B"})
+    _take(_authed("DS-090463", "Whatever123!"), exam["id"], {})  # 0 %
+    outsider = _student(db_session, course, "DS-090464")  # another group: not counted
+    _take(outsider, exam["id"], {1: "B", 2: "B", 3: "B", 4: "B", 5: "D", 6: "B"})
+
+    r = me.get(f"/api/v1/me/attempts/{attempt_id}/report").json()
+    mate = _best_of(db_session, "DS-090462", exam["id"])
+    assert (r["group_size"], r["group_average"]) == (3, round((50 + mate + 0) / 3))
+    assert r["group_rank"] == (2 if mate > 50 else 1)
+    assert r["duration_minutes"] > 0 and 0 <= r["time_used_s"] <= r["duration_minutes"] * 60
+    assert {q["difficulty"] for q in r["questions"]} <= {"easy", "medium", "hard"} and len(r["questions"]) == 6
+
+
+def _best_of(db_session, code, exam_id):
+    from sqlalchemy import func, select
+
+    from app.models.exams import ExamAttempt
+    from app.models.identity import User
+
+    user_id = db_session.scalar(select(User.id).where(User.student_code == code))
+    return db_session.scalar(select(func.max(ExamAttempt.percentage)).where(ExamAttempt.user_id == user_id, ExamAttempt.exam_id == exam_id))

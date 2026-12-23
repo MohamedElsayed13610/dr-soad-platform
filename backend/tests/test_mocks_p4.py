@@ -158,6 +158,8 @@ def test_scaled_score_from_settings_and_mistakes(admin_client, db_session, fake_
     user = _make_student(db_session, "DS-090301")
     _enroll(db_session, user, adv)
     student = _authed("DS-090301", "Whatever123!")
+    # PHASE-R R6: a mock's paper gets the Mock edge.
+    assert [c["kind"] for c in student.get("/api/v1/me/exams").json() if c["id"] == exam_id] == ["mock"]
     attempt_id = _take(student, exam_id, {pos: KEY[pos - 1] for pos in range(1, 31)})  # 30 right, 20 skipped
     report = lambda: student.get(f"/api/v1/me/attempts/{attempt_id}/report").json()  # noqa: E731
     rep = report()

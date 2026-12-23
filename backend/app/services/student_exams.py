@@ -161,7 +161,7 @@ def _cards(db: Session, user: User, exams: list[Exam], course_titles: dict[int, 
         last = latest.get(exam.id)
         question_count, total_points = question_stats.get(exam.id, (0, 0))
         cards.append(StudentExamCard(
-            id=exam.id, title=exam.title, course_title=course_titles.get(exam.course_id, ""),
+            id=exam.id, title=exam.title, kind=exam.kind.value, course_title=course_titles.get(exam.course_id, ""),
             group_name=group_names.get(exam.group_id) if exam.group_id else None,
             status=_student_status(now, exam, status.value if status else None, attempts_used),
             duration=exam.duration_minutes, question_count=question_count, total_points=int(total_points),

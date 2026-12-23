@@ -71,3 +71,16 @@ export function formatCairoTime(iso?: string | null): string {
   if (!iso) return "";
   return new Intl.DateTimeFormat(AR, { timeZone: CAIRO_TZ, hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }
+
+/** "الخميس 24 ديسمبر، 9:00 م" (design v2 Exams: a paper's deadline or opening). */
+export function cairoDayDateTime(iso: string): string {
+  const date = new Date(iso);
+  const day = new Intl.DateTimeFormat(AR, { timeZone: CAIRO_TZ, weekday: "long", day: "numeric", month: "long" }).format(date).replace("،", "");
+  const time = new Intl.DateTimeFormat(AR, { timeZone: CAIRO_TZ, hour: "numeric", minute: "2-digit" }).format(date);
+  return `${day}، ${time}`;
+}
+
+/** "16 ديسمبر" (design v2 Exams: the day a paper was handed in). */
+export function cairoDate(iso: string): string {
+  return new Intl.DateTimeFormat(AR, { timeZone: CAIRO_TZ, day: "numeric", month: "long" }).format(new Date(iso));
+}

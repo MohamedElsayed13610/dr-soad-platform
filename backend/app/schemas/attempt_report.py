@@ -41,6 +41,8 @@ class ReportQuestion(BaseModel):
     points: int
     explanation_text: str
     explanation_image_url: str | None
+    # PHASE-R R6 «بالصعوبة».
+    difficulty: Literal["easy", "medium", "hard"] = "medium"
 
 
 class AttemptReport(BaseModel):
@@ -66,6 +68,13 @@ class AttemptReport(BaseModel):
     scaled_max: int
     # Rounded average of every graded attempt on this exam ("Above average" badge).
     exam_average: int | None
+    # PHASE-R R6, the report's hero (design v2 Exams `report`): time used, and where she stands in her
+    # group on this exam (each member's best graded attempt; aggregates only, no names).
+    time_used_s: int | None = None
+    duration_minutes: int = 0
+    group_rank: int | None = None
+    group_size: int | None = None
+    group_average: int | None = None
     # Wrong or skipped bank questions that went to «أخطائي» (SPEC §7).
     mistakes_added: int
     lessons: list[ReportLesson]

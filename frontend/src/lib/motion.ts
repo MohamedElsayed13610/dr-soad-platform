@@ -82,7 +82,7 @@ export const pillOnSelected = slidingPill('[aria-selected="true"]');
  * <ViewTransition> can't pair them) it starts in the card's box and grows into place. Card and hero
  * share a `morphName`. Only within a few seconds of the click; never under reduced motion.
  */
-export const morphName = (kind: "lesson" | "group" | "student" | "exam", id: number) => `${kind}-${id}`;
+export const morphName = (kind: "lesson" | "group" | "student" | "exam" | "report", id: number) => `${kind}-${id}`;
 
 const FRESH_MS = 3000;
 let opened: { name: string; box: PillBox; at: number } | null = null;

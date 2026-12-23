@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from app.core.errors import ConflictError
 from app.models.courses import Lesson
 from app.models.exams import AttemptStatus, Exam, ExamAnswer, ExamAttempt, ExamKind, ExamQuestion
+from app.models.groups import GroupMembership
 from app.models.identity import User
 from app.schemas.attempt_report import AttemptReport, ReportChoice, ReportLesson, ReportQuestion
 from app.services import files as files_svc
@@ -21,6 +22,24 @@ REPORT_IMAGE_SECONDS = 3600
 
 def _pct(part: int, whole: int) -> int:
     return round(part * 100 / whole) if whole else 0
+
+
+def _standing(db: Session, attempt: ExamAttempt) -> tuple[int | None, int | None, int | None]:
+    """Rank, size and average of her group on this exam: each member's best graded attempt (R6). One
+    query; None when she has no group. Ties share a rank."""
+    group_id = db.scalar(select(func.min(GroupMembership.group_id)).where(GroupMembership.user_id == attempt.user_id))
+    if group_id is None:
+        return None, None, None
+    members = select(GroupMembership.user_id).where(GroupMembership.group_id == group_id)
+    best = dict(db.execute(
+        select(ExamAttempt.user_id, func.max(ExamAttempt.percentage))
+        .where(ExamAttempt.exam_id == attempt.exam_id, ExamAttempt.status.in_(GRADED), ExamAttempt.user_id.in_(members))
+        .group_by(ExamAttempt.user_id)
+    ).all())
+    mine = attempt.percentage or 0
+    best[attempt.user_id] = max(best.get(attempt.user_id) or 0, mine)
+    scores = [v or 0 for v in best.values()]
+    return 1 + sum(1 for v in scores if v > mine), len(scores), round(sum(scores) / len(scores))
 
 
 def build_report(db: Session, attempt: ExamAttempt) -> AttemptReport:
@@ -77,12 +96,18 @@ def build_report(db: Session, attempt: ExamAttempt) -> AttemptReport:
             selected_choice_id=selected, correct_choice_id=correct_choice.id if correct_choice else None,
             result=result, points=q.points, explanation_text=q.explanation_text or "",
             explanation_image_url=urls.get(q.explanation_image_file_id) if q.explanation_image_file_id else None,
+            difficulty=q.difficulty.value if q.difficulty else "medium",
         ))
     for lesson in lessons.values():
         lesson.percentage = _pct(lesson.correct, lesson.total)
 
     mock = exam.kind == ExamKind.mock
     scale = load_scale(db, exam.academy_id)
+    rank, size, group_average = _standing(db, attempt)
+    used = None
+    if attempt.submitted_at and attempt.started_at:
+        end = min(attempt.submitted_at, attempt.expires_at) if attempt.expires_at else attempt.submitted_at
+        used = max(0, round((end - attempt.started_at).total_seconds()))
     return AttemptReport(
         attempt_id=attempt.id, exam_id=exam.id, exam_title=exam.title, exam_kind=exam.kind.value,
         course_stage=exam.course.stage.value if exam.course else None, student_name=student_name,
@@ -92,6 +117,8 @@ def build_report(db: Session, attempt: ExamAttempt) -> AttemptReport:
         scaled_score=scale.score(counts["correct"]) if mock else None,
         scaled_base=scale.base, scaled_per_correct=scale.per_correct, scaled_max=scale.max,
         exam_average=round(average) if average is not None else None,
+        time_used_s=used, duration_minutes=exam.duration_minutes,
+        group_rank=rank, group_size=size, group_average=group_average,
         # Practice quizzes resolve mistakes instead of adding them (SPEC §7).
         mistakes_added=0 if exam.kind == ExamKind.practice else mistakes,
         lessons=list(lessons.values()), questions=out_questions,

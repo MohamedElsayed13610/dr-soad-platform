@@ -187,20 +187,20 @@ Design: `Exam.dc.html`.
   see DECISIONS.md).
 
 ### 6.4 Results (shown right after submit, with correct answers)
-Design: `Result.dc.html` + `reference/01–04`.
+Design: v2 `Exams.dc.html` (`start="report"`); PHASE-R R6 and D9 (this section was updated to match).
 - New endpoint `GET /api/v1/me/attempts/{id}/report` (and admin version for any student).
-- Sections in order: header (ring %, grade word, badges, big number, chips, sticker of her
-  photo, share button) → banner "N أسئلة غلطت فيهم اتضافوا لأخطائي" → key insights →
-  analytics (donut, radar of lessons, score card) → best (≥60%) / worst (<60%) lessons bars →
-  performance summary (Mastered / Needs work / Needs improvement chips) → lessons to improve
-  (every lesson below 100%, weakest first) → **all lessons as tiles**: percentage, level chip,
-  lesson name, a segmented bar with one cell per question (green correct, light red wrong),
-  "X صح من Y" → question review (grid of numbers colored by result, then the selected
-  question with student answer, correct answer, lesson, explanation).
-- Mock: big number is the scaled score `/ 800` with the formula card. Basics: big number is
-  points `X / total`, no scaled score.
-- Badges: Excellent (≥90%), High scorer (≥85%), Above average (above the exam's average),
-  No skips, "<best lesson> Pro", Perfect lesson (any lesson 100%).
+- One page, in order: the paper (exam, date, a line for her by level, time used, rank and average
+  in her group, the big number with its level chip «متفوق» ≥ 80 / «ماشي كويس» 50–79 / «محتاج
+  مراجعة» < 50, share button) → a mock's scaled-score block → «أهم الملاحظات» (strongest part,
+  weakest part, skipped questions) → banner "N أسئلة غلطت فيهم اتضافوا لأخطائي" → «صح وغلط» (one
+  segmented bar + the three counts) with «بالصعوبة» → «مستواك في أجزاء الدرس» (a bar per lesson /
+  topic: green ≥ 80, amber 50–79, red < 50) → «راجع إجاباتك»: every question with its lesson, level,
+  her answer, the right one and the result; the explanation under each one that wasn't right, the
+  question itself under «شوف السؤال». No button leads to another page to see the rest.
+- Rank and group average: her group's members, each by their best graded attempt on this exam;
+  shown only when the group has two or more. Time used: from start to hand-in (or the deadline).
+- Mock: big number is the scaled score `/ 800`, and the block under the paper shows where it sits
+  on the scale and the formula. Basics: big number is the percentage, no scaled score.
 
 ## 7. "أخطائي" (mistakes bank)
 

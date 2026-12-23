@@ -126,6 +126,8 @@ def test_upcoming_and_expired_window_states(admin_client, client, db_session):
     cards = {c["id"]: c for c in student_client.get("/api/v1/me/exams").json()}
     assert cards[upcoming_exam["id"]]["status"] == "upcoming"
     assert cards[expired_exam["id"]]["status"] == "expired"
+    # PHASE-R R6: the kind colours the paper's edge (Quiz / Mock).
+    assert {c["kind"] for c in cards.values()} == {"basic"}
 
     assert student_client.post(f"/api/v1/me/exams/{upcoming_exam['id']}/start").status_code == 409
     assert student_client.post(f"/api/v1/me/exams/{expired_exam['id']}/start").status_code == 409

@@ -770,6 +770,11 @@
 [dir="ltr"] .ds-fetchbar { transform-origin: left; }
 .ds-fetchbar[data-done] { animation: none; transform: scaleX(1); opacity: 0; transition: transform 0.18s ease-out, opacity 0.25s ease 0.12s; }
 
+/* A bar fills from its start when it first shows (design `grow`; the report's rows). */
+@keyframes ds-grow { from { transform: scaleX(0); } }
+.ds-grow { transform-origin: right; animation: ds-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+[dir="ltr"] .ds-grow { transform-origin: left; }
+
 /* Shaped skeletons (components/objects/skeletons.tsx): a soft sweep instead of a blink. */
 @keyframes ds-sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 .ds-skel {

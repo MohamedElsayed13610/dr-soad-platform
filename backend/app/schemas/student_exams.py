@@ -22,6 +22,8 @@ class LatestResult(BaseModel):
 class StudentExamCard(BaseModel):
     id: int
     title: str
+    # PHASE-R R6: the paper's coloured edge, Quiz (basic, challenge) or Mock.
+    kind: Literal["basic", "mock", "practice", "challenge"] = "basic"
     course_title: str
     group_name: str | None
     status: StudentExamStatusL

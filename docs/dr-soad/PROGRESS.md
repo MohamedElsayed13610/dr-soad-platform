@@ -314,4 +314,19 @@ written, so R4 only moves them behind the new parent login.
     1 ms; chart with synthetic numbers (in the browser only) at 1280 light and 390 dark. Only console error: the
     preview's plain-http file store blocked by the production `img-src https:` (expected locally).
 - [ ] R6 page-by-page pass (desktop and phone)
+  - [x] Part 1 student exams (DECISIONS R6-1…R6-6): the list (three tabs + counts in `?tab=`, `ExamPaper` cards,
+    empty text per tab, WhatsApp ask on a late paper; backend `kind` on cards), the pre-start paper (checklist, one
+    button, a handed-in exam goes to its report), the one-page report in the design's order (backend: time used,
+    group rank / size / average, question difficulty; test `test_report_hero_time_rank_group_average_and_difficulty`),
+    a paper grows into the page it opens, `.ds-grow` bars. SPEC §6.4 updated. Unit `student-exams.test.ts` (4),
+    `report.test.ts` (rewritten, 4). Preview (`preview-r6-exams.mjs`, `preview-r6-runner.mjs`): tabs and URLs,
+    pre-start at 1280 and 360 dark, a mock report at 1280 and a quiz report at 390 dark, the runner at 360 light
+    and dark (mocked attempt): no sideways scroll anywhere, smallest tap target 40 px; console errors only the
+    script's own 423 and the preview's http images.
+  - [ ] Student dashboard, notifications, profile, dock «المزيد» on phones, live / mistakes / analytics phone rules
+  - [ ] Admin home, students folders, student file
+  - [ ] Groups shelves, group file
+  - [ ] Admin exams / bank + the per-student reopen (migration 0027)
+  - [ ] Reports, announcements, settings («النقط»), login, landing
+  - [ ] Copy pass; Playwright screenshot specs at 390 / 1280 in both themes
 - [ ] R7 cleanup

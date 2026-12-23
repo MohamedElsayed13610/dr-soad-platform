@@ -800,6 +800,8 @@ export interface LatestResult {
 export interface StudentExamCard {
   id: number;
   title: string;
+  /** R6: the paper's edge (Quiz / Mock). */
+  kind?: "basic" | "mock" | "practice" | "challenge";
   course_title: string;
   group_name: string | null;
   status: StudentExamStatus;
@@ -883,6 +885,7 @@ export interface ReportQuestion {
   points: number;
   explanation_text: string;
   explanation_image_url: string | null;
+  difficulty?: Difficulty; // PHASE-R R6 «بالصعوبة»
 }
 
 export interface AttemptReport {
@@ -906,6 +909,12 @@ export interface AttemptReport {
   scaled_per_correct: number;
   scaled_max: number;
   exam_average: number | null;
+  // PHASE-R R6, the report's hero: time used and where she stands in her group on this exam.
+  time_used_s?: number | null;
+  duration_minutes?: number;
+  group_rank?: number | null;
+  group_size?: number | null;
+  group_average?: number | null;
   mistakes_added: number;
   lessons: ReportLesson[];
   questions: ReportQuestion[];
