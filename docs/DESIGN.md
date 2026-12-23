@@ -33,6 +33,13 @@
 >   header and parent card use their group's pair; lessons take the pair by their order in the stage.
 > - **Fonts**: Lalezar (`font-display`, page titles and names on objects), Playpen Sans Arabic 600 (`font-hand`,
 >   handwriting), Readex Pro for text, Space Grotesk for numbers. One-weight fonts are never faked bold.
+> - **Objects** (`frontend/src/components/objects/`): `StudentFolder` (tab = group, paper sheet = sticker or a red
+>   warning + level chip, front flap = name / phone / address), `GroupBox` + `Shelf` (lid, handle, paper label,
+>   counts, a folder tab per member up to 8; «البيزكس» / «الأدفانسد» shelves with planks), `LessonNotebook` (spiral,
+>   cover in the lesson's pair, label, tag or stamp; the cover opens), `ExamPaper` (clip, Quiz teal / Mock magenta
+>   edge, «فات ميعاده» stamp, round score badge), `FileHeader` («ملف الطالب · DS-…» tab + two-tone hero). Links or
+>   buttons, keyboard focus shows the hover state, hover motion only on devices that hover, reduced motion keeps
+>   only resting tilts.
 > - The dark-mode line above (`#17121A` …) is replaced by these values.
 
 

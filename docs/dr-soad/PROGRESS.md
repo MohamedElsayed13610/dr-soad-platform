@@ -34,7 +34,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | R2 Lessons and the in-page player | done — 2 parts; backend 434 passed (5 batches), ruff clean (9 old findings), unit 98/98, lint + build green, preview checked | `749e384`, `eceafa6` |
 | R3 Automatic points | done — 2 parts; backend 452 passed (5 batches + R3 file, touched files re-run), ruff clean (9 old findings), unit 103/103, lint + build green, preview checked; pushed after the user's approval | `bc1cc11`, `9c17a17` |
 | R4 Parent portal (code + phone) | done — 2 parts; backend 464 passed (all 45 files in 6 batches; parent files re-run after part 2), ruff clean (9 old findings), unit 107/107, lint + build green, preview checked | R4 (1/2), R4 (2/2) |
-| R5 Design system v2 | part 1 done — backend 471 passed (all 46 files in 5 batches), ruff clean (9 old findings), unit 112/112, lint + build green, preview checked | R5 (1/3) |
+| R5 Design system v2 | parts 1–2 done — backend 471 passed (all 46 files in 5 batches; part 2 is frontend only), ruff clean (9 old findings), unit 115/115, lint + build green, preview checked | R5 (1/3), R5 (2/3) |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -296,7 +296,12 @@ written, so R4 only moves them behind the new parent login.
     with round-robin, the colour picker in the group form, the colour on the board / group / student file / parent
     overview. Tests `test_group_colors_r5.py` (7), `unit/object-palette.test.ts` (5). Preview: admin groups light +
     dark (rail, wash), the picker, student lessons light + dark (dock); no console errors.
-  - [ ] Part 2 objects (`components/objects/`: StudentFolder, GroupBox + Shelf, LessonNotebook, ExamPaper, FileHeader)
+  - [x] Part 2 objects (DECISIONS R5-10…R5-13): `components/objects/` — `StudentFolder`, `GroupBox` + `Shelf`,
+    `LessonNotebook` (moved from `lesson/notebook-card.tsx`, now on theme tokens), `ExamPaper`, `FileHeader`; their
+    rules in `lib/objects.ts` (unit tests `objects.test.ts`, 3); lane / plank / paper tokens; hover motion only where
+    it hovers, focus the same, a press on touch, reduced motion keeps only the resting tilts. Backend unchanged since
+    part 1. Preview on a temporary page (removed): desktop light + dark, phone 390, folder hover, box keyboard focus,
+    no sideways scroll, no console errors; «الدروس» notebooks light.
   - [ ] Part 3 motion (route rise, top bar, skeletons, stagger, sliding nav highlight, FLIP, hover only where it hovers)
     and charts
 - [ ] R6 page-by-page pass (desktop and phone)

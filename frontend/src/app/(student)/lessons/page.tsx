@@ -1,7 +1,7 @@
 "use client";
 
 import { PlayCircle } from "lucide-react";
-import { NotebookCard } from "@/components/lesson/notebook-card";
+import { LessonNotebook } from "@/components/objects/lesson-notebook";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -49,7 +49,7 @@ export default function LessonsPage() {
 function Notebooks({ cards, gain }: { cards: LessonCard[]; gain: number | null }) {
   return (
     <div className={`${GRID} pb-2`}>
-      {cards.map((card, i) => <NotebookCard key={card.id} card={card} gain={gain} index={i} />)}
+      {cards.map((card, i) => <LessonNotebook key={card.id} card={card} gain={gain} index={i} />)}
     </div>
   );
 }

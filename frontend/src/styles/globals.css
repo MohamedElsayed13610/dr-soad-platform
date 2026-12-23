@@ -90,8 +90,16 @@
   /* Paper on objects (folder sheet, notebook label, box label): light in both themes, dark ink. */
   --obj-paper: #fffdf7;
   --obj-paper-2: #e9e2d3;
-  --obj-paper-ink: #2a0b2e;
-  --obj-paper-muted: #6b5a6e;
+  --obj-paper-ink: #210a28;
+  --obj-paper-muted: #5e4666;
+  --obj-paper-line: #b9aac2;
+  --obj-paper-track: #e4dceb;
+  /* Progress on paper: the theme's main colour (always dark, the paper is always light). */
+  --obj-paper-bar: var(--theme-bg);
+  /* The groups' two shelves (design v2 Main --lane1 / --lane2 / --plank). */
+  --lane1: var(--surface-2);
+  --lane2: color-mix(in srgb, var(--theme-accent) 24%, var(--surface));
+  --plank: linear-gradient(180deg, #f1dfbd 0 3px, #d9bf93 3px 14px, rgb(42 11 46 / 0.2) 14px 17px, rgb(42 11 46 / 0) 26px);
   /* Admin rail and student dock: light in light mode (design v2), the theme's deep colour family in dark. */
   --rail: var(--surface);
   --rail-fg: var(--text);
@@ -209,6 +217,9 @@
     --fsh: 0 14px 22px rgb(0 0 0 / 0.45);
     --obj-paper: #f1e9dc;
     --obj-paper-2: #d9cfc0;
+    --lane1: #1e1028;
+    --lane2: linear-gradient(180deg, color-mix(in srgb, var(--theme-accent) 13%, transparent), transparent 150px), #24122e;
+    --plank: linear-gradient(180deg, #6a4a7c 0 3px, #4a2f5a 3px 14px, rgb(0 0 0 / 0.4) 14px 17px, rgb(0 0 0 / 0) 26px);
     --rail: color-mix(in srgb, var(--theme-bg-deep) 40%, #150a1b);
     --rail-fg: #f8f1fb;
     --rail-muted: #cdbad6;
@@ -267,6 +278,9 @@
   --fsh: 0 14px 22px rgb(0 0 0 / 0.45);
   --obj-paper: #f1e9dc;
   --obj-paper-2: #d9cfc0;
+  --lane1: #1e1028;
+  --lane2: linear-gradient(180deg, color-mix(in srgb, var(--theme-accent) 13%, transparent), transparent 150px), #24122e;
+  --plank: linear-gradient(180deg, #6a4a7c 0 3px, #4a2f5a 3px 14px, rgb(0 0 0 / 0.4) 14px 17px, rgb(0 0 0 / 0) 26px);
   --rail: color-mix(in srgb, var(--theme-bg-deep) 40%, #150a1b);
   --rail-fg: #f8f1fb;
   --rail-muted: #cdbad6;
@@ -364,6 +378,9 @@
   --color-obj-paper-2: var(--obj-paper-2);
   --color-obj-paper-ink: var(--obj-paper-ink);
   --color-obj-paper-muted: var(--obj-paper-muted);
+  --color-obj-paper-line: var(--obj-paper-line);
+  --color-obj-paper-track: var(--obj-paper-track);
+  --color-obj-paper-bar: var(--obj-paper-bar);
   --color-rail: var(--rail);
   --color-rail-fg: var(--rail-fg);
   --color-rail-muted: var(--rail-muted);
@@ -649,17 +666,46 @@
 .ds-ping { animation: ds-ping 1.8s ease-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ds-ping { animation: none; } }
 
-/* «الدروس» notebooks and the lesson player (design v2 Lessons.dc.html). */
-:root { --nb-paper: #fffdf7; --nb-paper-2: #e9e2d3; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --nb-paper: #f1e9dc; --nb-paper-2: #d9cfc0; } }
-:root[data-theme="dark"] { --nb-paper: #f1e9dc; --nb-paper-2: #d9cfc0; }
-.ds-nb { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.ds-nb:hover, .ds-nb:focus-visible { transform: translateY(-6px); }
+/* Design v2 objects (components/objects): the hover motion runs only on devices that hover, keyboard
+   focus shows the same, touch gets a press instead, reduced motion turns it off (PHASE-R R5.3–R5.4). */
+.ds-nb, .ds-fold, .ds-box, .ds-ex { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .ds-nb .ds-nb-cover { transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: 100% 50%; }
-.ds-nb:hover .ds-nb-cover, .ds-nb:focus-visible .ds-nb-cover { transform: perspective(2000px) rotateY(50deg); }
 .ds-nb .ds-nb-ribbon { transition: transform 0.4s cubic-bezier(0.3, 1.3, 0.5, 1); transform-origin: 50% 0; }
-.ds-nb:hover .ds-nb-ribbon { transform: scaleY(1.25); }
-.ds-nb-lines { background: repeating-linear-gradient(to bottom, transparent 0 27px, rgb(91 31 102 / 0.16) 27px 28px), var(--nb-paper); }
+.ds-fold .ds-fold-sheet, .ds-fold .ds-fold-sheet2 { transition: transform 0.4s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.ds-fold .ds-fold-front { transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); transform-origin: 50% 100%; }
+.ds-box .ds-box-tab { transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.ds-nb:focus-visible { transform: translateY(-6px); }
+.ds-nb:focus-visible .ds-nb-cover { transform: perspective(2000px) rotateY(50deg); }
+.ds-fold:focus-visible { transform: translateY(-5px); }
+.ds-fold:focus-visible .ds-fold-sheet { transform: translateY(-26px) rotate(-2deg); }
+.ds-fold:focus-visible .ds-fold-sheet2 { transform: translateY(-12px) rotate(2.5deg); }
+.ds-fold:focus-visible .ds-fold-front { transform: perspective(900px) rotateX(-16deg); }
+.ds-box:focus-visible { transform: translateY(-5px); }
+.ds-box:focus-visible .ds-box-tab { transform: translateY(-14px); }
+.ds-box:focus-visible .ds-box-tab:nth-child(even) { transform: translateY(-8px); }
+.ds-ex:focus-visible { transform: translateY(-6px) rotate(-0.7deg); }
+@media (hover: hover) {
+  .ds-nb:hover { transform: translateY(-6px); }
+  .ds-nb:hover .ds-nb-cover { transform: perspective(2000px) rotateY(50deg); }
+  .ds-nb:hover .ds-nb-ribbon { transform: scaleY(1.25); }
+  .ds-fold:hover { transform: translateY(-5px); }
+  .ds-fold:hover .ds-fold-sheet { transform: translateY(-26px) rotate(-2deg); }
+  .ds-fold:hover .ds-fold-sheet2 { transform: translateY(-12px) rotate(2.5deg); }
+  .ds-fold:hover .ds-fold-front { transform: perspective(900px) rotateX(-16deg); }
+  .ds-box:hover { transform: translateY(-5px); }
+  .ds-box:hover .ds-box-tab { transform: translateY(-14px); }
+  .ds-box:hover .ds-box-tab:nth-child(even) { transform: translateY(-8px); }
+  .ds-ex:hover { transform: translateY(-6px) rotate(-0.7deg); }
+}
+@media (hover: none) {
+  .ds-nb:active, .ds-fold:active, .ds-box:active, .ds-ex:active { transform: scale(0.97); transition-duration: 0.12s; }
+}
+/* The late stamp on an exam paper lands once (design Exams `stamp`). */
+@keyframes ds-stamp { from { opacity: 0; transform: rotate(-6deg) scale(1.6); } }
+.ds-stamp { animation: ds-stamp 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s backwards; }
+/* The groups' shelves: a plank under every row of boxes (row height 300px, design v2 Main). */
+.ds-shelf-rows { background: var(--plank) 0 262px / 100% 300px repeat-y; }
+.ds-nb-lines { background: repeating-linear-gradient(to bottom, transparent 0 27px, rgb(91 31 102 / 0.16) 27px 28px), var(--obj-paper); }
 .ds-nb-holes { background: radial-gradient(circle at 50% 12px, rgb(0 0 0 / 0.55) 3.5px, transparent 4px) 0 0 / 10px 24px repeat-y; }
 .ds-nb-spiral { background: repeating-linear-gradient(to bottom, transparent 0 9px, #f6f2fa 9px 11px, #a99db6 11px 15px, transparent 15px 24px); }
 @keyframes ds-card-rise { from { opacity: 0; transform: translateY(26px) scale(0.97); } }
@@ -669,5 +715,10 @@
 @keyframes ds-spin { to { transform: rotate(360deg); } }
 .ds-spin { animation: ds-spin 0.9s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .ds-nb:hover, .ds-nb:focus-visible, .ds-nb:hover .ds-nb-cover, .ds-nb:focus-visible .ds-nb-cover, .ds-nb:hover .ds-nb-ribbon { transform: none; }
+  /* No lift, tilt or opening on hover / focus; the objects' own resting tilts stay. */
+  :is(.ds-nb, .ds-fold, .ds-box, .ds-ex):is(:hover, :focus-visible, :active),
+  :is(.ds-nb, .ds-fold, .ds-box):is(:hover, :focus-visible) :is(.ds-nb-cover, .ds-nb-ribbon, .ds-fold-front, .ds-box-tab) { transform: none !important; }
+  .ds-fold:is(:hover, :focus-visible) .ds-fold-sheet { transform: none !important; }
+  .ds-fold:is(:hover, :focus-visible) .ds-fold-sheet2 { transform: rotate(1.4deg) !important; }
+  .ds-stamp { animation: none; }
 }
