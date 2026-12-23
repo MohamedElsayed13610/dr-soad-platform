@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.core.time import to_cairo, utcnow
 from app.models.courses import Course, CourseStage, Lesson, LessonWatch, Section
 from app.models.exams import AttemptStatus, Exam, ExamAnswer, ExamAttempt, ExamChoice, ExamKind, ExamQuestion
-from app.models.groups import StudentGroup
+from app.models.groups import GroupMembership, StudentGroup
 from app.models.identity import User
 from app.models.live import AttendanceRecord, LiveSession
 from app.schemas.analytics import (
@@ -115,6 +115,30 @@ def _best(attempts: list[ExamAttempt], key) -> dict[int, ExamAttempt]:
     return best
 
 
+def _group_averages(db: Session, group_id: int, exam_ids: set[int], scale) -> dict[int, int]:
+    """Per exam, the average of each member's best graded attempt (basics: %, advanced: scaled score).
+    One query for the attempts (+ one for the right answers on mocks), whatever the group's size."""
+    if not exam_ids:
+        return {}
+    members = select(GroupMembership.user_id).where(GroupMembership.group_id == group_id)
+    attempts = db.scalars(
+        select(ExamAttempt).where(ExamAttempt.user_id.in_(members), ExamAttempt.exam_id.in_(exam_ids), ExamAttempt.status.in_(GRADED))
+    ).all()
+    correct = correct_counts(db, [a.id for a in attempts]) if scale else {}
+
+    def value(a: ExamAttempt) -> int:
+        return scale.score(correct.get(a.id, 0)) if scale else a.percentage
+
+    best: dict[tuple[int, int], int] = {}
+    for a in attempts:
+        key = (a.user_id, a.exam_id)
+        best[key] = max(best.get(key, value(a)), value(a))
+    per_exam: dict[int, list[int]] = defaultdict(list)
+    for (_, exam_id), v in best.items():
+        per_exam[exam_id].append(v)
+    return {exam_id: round(sum(vs) / len(vs)) for exam_id, vs in per_exam.items()}
+
+
 def _sections(db: Session, user_id: int, course_ids: set[int]) -> list[AnalyticsSection]:
     if not course_ids:
         return []
@@ -164,10 +188,15 @@ def my_analytics(db: Session, academy_id: int, user: User, stage: str | None) ->
 
     best = _best(attempts, value)
     chosen_attempts = sorted(best.values(), key=lambda a: a.submitted_at)
+    chosen_attempts = chosen_attempts[-TREND_CAP:]
+    averages = _group_averages(db, group.id, {a.exam_id for a in chosen_attempts}, scale) if group is not None else {}
     trend = [
-        AnalyticsPoint(exam_id=a.exam_id, attempt_id=a.id, title=by_id[a.exam_id].title, value=value(a), submitted_at=a.submitted_at)
+        AnalyticsPoint(
+            exam_id=a.exam_id, attempt_id=a.id, title=by_id[a.exam_id].title, value=value(a), submitted_at=a.submitted_at,
+            group_avg=averages.get(a.exam_id),
+        )
         for a in chosen_attempts
-    ][-TREND_CAP:]
+    ]
 
     points = None
     if group is not None:

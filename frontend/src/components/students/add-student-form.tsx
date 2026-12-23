@@ -66,7 +66,7 @@ function Options<T extends string>({ value, options, onPick, latin }: { value: T
           aria-pressed={value === o.value}
           onClick={() => onPick(o.value)}
           className={cn(
-            "h-[46px] flex-1 rounded-[14px] border-[1.5px] text-sm transition-[background,border-color,transform] duration-200 hover:-translate-y-0.5",
+            "ds-tap h-[46px] flex-1 rounded-[14px] border-[1.5px] text-sm transition-[background,border-color,transform] duration-200 hover:-translate-y-0.5",
             latin && "font-num font-bold",
             value === o.value ? "border-primary bg-primary text-primary-fg" : "border-border bg-surface text-text",
           )}
@@ -225,7 +225,7 @@ export function AddStudentForm() {
                     aria-pressed={g.id === groupId}
                     onClick={() => setGroupId(g.id === groupId ? null : g.id)}
                     className={cn(
-                      "rounded-2xl border-[1.5px] px-3.5 py-3 text-start transition-[background,border-color,transform] duration-200 hover:-translate-y-0.5",
+                      "ds-tap rounded-2xl border-[1.5px] px-3.5 py-3 text-start transition-[background,border-color,transform] duration-200 hover:-translate-y-0.5",
                       g.id === groupId ? "border-accent bg-primary-soft" : "border-border bg-surface",
                     )}
                   >

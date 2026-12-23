@@ -56,7 +56,7 @@ export default function ParentReportsPage() {
       {error ? (
         <div className="mt-4"><ErrorState message={error instanceof ApiError ? error.message : "تعذر تحميل التقرير"} onRetry={() => refetch()} /></div>
       ) : !r ? (
-        <div className="mt-3 h-[260px] animate-pulse rounded-[24px] bg-surface-2" aria-busy="true" />
+        <div className="ds-skel mt-3 h-[260px] rounded-[24px]" aria-busy="true" />
       ) : (
         <>
           <section className="ds-rise mt-3 rounded-[24px] border border-border bg-surface p-4">

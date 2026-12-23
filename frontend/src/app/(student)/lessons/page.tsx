@@ -4,7 +4,7 @@ import { PlayCircle } from "lucide-react";
 import { LessonNotebook } from "@/components/objects/lesson-notebook";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { Skeleton } from "@/components/ui/skeleton";
+import { NotebookSkeleton } from "@/components/objects/skeletons";
 import { useMyLessons } from "@/hooks/use-my-courses";
 import { ApiError } from "@/lib/api";
 import { seenLine } from "@/lib/lessons";
@@ -28,7 +28,7 @@ export default function LessonsPage() {
       {error ? <ErrorState message={error instanceof ApiError ? error.message : "مش قادرين نحمّل الدروس دلوقتي"} onRetry={() => refetch()} /> : null}
 
       {isLoading ? (
-        <div className={GRID}>{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-[352px] rounded-[16px_6px_6px_16px]" />)}</div>
+        <div className={GRID} aria-busy="true" aria-label="بنحمّل الدروس">{Array.from({ length: 8 }, (_, i) => <NotebookSkeleton key={i} />)}</div>
       ) : data && data.lessons.length === 0 && data.review.length === 0 ? (
         <EmptyState icon={PlayCircle} title="لسه مفيش دروس" description="الدروس المسجلة لمرحلتك هتظهر هنا." />
       ) : data ? (

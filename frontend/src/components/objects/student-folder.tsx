@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MapPin, Phone } from "lucide-react";
+import { morphCard } from "@/lib/motion";
 import { pairBackground, type ObjectPair } from "@/lib/object-palette";
 import { percentLabel, scoreFill } from "@/lib/objects";
 import { cn } from "@/lib/utils";
@@ -26,13 +27,15 @@ export type StudentFolderProps = {
   onToggle?: () => void;
   /** Its place in the grid, for the staggered entrance (≤ 12 staggered). */
   index?: number;
+  /** The page it opens has a hero with the same `morphName`: the card grows into it (R5.4). */
+  morph?: string;
   className?: string;
 };
 
 /** A student as a folder (design v2 Main `students`, PHASE-R R5.3): tab with the group name, a paper
  *  sheet with the sticker name and level chip, the front flap with name, phone and address. The sheet
  *  lifts and the flap tilts on hover / focus. A link to the file, or a toggle in selection mode. */
-export function StudentFolder({ name, phone, address, groupName, pair, sticker, level, note, href, selected, onToggle, index = 0, className }: StudentFolderProps) {
+export function StudentFolder({ name, phone, address, groupName, pair, sticker, level, note, href, selected, onToggle, index = 0, className, morph }: StudentFolderProps) {
   const body = (
     <>
       <span aria-hidden className="absolute right-0 top-0 h-11 w-[54%] rounded-t-2xl" style={{ background: pair.deep }} />
@@ -80,7 +83,7 @@ export function StudentFolder({ name, phone, address, groupName, pair, sticker, 
           {body}
         </button>
       ) : (
-        <Link href={href ?? "#"} aria-label={`ملف ${name}، ${groupName}`} className={shell}>
+        <Link href={href ?? "#"} onClick={morph ? morphCard(morph) : undefined} aria-label={`ملف ${name}، ${groupName}`} className={shell}>
           {body}
         </Link>
       )}

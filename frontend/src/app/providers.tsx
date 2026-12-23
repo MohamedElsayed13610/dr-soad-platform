@@ -4,6 +4,7 @@ import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react
 import { Toaster, toast } from "sonner";
 import { useState } from "react";
 import { BrandingEffect } from "@/components/branding-effect";
+import { FetchBar } from "@/components/motion/fetch-bar";
 import { ApiError } from "@/lib/api";
 import { QUERY_STALE_MS, shouldRetry } from "@/lib/query-defaults";
 
@@ -33,6 +34,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <BrandingEffect />
+      <FetchBar />
       {children}
       <Toaster position="top-center" dir="rtl" richColors closeButton />
     </QueryClientProvider>

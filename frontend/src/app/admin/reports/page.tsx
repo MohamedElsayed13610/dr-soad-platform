@@ -149,7 +149,7 @@ export default function AdminReportsPage() {
           {kind === "parents" && parents.data ? <ParentReportsView key={`${groupId}-${month}`} data={parents.data} brand={branding?.display_name ?? ""} /> : null}
           {kind === "exam" && exam.data ? <ExamView data={exam.data} /> : null}
           {kind === "subscriptions" && subs.data ? <SubscriptionsView data={subs.data} brand={branding?.display_name ?? ""} /> : null}
-          {!current.data ? <div className="mt-4 h-[260px] animate-pulse rounded-[26px] bg-surface-2" aria-busy="true" /> : null}
+          {!current.data ? <div className="ds-skel mt-4 h-[260px] rounded-[26px]" aria-busy="true" /> : null}
         </>
       )}
     </div>

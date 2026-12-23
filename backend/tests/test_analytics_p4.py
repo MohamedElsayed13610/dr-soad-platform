@@ -134,3 +134,25 @@ def test_expired_subscription_sees_nothing(admin_client, db_session):
     assert r.status_code == 200
     body = r.json()
     assert (body["stages"], body["trend"], body["lessons"], body["basics"]["quizzes_total"], body["basics"]["lessons_total"]) == ([], [], [], 0, 0)
+
+
+def test_trend_points_carry_the_group_average(admin_client, db_session):
+    """PHASE-R R5.5: the chart's dashed line is the group's average, best attempt per member."""
+    from app.models.groups import GroupMembership
+
+    course, exam = _basic_exam(admin_client, db_session)
+    me = _student(db_session, course, "DS-090451")
+    _take(me, exam["id"], {1: "B", 2: "B", 3: "A", 5: "D", 6: "A"})  # 50 %
+    my_id = me.get("/api/v1/auth/me").json()["id"]
+    group_id = db_session.scalar(select(GroupMembership.group_id).where(GroupMembership.user_id == my_id))
+    mate_user = _make_student(db_session, "DS-090452")
+    db_session.add(GroupMembership(group_id=group_id, user_id=mate_user.id))
+    db_session.commit()
+    mate = _authed("DS-090452", "Whatever123!")
+    _take(mate, exam["id"], {})  # 0 %
+    outsider = _student(db_session, course, "DS-090453")  # another group: not counted
+    _take(outsider, exam["id"], {1: "B", 2: "B", 5: "D"})
+
+    trend = me.get(ME).json()["trend"]
+    assert [(p["value"], p["group_avg"]) for p in trend] == [(50, 25)]
+    assert [(p["value"], p["group_avg"]) for p in mate.get(ME).json()["trend"]] == [(0, 25)]

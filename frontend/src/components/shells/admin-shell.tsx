@@ -7,6 +7,7 @@ import { useState, type ComponentType } from "react";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLogout, useMe } from "@/hooks/use-auth";
+import { pillOnCurrent } from "@/lib/motion";
 
 type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>; primaryOnly?: boolean };
 
@@ -31,7 +32,7 @@ const bottomNav: NavItem[] = [
 ];
 
 const itemClass =
-  "flex w-[76px] flex-col items-center gap-[3px] rounded-[16px] py-2 text-[10.5px] leading-tight transition-[background,transform] duration-200 hover:scale-[1.06]";
+  "ds-tap flex w-[76px] flex-col items-center gap-[3px] rounded-[16px] py-2 text-[10.5px] leading-tight transition-[background,transform,scale] duration-200 hover:scale-[1.06]";
 // Design v2: the rail is light in light mode (surface + border) and deep in dark mode (--rail tokens).
 const idle = "text-rail-muted hover:bg-rail-hover hover:text-rail-fg";
 
@@ -55,7 +56,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         href={item.href}
         onClick={() => setMobileOpen(false)}
         aria-current={active ? "page" : undefined}
-        className={`${itemClass} ${active ? "bg-accent text-on-accent" : idle}`}
+        className={`ds-pill ${itemClass} ${active ? "text-on-accent" : idle}`}
       >
         <item.icon size={20} aria-hidden />
         {item.label}
@@ -64,7 +65,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   };
 
   const rail = (
-    <nav aria-label="قائمة الإدارة" className="flex h-full w-[92px] flex-col items-center gap-1 overflow-y-auto border-e border-rail-line bg-rail py-[18px]">
+    <nav ref={pillOnCurrent} aria-label="قائمة الإدارة" className="flex h-full w-[92px] flex-col items-center gap-1 overflow-y-auto border-e border-rail-line bg-rail py-[18px]">
       <Link href="/admin" aria-label="الرئيسية" className="mb-3" onClick={() => setMobileOpen(false)}>
         <Brand compact />
       </Link>

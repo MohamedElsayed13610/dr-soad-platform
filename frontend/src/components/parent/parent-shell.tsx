@@ -86,8 +86,8 @@ export function ParentShell({ children }: { children: React.ReactNode }) {
             <ErrorState message={error instanceof ApiError ? error.message : "تعذر التحميل"} onRetry={() => refetch()} />
           ) : isPending || !data ? (
             <div className="flex flex-col gap-3" aria-busy="true">
-              <div className="h-[190px] animate-pulse rounded-[24px] bg-surface-2" />
-              <div className="h-[110px] animate-pulse rounded-[22px] bg-surface-2" />
+              <div className="ds-skel h-[190px] rounded-[24px]" />
+              <div className="ds-skel h-[110px] rounded-[22px]" />
             </div>
           ) : (
             <ChildContext.Provider value={data}>{children}</ChildContext.Provider>

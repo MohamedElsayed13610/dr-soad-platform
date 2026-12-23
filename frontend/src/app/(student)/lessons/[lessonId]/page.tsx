@@ -15,6 +15,7 @@ import { useMe } from "@/hooks/use-auth";
 import { useMyLessonDetail } from "@/hooks/use-my-courses";
 import { ApiError } from "@/lib/api";
 import { lessonName, prizeLabel, watermarkText, youtubeId } from "@/lib/lessons";
+import { morphHero, morphName } from "@/lib/motion";
 import { safeHref } from "@/lib/safe-url";
 import type { LessonDetail, LessonWatch, StudentMaterial } from "@/lib/types";
 
@@ -90,7 +91,10 @@ function LessonScreen({ lesson }: { lesson: LessonDetail }) {
         {prizePill ? <span className="flex min-h-11 items-center rounded-[14px] bg-surface-2 px-4 text-[15px] font-semibold">{prizePill}</span> : null}
       </header>
 
-      <Video lesson={lesson} watermark={watermark} overlay={overlay} onWatch={onWatch} onEnded={onEnded} />
+      {/* The notebook the student opened grows into this box (R5.4). */}
+      <div ref={morphHero(morphName("lesson", lesson.id))}>
+        <Video lesson={lesson} watermark={watermark} overlay={overlay} onWatch={onWatch} onEnded={onEnded} />
+      </div>
 
       {lesson.materials.length ? (
         <div className="flex flex-wrap items-center gap-2" aria-label="ملفات الدرس" role="group">
@@ -138,7 +142,7 @@ function Video({ lesson, watermark, overlay, onWatch, onEnded }: { lesson: Lesso
       ) : rec.open_url ? (
         // A Zoom link not matched to a recording yet: the audited redirect, in a new tab (R2.4).
         <PlayerMessage>
-          <a href={rec.open_url} target="_blank" rel="noreferrer" aria-label="شغّل التسجيل" className="relative grid size-[92px] place-items-center rounded-full bg-white text-[#210A28] transition-transform hover:scale-110">
+          <a href={rec.open_url} target="_blank" rel="noreferrer" aria-label="شغّل التسجيل" className="ds-tap relative grid size-[92px] place-items-center rounded-full bg-white text-[#210A28] transition-transform hover:scale-110">
             <span aria-hidden className="ds-ping absolute inset-0 rounded-full border-2 border-white/70" />
             <Play size={34} fill="currentColor" aria-hidden />
           </a>

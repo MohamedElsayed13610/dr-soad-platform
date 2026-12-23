@@ -33,7 +33,7 @@ export function GroupBoard({ card }: { card: PointsCardOut }) {
               key={`${row.rank}-${row.full_name}-${i}`}
               aria-current={row.is_me ? "true" : undefined}
               className={cn(
-                "grid grid-cols-[34px_36px_minmax(0,1fr)_auto_70px] items-center gap-2.5 rounded-[14px] border-[1.5px] px-2 py-[7px] transition-[transform,background] duration-200 hover:-translate-x-1",
+                "ds-tap grid grid-cols-[34px_36px_minmax(0,1fr)_auto_70px] items-center gap-2.5 rounded-[14px] border-[1.5px] px-2 py-[7px] transition-[transform,translate,scale,rotate,background] duration-200 hover:-translate-x-1",
                 row.is_me ? "border-accent bg-primary-soft" : "border-transparent",
               )}
             >

@@ -294,7 +294,7 @@ export function LessonPlayer({ lesson, watermark, overlay, onWatch, onEnded }: {
             type="button"
             onClick={toggle}
             aria-label="شغّل الدرس"
-            className="grid size-[88px] place-items-center rounded-full bg-white text-[#210A28] transition-transform hover:scale-105 sm:size-[116px]"
+            className="ds-tap grid size-[88px] place-items-center rounded-full bg-white text-[#210A28] transition-transform hover:scale-105 sm:size-[116px]"
           >
             <Play aria-hidden fill="currentColor" className="size-9 sm:size-[50px]" />
           </button>

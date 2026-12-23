@@ -1561,7 +1561,8 @@ export interface SaveToBankOut {
 export type AnalyticsStage = "basics" | "advanced";
 export interface AnalyticsLesson { lesson_id: number; title: string; correct: number; total: number; percentage: number }
 export interface AnalyticsWeek { week_start: string; answered: number }
-export interface AnalyticsPoint { exam_id: number; attempt_id: number; title: string; value: number; submitted_at: string }
+/** One exam on the trend line; `group_avg` is the group's average on it (R5.5, the dashed line). */
+export interface AnalyticsPoint { exam_id: number; attempt_id: number; title: string; value: number; submitted_at: string; group_avg?: number | null }
 export interface AnalyticsSection { id: number; title: string; done: number; total: number }
 export interface AnalyticsMock { exam_id: number; title: string; attempt_id: number | null; scaled: number | null; starts_at: string | null }
 export interface AnalyticsOut {

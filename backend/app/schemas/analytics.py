@@ -31,6 +31,9 @@ class AnalyticsPoint(BaseModel):
     title: str
     value: int
     submitted_at: datetime
+    # The group's average on this exam, best attempt per member, same unit as `value` (PHASE-R R5.5:
+    # the chart's dashed reference line, design v2 Main). None without a group.
+    group_avg: int | None = None
 
 
 class AnalyticsSection(BaseModel):

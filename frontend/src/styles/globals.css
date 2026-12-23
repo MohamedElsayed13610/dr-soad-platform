@@ -77,6 +77,7 @@
   /* Focus ring: the theme's main colour on the light page (a pale accent such as lime can't be seen
      there, design v2 --at), the accent in dark mode. */
   --ring: var(--theme-bg);
+  --chart-line: var(--theme-bg); /* chart lines and areas: the deep theme colour reads on light cards (R5.5) */
 
   /* --- Design v2 surfaces (PHASE-R R5.1) ---
      The page wash: two large tints over the page, from the theme's colours. */
@@ -209,6 +210,7 @@
     --accent-soft: #33203f;
     --accent-fg: #f3b6c6;
     --ring: var(--theme-accent);
+    --chart-line: var(--accent);
     --wash:
       radial-gradient(900px 520px at 100% 0%, color-mix(in srgb, var(--theme-bg) 60%, #150a1b) 0%, transparent 70%),
       radial-gradient(760px 520px at 0% 100%, color-mix(in srgb, var(--theme-bg) 30%, #1a0c2e) 0%, transparent 70%),
@@ -270,6 +272,7 @@
   --accent-soft: #33203f;
   --accent-fg: #f3b6c6;
   --ring: var(--theme-accent);
+  --chart-line: var(--accent);
   --wash:
     radial-gradient(900px 520px at 100% 0%, color-mix(in srgb, var(--theme-bg) 60%, #150a1b) 0%, transparent 70%),
     radial-gradient(760px 520px at 0% 100%, color-mix(in srgb, var(--theme-bg) 30%, #1a0c2e) 0%, transparent 70%),
@@ -630,16 +633,24 @@
 .ds-lift {
   transition: transform var(--t-slow) var(--ease), box-shadow var(--t-slow), border-color var(--t-slow);
 }
-.ds-lift:hover {
-  transform: translateY(-5px) rotate(-0.4deg);
-  box-shadow: 0 22px 40px -24px rgb(58 18 64 / 0.45);
-}
 .ds-press {
   transition: transform var(--t), box-shadow var(--t);
 }
-.ds-press:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 24px -12px rgb(58 18 64 / 0.5);
+/* Lifts only where there is a real hover (PHASE-R R5.4); touch gets a press instead. */
+@media (hover: hover) {
+  .ds-lift:hover {
+    transform: translateY(-5px) rotate(-0.4deg);
+    box-shadow: 0 22px 40px -24px rgb(58 18 64 / 0.45);
+  }
+  .ds-press:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px -12px rgb(58 18 64 / 0.5);
+  }
+}
+@media (hover: none) {
+  .ds-lift:active, .ds-press:active { transform: scale(0.97); transition-duration: 0.12s; }
+  /* Elements whose Tailwind hover:translate/scale only runs on hover devices. */
+  .ds-tap:active { scale: 0.96; transition-duration: 0.12s; }
 }
 
 /* Student-Live: the glowing «ادخل الحصة» button and the "live" equalizer bars (design .glow / .eq). */
@@ -721,4 +732,51 @@
   .ds-fold:is(:hover, :focus-visible) .ds-fold-sheet { transform: none !important; }
   .ds-fold:is(:hover, :focus-visible) .ds-fold-sheet2 { transform: rotate(1.4deg) !important; }
   .ds-stamp { animation: none; }
+}
+
+/* ------------------------------------------------------------------ motion (PHASE-R R5.4) ---- */
+/* Page content rises in when a route opens (each area's template.tsx, components/motion/page-rise.tsx).
+   `backwards` only: no transform is left behind once it lands. */
+@keyframes ds-page { from { opacity: 0; transform: translateY(10px); } }
+.ds-page { animation: ds-page 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+/* The current nav item / tab paints its highlight on ::before, so lib/motion.ts can slide it from
+   the item that was current before. --pill / --pill-shadow set its look per list. */
+.ds-pill { position: relative; isolation: isolate; }
+.ds-pill:is([aria-current="page"], [aria-selected="true"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--pill, var(--accent));
+  box-shadow: var(--pill-shadow, none);
+}
+
+/* The loading bar along the top while a screen's first data loads (design `load`). */
+@keyframes ds-fetch { from { transform: scaleX(0); } to { transform: scaleX(0.85); } }
+.ds-fetchbar {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 70;
+  height: 4px;
+  background: var(--accent);
+  transform-origin: right;
+  pointer-events: none;
+  animation: ds-fetch 6s cubic-bezier(0.08, 0.7, 0.2, 1) forwards;
+}
+[dir="ltr"] .ds-fetchbar { transform-origin: left; }
+.ds-fetchbar[data-done] { animation: none; transform: scaleX(1); opacity: 0; transition: transform 0.18s ease-out, opacity 0.25s ease 0.12s; }
+
+/* Shaped skeletons (components/objects/skeletons.tsx): a soft sweep instead of a blink. */
+@keyframes ds-sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+.ds-skel {
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--surface) 55%, transparent) 50%, transparent 70%) 0 0 / 200% 100% no-repeat, var(--surface-2);
+  animation: ds-sweep 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-skel { animation: none; }
 }

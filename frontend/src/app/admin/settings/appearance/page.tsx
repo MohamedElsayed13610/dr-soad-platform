@@ -112,7 +112,7 @@ export default function AppearancePage() {
                   disabled={!canEdit}
                   aria-pressed={on}
                   onClick={() => setDraft((d) => ({ ...d, theme_key: t.key }))}
-                  className="group overflow-hidden rounded-[20px] bg-surface text-start transition-[transform,box-shadow] duration-300 [transition-timing-function:var(--ease)] enabled:hover:-translate-y-1.5 enabled:hover:-rotate-[0.6deg] enabled:hover:shadow-[var(--shadow-3)] disabled:cursor-default"
+                  className="ds-tap group overflow-hidden rounded-[20px] bg-surface text-start transition-[transform,translate,scale,rotate,box-shadow] duration-300 [transition-timing-function:var(--ease)] enabled:hover:-translate-y-1.5 enabled:hover:-rotate-[0.6deg] enabled:hover:shadow-[var(--shadow-3)] disabled:cursor-default"
                   style={{ border: on ? "2.5px solid var(--theme-accent)" : "1px solid var(--border)" }}
                 >
                   <div className="relative h-[84px] overflow-hidden" style={{ background: t.bg }}>

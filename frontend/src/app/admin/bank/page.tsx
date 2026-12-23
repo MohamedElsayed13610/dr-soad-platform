@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useBankLessons, useBankQuestions, useDeleteBankQuestion, type BankFilters } from "@/hooks/use-bank";
 import { ApiError } from "@/lib/api";
 import type { CourseTrack } from "@/lib/courses";
+import { pillOnSelected } from "@/lib/motion";
 import type { BankQuestion } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -146,7 +147,7 @@ export default function BankPage() {
       </div>
 
       <aside aria-label="الدروس" className="order-first rounded-[22px] border border-border bg-surface p-3 lg:sticky lg:top-6 lg:order-none lg:w-[270px] lg:flex-none lg:p-4">
-        <div className="mb-3 flex rounded-full bg-primary-soft p-1" role="tablist" aria-label="الامتحان">
+        <div ref={pillOnSelected} className="mb-3 flex rounded-full bg-primary-soft p-1" role="tablist" aria-label="الامتحان">
           {(["est", "sat"] as const).map((t) => (
             <button
               key={t}
@@ -154,7 +155,7 @@ export default function BankPage() {
               role="tab"
               aria-selected={track === t}
               onClick={() => switchTrack(t)}
-              className={cn("flex-1 rounded-full py-2 text-[13px]", track === t ? "bg-primary text-primary-fg" : "text-text-muted")}
+              className={cn("ds-pill flex-1 rounded-full py-2 text-[13px] [--pill:var(--primary)]", track === t ? "text-primary-fg" : "text-text-muted")}
             >
               {t.toUpperCase()}
             </button>

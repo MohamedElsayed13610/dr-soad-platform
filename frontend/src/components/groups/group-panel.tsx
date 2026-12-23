@@ -113,7 +113,7 @@ function MemberRow({ row, index, groupId }: { row: StandingRow; index: number; g
             type="button"
             onClick={() => setDraft(String(row.points))}
             aria-label={`تعديل نقط ${row.full_name}`}
-            className="flex size-8 items-center justify-center rounded-[10px] bg-primary-soft text-primary-soft-fg transition-transform hover:-rotate-12 hover:bg-[var(--brand-200)]"
+            className="ds-tap flex size-8 items-center justify-center rounded-[10px] bg-primary-soft text-primary-soft-fg transition-transform hover:-rotate-12 hover:bg-[var(--brand-200)]"
           >
             <Pencil size={15} />
           </button>

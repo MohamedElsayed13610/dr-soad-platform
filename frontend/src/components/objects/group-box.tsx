@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { morphCard } from "@/lib/motion";
 import { pairBackground, type ObjectPair } from "@/lib/object-palette";
 import { boxTabs } from "@/lib/objects";
 import { cn } from "@/lib/utils";
@@ -21,11 +22,13 @@ export type GroupBoxProps = {
   /** Picked on the groups screen (its panel is open). */
   current?: boolean;
   index?: number;
+  /** The page it opens has a hero with the same `morphName`: the card grows into it (R5.4). */
+  morph?: string;
 };
 
 /** A group as a file box (design v2 Main `groups`, PHASE-R R5.3): the lid, a handle slot, a paper label with
  *  name, schedule and progress, the counts row; a folder tab per member rises out of it on hover / focus. */
-export function GroupBox({ name, when, pair, members, progressText, progress, counts, href, onClick, current, index = 0 }: GroupBoxProps) {
+export function GroupBox({ name, when, pair, members, progressText, progress, counts, href, onClick, current, index = 0, morph }: GroupBoxProps) {
   const percent = Math.max(0, Math.min(100, Math.round(progress)));
   const body = (
     <>
@@ -72,7 +75,7 @@ export function GroupBox({ name, when, pair, members, progressText, progress, co
           {body}
         </button>
       ) : (
-        <Link href={href ?? "#"} aria-current={current ? "true" : undefined} className={shell}>
+        <Link href={href ?? "#"} onClick={morph ? morphCard(morph) : undefined} aria-current={current ? "true" : undefined} className={shell}>
           {body}
         </Link>
       )}

@@ -15,7 +15,7 @@ const TONE: Record<ReturnType<typeof scoreTone>, string> = {
   danger: "bg-danger-soft text-danger-fg",
 };
 
-const card = "ds-rise rounded-[30px] transition-[transform,box-shadow] duration-[350ms] ease-[var(--ease)] hover:-translate-y-[5px] hover:shadow-[0_26px_50px_-28px_rgb(58_18_64/0.4)]";
+const card = "ds-tap ds-rise rounded-[30px] transition-[transform,translate,scale,rotate,box-shadow] duration-[350ms] ease-[var(--ease)] hover:-translate-y-[5px] hover:shadow-[0_26px_50px_-28px_rgb(58_18_64/0.4)]";
 
 /** Pink card: the next quiz (Basics) or mock (Advanced) with its call to action. */
 export function NextExamCard({ exam, stage }: { exam: StudentExamCard; stage: CourseStage | null }) {
@@ -40,7 +40,7 @@ export function NextExamCard({ exam, stage }: { exam: StudentExamCard; stage: Co
       </div>
       <Link
         href={`/exams/${exam.id}`}
-        className="relative mt-[22px] inline-flex items-center gap-2 rounded-full bg-deep px-6 py-[13px] font-semibold text-on-dark transition-[transform,box-shadow] duration-[250ms] hover:-translate-y-0.5 hover:scale-[1.03] hover:shadow-[0_12px_26px_-10px_rgb(42_12_48/0.6)]"
+        className="ds-tap relative mt-[22px] inline-flex items-center gap-2 rounded-full bg-deep px-6 py-[13px] font-semibold text-on-dark transition-[transform,translate,scale,rotate,box-shadow] duration-[250ms] hover:-translate-y-0.5 hover:scale-[1.03] hover:shadow-[0_12px_26px_-10px_rgb(42_12_48/0.6)]"
       >
         {cta} <ArrowLeft size={18} aria-hidden />
       </Link>

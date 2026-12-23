@@ -34,7 +34,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | R2 Lessons and the in-page player | done — 2 parts; backend 434 passed (5 batches), ruff clean (9 old findings), unit 98/98, lint + build green, preview checked | `749e384`, `eceafa6` |
 | R3 Automatic points | done — 2 parts; backend 452 passed (5 batches + R3 file, touched files re-run), ruff clean (9 old findings), unit 103/103, lint + build green, preview checked; pushed after the user's approval | `bc1cc11`, `9c17a17` |
 | R4 Parent portal (code + phone) | done — 2 parts; backend 464 passed (all 45 files in 6 batches; parent files re-run after part 2), ruff clean (9 old findings), unit 107/107, lint + build green, preview checked | R4 (1/2), R4 (2/2) |
-| R5 Design system v2 | parts 1–2 done — backend 471 passed (all 46 files in 5 batches; part 2 is frontend only), ruff clean (9 old findings), unit 115/115, lint + build green, preview checked | R5 (1/3), R5 (2/3) |
+| R5 Design system v2 | done — backend 472 passed (all 46 files in 5 batches, after part 3), ruff clean (9 old findings), unit 119/119, lint + build green, preview checked (motion, charts, reduced motion) | R5 (1/3), R5 (2/3), R5 (3/3) |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -288,7 +288,7 @@ written, so R4 only moves them behind the new parent login.
     401 (wrong try, after logout), 422 and 409 answers. Preview data put back afterwards.
   - Not committed yet: the commit + push of both parts waits for the owner's OK (a permission check stopped it); the
     two parts are kept apart so each is its own commit.
-- [ ] R5 design system v2
+- [x] R5 design system v2
   - [x] Part 1 tokens + palette (DECISIONS R5-1…R5-9): v2 light and dark tokens in `globals.css` (page, lines, muted,
     panels, `--wash` behind the shells, `--sh` / `--fsh` elevation, `--obj-paper*`, `--rail*` / `--dock`, focus ring),
     the light admin rail and student dock, Lalezar + Playpen (`font-display`, `font-hand`; page titles), the eight
@@ -302,7 +302,16 @@ written, so R4 only moves them behind the new parent login.
     it hovers, focus the same, a press on touch, reduced motion keeps only the resting tilts. Backend unchanged since
     part 1. Preview on a temporary page (removed): desktop light + dark, phone 390, folder hover, box keyboard focus,
     no sideways scroll, no console errors; «الدروس» notebooks light.
-  - [ ] Part 3 motion (route rise, top bar, skeletons, stagger, sliding nav highlight, FLIP, hover only where it hovers)
-    and charts
+  - [x] Part 3 motion + charts (DECISIONS R5-14…R5-20): page rise (`template.tsx` + `PageRise`, not on the exam
+    runner), the top loading bar (`FetchBar`), object-shaped skeletons + the sweep on every `Skeleton`, sliding nav
+    highlight (admin rail, student dock, tabs, two switches), card → hero growth (lesson notebook → video box; props
+    ready on the other objects for R6), touch press on every hover transform, `.ds-lift` / `.ds-press` gated.
+    Charts: ticks in quarters, `--chart-line`, the group's average dashed (backend `group_avg` on trend points, test
+    `test_trend_points_carry_the_group_average`), labels kept off the lines, hidden tables on the donut, radar and
+    grades bars. Unit `motion.test.ts` (3) + chart helpers in `analytics.test.ts`. Preview (`preview-r5-motion.mjs`,
+    `preview-r5-chart.mjs`): skeletons + bar while «الدروس» loads, the page rise, dock / rail / tab highlights slide
+    (FLIP from the old item), the notebook grows into the video box, reduced motion: nothing scripted and the rise
+    1 ms; chart with synthetic numbers (in the browser only) at 1280 light and 390 dark. Only console error: the
+    preview's plain-http file store blocked by the production `img-src https:` (expected locally).
 - [ ] R6 page-by-page pass (desktop and phone)
 - [ ] R7 cleanup

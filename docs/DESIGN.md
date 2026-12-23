@@ -40,6 +40,18 @@
 >   edge, «فات ميعاده» stamp, round score badge), `FileHeader` («ملف الطالب · DS-…» tab + two-tone hero). Links or
 >   buttons, keyboard focus shows the hover state, hover motion only on devices that hover, reduced motion keeps
 >   only resting tilts.
+> - **Motion** (`frontend/src/lib/motion.ts`, `components/motion/`): page content rises 10 px and fades in
+>   (0.34 s) when a route opens (each area's `template.tsx`; not the full-screen exam runner); a 4 px accent bar runs
+>   along the top while a screen's first data loads (after 150 ms); lists load as skeletons shaped like their objects
+>   (`components/objects/skeletons.tsx`, a soft sweep); grids stagger their first 12 items; the current nav item's or
+>   tab's highlight is its `::before` (`ds-pill`) and slides from the old item (admin rail, student dock, tabs); a
+>   card grows into the opened page's hero (`morphCard` / `morphHero`, 0.46 s, as in the prototypes). Hover lifts
+>   only inside `@media (hover: hover)`; touch gets a short press (`ds-tap`, `.ds-lift`, `.ds-press`). Reduced motion:
+>   every animation and transition is instant and the scripted ones don't run.
+> - **Charts**: percentages on a fixed 0–100 axis with ticks every 25 (scaled scores: the scale's top and four round
+>   steps down); her line and a filled area in `--chart-line` (the theme's deep colour in light mode, the accent in
+>   dark); the group's average as a dashed line with a legend; the newest or hovered value labelled on the side that
+>   keeps clear of both lines; every chart has a visually hidden table with the same numbers.
 > - The dark-mode line above (`#17121A` …) is replaced by these values.
 
 

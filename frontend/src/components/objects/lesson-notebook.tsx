@@ -1,18 +1,20 @@
 import Link from "next/link";
 import { Play } from "lucide-react";
 import { cardView, coverGradient } from "@/lib/lessons";
+import { morphCard, morphName } from "@/lib/motion";
 import type { LessonCard } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** One lesson as a notebook (design v2 Lessons.dc.html, PHASE-R R5.3): spiral rings on the right, the cover in the
  *  lesson's pair, a paper label, a tag or a stamp, the button; the cover opens on hover / focus. New, in progress
- *  (ribbon), or watched (stamp). The accent parts follow the theme. */
+ *  (ribbon), or watched (stamp). The accent parts follow the theme. Opening it grows the notebook into the
+ *  lesson page's video box (R5.4, `morphCard`). */
 export function LessonNotebook({ card, gain, index }: { card: LessonCard; gain: number | null; index: number }) {
   const v = cardView(card, gain);
   const done = card.state === "done";
   return (
     <article className="ds-card-rise flex justify-center" style={{ animationDelay: `${Math.min(index, 12) * 0.05}s` }}>
-      <Link href={`/lessons/${card.id}`} aria-label={v.buttonAria} className="ds-nb relative block h-[352px] w-full max-w-[330px] rounded-2xl text-right">
+      <Link href={`/lessons/${card.id}`} onClick={morphCard(morphName("lesson", card.id))} aria-label={v.buttonAria} className="ds-nb relative block h-[352px] w-full max-w-[330px] rounded-2xl text-right">
         {v.ribbon ? (
           <span aria-hidden className="ds-nb-ribbon absolute -bottom-5 left-[46px] h-[60px] w-[22px] bg-accent [clip-path:polygon(0_0,100%_0,100%_100%,50%_80%,0_100%)]" />
         ) : null}

@@ -108,13 +108,42 @@ export function topAndLow(lessons: AnalyticsLesson[]): { top: AnalyticsLesson[];
   return { top: sorted.slice(0, Math.min(3, Math.ceil(n / 2))), low: sorted.slice(n - Math.min(3, Math.floor(n / 2))).reverse() };
 }
 
-/** Y range of the trend chart: the design's 25–100% / 500–800, widened down to fit lower results. */
+/** Y range of the trend chart. Percentages always run 0–100 (ticks 0/25/50/75/100, design v2 Main,
+ *  PHASE-R R5.5). Scaled scores end at the scale's top and step down in four round steps (50, 100,
+ *  150, 200…) far enough to hold the lowest value: 620 → 600–800, 420 → 400–800. */
 export function chartDomain(stage: AnalyticsStage, values: number[], max: number): [number, number] {
-  const step = stage === "advanced" ? 100 : 25;
-  const floor = stage === "advanced" ? 500 : 25;
-  const low = values.length ? Math.min(...values) : floor;
-  const top = stage === "advanced" ? max : 100;
-  return [Math.max(0, Math.min(floor, Math.floor(low / step) * step)), top];
+  if (stage !== "advanced") return [0, 100];
+  const lowest = values.length ? Math.min(...values) : max;
+  for (const step of [50, 100, 150, 200, 250, 300, 400, 500]) {
+    if (max - 4 * step <= lowest && max - 4 * step >= 0) return [max - 4 * step, max];
+  }
+  return [0, max];
+}
+
+/** Five ticks, bottom to top: the domain in quarters. */
+export function chartTicks([low, high]: [number, number]): number[] {
+  return [0, 1, 2, 3, 4].map((i) => low + ((high - low) / 4) * i);
+}
+
+/** A line's y at x, read off its points (sorted by x); null outside the line. */
+export function lineYAt(points: { x: number; y: number }[], x: number): number | null {
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i]!;
+    if (a.x === x) return a.y;
+    const b = points[i + 1];
+    if (b && a.x < x && x < b.x) return a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
+  }
+  return null;
+}
+
+/** Where a point's value label goes so it never sits on a line (R5.5): above, unless a line runs
+ *  through the space above the point or there's no room there; then below. `near` holds the lines'
+ *  y values around the point (the main line at the label's edges, the dashed line). */
+export function labelSide(cy: number, near: number[], top: number, bottom: number, height = 18, gap = 8): "above" | "below" {
+  const hits = (from: number, to: number) => near.filter((y) => y >= from && y <= to).length;
+  const above = cy - gap - height >= top ? hits(cy - gap - height, cy - gap / 2) : Infinity;
+  const below = cy + gap + height <= bottom ? hits(cy + gap / 2, cy + gap + height) : Infinity;
+  return below < above ? "below" : "above";
 }
 
 /** Bar heights (0–100) for the weekly activity; an empty week keeps a sliver. */

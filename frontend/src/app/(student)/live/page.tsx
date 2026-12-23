@@ -147,7 +147,7 @@ function Hero({ page, now }: { page: LivePage; now: number }) {
                   onClick={enter}
                   disabled={join.isPending}
                   className={cn(
-                    "mt-[22px] inline-flex items-center gap-2.5 rounded-full bg-accent px-[30px] py-4 text-[18px] font-bold text-on-accent transition-transform hover:-translate-y-0.5 hover:scale-[1.03] disabled:opacity-70",
+                    "ds-tap mt-[22px] inline-flex items-center gap-2.5 rounded-full bg-accent px-[30px] py-4 text-[18px] font-bold text-on-accent transition-transform hover:-translate-y-0.5 hover:scale-[1.03] disabled:opacity-70",
                     !joined && "ds-glow",
                   )}
                 >
@@ -226,7 +226,7 @@ function Week({ page, now }: { page: LivePage; now: number }) {
             key={d.key}
             aria-current={d.today ? "date" : undefined}
             className={cn(
-              "min-h-[110px] min-w-[112px] flex-none snap-start rounded-[22px] border p-3.5 transition-transform hover:-translate-y-1 lg:min-w-0",
+              "ds-tap min-h-[110px] min-w-[112px] flex-none snap-start rounded-[22px] border p-3.5 transition-transform hover:-translate-y-1 lg:min-w-0",
               d.today ? "border-transparent bg-[#3A1240] text-[#FCEFF3]" : d.items.length ? "border-border bg-surface" : "border-border bg-surface-2",
             )}
           >

@@ -63,7 +63,7 @@ export function PointsCard({ card }: { card: PointsCardOut }) {
               <li
                 key={s.name}
                 className={cn(
-                  "flex w-[92px] flex-col items-center gap-1.5 transition-transform duration-300 ease-[var(--ease)] hover:-translate-y-2 hover:-rotate-6 hover:scale-[1.06]",
+                  "ds-tap flex w-[92px] flex-col items-center gap-1.5 transition-transform duration-300 ease-[var(--ease)] hover:-translate-y-2 hover:-rotate-6 hover:scale-[1.06]",
                   !s.unlocked && "opacity-45 grayscale",
                 )}
                 aria-label={s.unlocked ? `ستيكر ${s.name}: اتفتح` : `ستيكر ${s.name}: محتاج ${s.threshold} نقطة`}

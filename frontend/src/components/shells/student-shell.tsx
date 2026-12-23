@@ -8,6 +8,7 @@ import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useLogout, useMe } from "@/hooks/use-auth";
 import { useCachedDashboard } from "@/hooks/use-dashboard";
+import { pillOnCurrent } from "@/lib/motion";
 
 type NavItem = { href: string; label: string; icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>; also?: string[] };
 
@@ -64,10 +65,12 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto max-w-[1280px] px-4 pb-[130px] sm:px-8">{children}</main>
 
       <nav
+        ref={pillOnCurrent}
         aria-label="القائمة"
         className="fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-16px)] -translate-x-1/2 gap-0.5 overflow-x-auto rounded-[28px] border border-rail-line bg-dock p-2 shadow-[var(--dock-shadow)] backdrop-blur-[16px] sm:bottom-6 sm:gap-1.5 sm:p-2.5"
         style={{ marginBottom: "env(safe-area-inset-bottom)" }}
       >
+        {/* The highlight is the item's ::before (ds-pill), so it slides between items (R5.4). */}
         {dock.map((item) => {
           const active = isActive(item);
           return (
@@ -75,8 +78,8 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex shrink-0 flex-col items-center gap-1 rounded-[20px] px-2.5 py-2.5 text-[11px] transition-[transform,background] duration-[250ms] ease-[var(--ease)] hover:-translate-y-2.5 hover:scale-[1.12] sm:px-[13px] sm:text-xs ${
-                active ? "bg-accent text-on-accent" : "text-rail-muted hover:bg-rail-hover hover:text-rail-fg"
+              className={`ds-pill ds-tap flex shrink-0 flex-col items-center gap-1 rounded-[20px] px-2.5 py-2.5 text-[11px] transition-[transform,translate,scale,background] duration-[250ms] ease-[var(--ease)] hover:-translate-y-2.5 hover:scale-[1.12] sm:px-[13px] sm:text-xs ${
+                active ? "text-on-accent" : "text-rail-muted hover:bg-rail-hover hover:text-rail-fg"
               }`}
             >
               <item.icon size={20} aria-hidden />

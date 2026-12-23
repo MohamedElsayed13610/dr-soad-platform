@@ -17,7 +17,7 @@ function tipFor(points: PointsCardOut | null): string {
 
 function Stop({ label, state, children }: { label: string; state: "done" | "now" | "next" | "goal"; children: React.ReactNode }) {
   return (
-    <div className="flex flex-none flex-col items-center gap-1.5 transition-transform duration-300 hover:scale-[1.08]">
+    <div className="ds-tap flex flex-none flex-col items-center gap-1.5 transition-transform duration-300 hover:scale-[1.08]">
       <span
         className={cn(
           "flex size-[46px] items-center justify-center rounded-full border-2 font-num font-bold",

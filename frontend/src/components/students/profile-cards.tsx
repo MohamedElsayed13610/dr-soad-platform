@@ -16,6 +16,7 @@ import {
   rankText,
   scoreBars,
 } from "@/lib/student-profile";
+import { pillOnSelected } from "@/lib/motion";
 import type { StudentOverview } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -83,7 +84,7 @@ export function ScoresCard({ data }: { data: StudentOverview }) {
     <section aria-label="الدرجات" className={cn(card, "lg:col-span-7")}>
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <h2 className="text-[17px] font-semibold">الدرجات</h2>
-        <div role="tablist" className="flex rounded-full bg-primary-soft p-1">
+        <div ref={pillOnSelected} role="tablist" className="flex rounded-full bg-primary-soft p-1">
           {(["basics", "advanced"] as const).map((s) => (
             <button
               key={s}
@@ -91,7 +92,7 @@ export function ScoresCard({ data }: { data: StudentOverview }) {
               role="tab"
               aria-selected={stage === s}
               onClick={() => setStage(s)}
-              className={cn("rounded-full px-3.5 py-[7px] text-xs", stage === s ? "bg-primary text-primary-fg" : "text-text-muted")}
+              className={cn("ds-pill rounded-full px-3.5 py-[7px] text-xs [--pill:var(--primary)]", stage === s ? "text-primary-fg" : "text-text-muted")}
             >
               {STAGE_NAME[s]}
             </button>
@@ -100,7 +101,8 @@ export function ScoresCard({ data }: { data: StudentOverview }) {
       </div>
       {bars.length ? (
         <>
-          <div className="mt-[18px] flex h-[190px] items-end gap-2 border-b border-border pb-1">
+          {/* The bars are for the eye; the table below says the same to screen readers (R5.5). */}
+          <div aria-hidden className="mt-[18px] flex h-[190px] items-end gap-2 border-b border-border pb-1">
             {bars.map((b, i) => (
               <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5" title={b.title}>
                 <span className="font-num text-[11px] font-bold" style={{ color: TONE_COLOR[b.tone] }} dir="ltr">
@@ -110,13 +112,24 @@ export function ScoresCard({ data }: { data: StudentOverview }) {
               </div>
             ))}
           </div>
-          <div className="mt-1.5 flex gap-2">
+          <div aria-hidden className="mt-1.5 flex gap-2">
             {bars.map((b, i) => (
               <span key={i} className="flex-1 text-center text-[11px] text-text-muted">
                 {b.label}
               </span>
             ))}
           </div>
+          <table className="sr-only">
+            <caption>الدرجات في {STAGE_NAME[stage]}</caption>
+            <tbody>
+              {bars.map((b, i) => (
+                <tr key={i}>
+                  <th scope="row">{b.title || b.label}</th>
+                  <td>{b.percent}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </>
       ) : (
         <p className="mt-6 text-sm text-text-muted">لسه مفيش درجات في {STAGE_NAME[stage]}.</p>
@@ -149,7 +162,7 @@ export function AttendanceCard({ data }: { data: StudentOverview }) {
                 key={s.session_id}
                 title={`${s.title} · ${dayMonth(s.starts_at)} · ${ATTENDANCE_LOOK[s.status].label}`}
                 aria-label={`${s.title} · ${ATTENDANCE_LOOK[s.status].label}`}
-                className="size-[26px] rounded-lg transition-transform duration-200 hover:scale-125"
+                className="ds-tap size-[26px] rounded-lg transition-transform duration-200 hover:scale-125"
                 style={{ background: ATTENDANCE_LOOK[s.status].color }}
               />
             ))}

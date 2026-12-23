@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { absentText, chartDomain, kpis, nextMockText, sideNote, topAndLow, trendNote, weekBars } from "../src/lib/analytics.ts";
+import { absentText, chartDomain, chartTicks, kpis, labelSide, lineYAt, nextMockText, sideNote, topAndLow, trendNote, weekBars } from "../src/lib/analytics.ts";
 import type { AnalyticsOut } from "../src/lib/types.ts";
 
 const base: AnalyticsOut = {
@@ -58,10 +58,29 @@ test("absences, top/low lessons, chart range and week bars", () => {
   const { top, low } = topAndLow([lesson("A", 90), lesson("B", 40), lesson("C", 70), lesson("D", 55), lesson("E", 95)]);
   assert.deepEqual([top.map((l) => l.title), low.map((l) => l.title)], [["E", "A", "C"], ["B", "D"]]);
   assert.deepEqual(topAndLow([lesson("A", 90)]), { top: [lesson("A", 90)], low: [] });
-  assert.deepEqual(chartDomain("basics", [58, 84], 800), [25, 100]);
+  assert.deepEqual(chartDomain("basics", [58, 84], 800), [0, 100]);
   assert.deepEqual(chartDomain("basics", [10], 800), [0, 100]);
-  assert.deepEqual(chartDomain("advanced", [620, 760], 800), [500, 800]);
+  assert.deepEqual(chartDomain("advanced", [620, 760], 800), [600, 800]);
   assert.deepEqual(chartDomain("advanced", [420], 800), [400, 800]);
+  assert.deepEqual(chartDomain("advanced", [250], 800), [200, 800]);
+  assert.deepEqual(chartDomain("advanced", [10], 800), [0, 800]);
+  assert.deepEqual(chartDomain("advanced", [], 800), [600, 800]);
+  assert.deepEqual(chartTicks([0, 100]), [0, 25, 50, 75, 100]);
+  assert.deepEqual(chartTicks([400, 800]), [400, 500, 600, 700, 800]);
   assert.deepEqual(weekBars([{ week_start: "", answered: 0 }, { week_start: "", answered: 30 }, { week_start: "", answered: 60 }]), [4, 50, 100]);
   assert.deepEqual(weekBars([{ week_start: "", answered: 0 }]), [4]);
+});
+
+test("chart lines are read between their points and labels keep off them (R5.5)", () => {
+  const line = [{ x: 0, y: 100 }, { x: 100, y: 0 }];
+  assert.equal(lineYAt(line, 50), 50);
+  assert.equal(lineYAt(line, 0), 100);
+  assert.equal(lineYAt(line, 150), null);
+  assert.equal(lineYAt([], 10), null);
+  // Nothing around: above. A line through the space above: below. No room above: below.
+  assert.equal(labelSide(100, [], 0, 200), "above");
+  assert.equal(labelSide(100, [85], 0, 200), "below");
+  assert.equal(labelSide(100, [85, 115], 0, 200), "above");
+  assert.equal(labelSide(10, [], 0, 200), "below");
+  assert.equal(labelSide(195, [180], 0, 200), "above");
 });

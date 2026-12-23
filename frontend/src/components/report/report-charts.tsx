@@ -40,7 +40,18 @@ export function ResultDonut({ correct, wrong, skipped }: { correct: number; wron
           </text>
         </svg>
       </div>
-      <div className="flex justify-center gap-4 text-[13px]">
+      <table className="sr-only">
+        <caption>صح وغلط</caption>
+        <tbody>
+          {parts.map((p) => (
+            <tr key={p.key}>
+              <th scope="row">{p.label}</th>
+              <td>{p.value} من {total}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div aria-hidden className="flex justify-center gap-4 text-[13px]">
         {parts.map((p) => (
           <span key={p.key} className="flex items-center gap-1.5">
             <i aria-hidden className="size-2.5 rounded-full" style={{ background: p.color }} />
@@ -67,8 +78,8 @@ export function LessonRadar({ lessons }: { lessons: ReportLesson[] }) {
                 <bdi dir="ltr">{l.name}</bdi>
                 <strong className="font-num">{l.percentage}%</strong>
               </div>
-              <div className="mt-1.5 h-3 rounded-full bg-surface-2">
-                <div className="h-3 rounded-full bg-accent" style={{ width: `${l.percentage}%` }} />
+              <div className="mt-1.5 h-3 rounded-full bg-surface-2" role="img" aria-label={`${l.name}: ${l.percentage}%`}>
+                <div className="h-3 rounded-full bg-[var(--chart-line)]" style={{ width: `${l.percentage}%` }} />
               </div>
             </div>
           ))}
@@ -91,11 +102,17 @@ export function LessonRadar({ lessons }: { lessons: ReportLesson[] }) {
         {[0.25, 0.5, 0.75, 1].map((k) => (
           <polygon key={k} points={ring(k)} fill="none" stroke="var(--border)" strokeWidth="1" />
         ))}
+        {/* The rings' values along the first spoke (R5.5: ticks at 25/50/75/100). */}
+        <g className="fill-[var(--text-muted)] font-num" fontSize="12" textAnchor="start">
+          {[25, 50, 75, 100].map((v) => (
+            <text key={v} x={cx + 4} y={cy - R * (v / 100) + 3} stroke="var(--surface)" strokeWidth="3" paintOrder="stroke">{v}</text>
+          ))}
+        </g>
         {lessons.map((_, i) => {
           const [x, y] = at(i, 1);
           return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="var(--border)" strokeWidth="1" />;
         })}
-        <polygon points={shape} fill="var(--accent)" fillOpacity="0.18" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" />
+        <polygon points={shape} fill="var(--chart-line)" fillOpacity="0.16" stroke="var(--chart-line)" strokeWidth="2" strokeLinejoin="round" />
         {lessons.map((l, i) => {
           const [x, y] = at(i, l.percentage / 100);
           const [lx, ly] = at(i, 1.14);
@@ -105,7 +122,7 @@ export function LessonRadar({ lessons }: { lessons: ReportLesson[] }) {
               <circle cx={x} cy={y} r="8" fill="transparent">
                 <title>{`${l.name}: ${l.percentage}%`}</title>
               </circle>
-              <circle cx={x} cy={y} r="4" fill="var(--accent)" stroke="var(--surface)" strokeWidth="2" pointerEvents="none" />
+              <circle cx={x} cy={y} r="4" fill="var(--chart-line)" stroke="var(--surface)" strokeWidth="2" pointerEvents="none" />
               <text x={lx} y={ly} textAnchor={anchor} dominantBaseline="central" direction="ltr" className="fill-[var(--text-muted)] text-[10px]">
                 {short(l.name)}
               </text>
@@ -113,6 +130,17 @@ export function LessonRadar({ lessons }: { lessons: ReportLesson[] }) {
           );
         })}
       </svg>
+      <table className="sr-only">
+        <caption>نسبة الصح في كل درس</caption>
+        <tbody>
+          {lessons.map((l) => (
+            <tr key={l.key}>
+              <th scope="row">{l.name}</th>
+              <td>{l.percentage}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
