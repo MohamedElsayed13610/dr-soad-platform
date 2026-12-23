@@ -12,6 +12,12 @@ test("Egyptian numbers become 20…; other formats are cleaned", () => {
   assert.equal(normalizeEgyptPhone(""), null);
   assert.equal(normalizeEgyptPhone("مفيش"), null);
   assert.equal(normalizeEgyptPhone("123"), null);
+  // Phase R4: the same rule as the backend's parent login (Arabic digits, the 0 left out, marks).
+  assert.equal(normalizeEgyptPhone("٠١٠٠١٢٣٤٥٦٧"), "201001234567");
+  assert.equal(normalizeEgyptPhone("۰۱۰۰۱۲۳۴۵۶۷"), "201001234567");
+  assert.equal(normalizeEgyptPhone("+٢٠ ١٠٠ ١٢٣ ٤٥٦٧"), "201001234567");
+  assert.equal(normalizeEgyptPhone("1001234567"), "201001234567");
+  assert.equal(normalizeEgyptPhone("\u200e0100 123 4567\u200f"), "201001234567");
 });
 
 test("wa.me link carries the encoded message, or null without a usable number", () => {
@@ -44,10 +50,11 @@ test("attendance messages for the guardian", () => {
 test("parent portal invite", () => {
   assert.equal(localPhone("201001234567"), "01001234567");
   assert.equal(localPhone("97455551234"), "97455551234");
-  const fresh = portalInviteMessage({ child: "يوسف", phone: "201001234567", code: "Ab3dE9xYz1", link: "https://x/login", brand: "B" });
-  assert.match(fresh, /رقم الدخول: 01001234567\nالكود: Ab3dE9xYz1/);
-  assert.equal(fresh.split("\n").at(-1), "فريق B");
-  assert.match(portalInviteMessage({ child: "سارة", phone: "201001234567", code: null, link: "https://x/login", brand: "B" }), /ضفنا سارة لحساب حضرتك/);
+  const invite = portalInviteMessage({ child: "يوسف", code: "DS-000005", link: "https://x/parent/login", brand: "B" });
+  assert.match(invite, /اللينك: https:\/\/x\/parent\/login\nكود يوسف: DS-000005\n/);
+  assert.match(invite, /من غير باسورد/);
+  assert.doesNotMatch(invite, /الكود: |باسورد جديد/);
+  assert.equal(invite.split("\n").at(-1), "فريق B");
 });
 
 test("renewal reminder", () => {

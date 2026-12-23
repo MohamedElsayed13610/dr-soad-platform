@@ -33,7 +33,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | R1 Structure (stages, no courses on screen) | done — 2 parts; backend 391 passed (5 batches), unit 83/83, lint + build green | R1 (1/2), R1 (2/2) |
 | R2 Lessons and the in-page player | done — 2 parts; backend 434 passed (5 batches), ruff clean (9 old findings), unit 98/98, lint + build green, preview checked | `749e384`, `eceafa6` |
 | R3 Automatic points | done — 2 parts; backend 452 passed (5 batches + R3 file, touched files re-run), ruff clean (9 old findings), unit 103/103, lint + build green, preview checked; pushed after the user's approval | `bc1cc11`, `9c17a17` |
-| R4 Parent portal (code + phone) | part 1 done — backend 464 passed (all 45 files in 6 batches), ruff clean (9 old findings); no frontend file changed (lint, unit, build as at R3) | R4 (1/2) |
+| R4 Parent portal (code + phone) | done — 2 parts; backend 464 passed (all 45 files in 6 batches; parent files re-run after part 2), ruff clean (9 old findings), unit 107/107, lint + build green, preview checked | R4 (1/2), R4 (2/2) |
 
 ## P0 checklist
 - [x] backend: `core/themes.py`, `core/thresholds.py`, migration `0008`, `PUT /admin/settings/appearance` (primary admin), branding fields, Talent strings out, `DS-` codes, tests `test_appearance.py`
@@ -266,7 +266,7 @@ written, so R4 only moves them behind the new parent login.
     "+N", the sticker crossed and the new total. Unit tests `points.test.ts`, `lessons.test.ts`. Preview: points card
     desktop + phone dark, settings tab (values, a wrong value, the example), student file list, the burst with and
     without a sticker (heartbeat answers mocked); no console errors.
-- [ ] R4 parent portal: login with child code + phone
+- [x] R4 parent portal: login with child code + phone
   - [x] Part 1 backend (DECISIONS R4-1…R4-10): migration 0025 (`parent_portal_enabled`, on), `services/parent_auth.py`
     (`POST /parent/auth/login|refresh|logout`, `GET /parent/me`, `POST /parent/children`), own parent cookies (7 days),
     one generic 401 with a time floor, 5-failure / 15-minute locks per IP, phone and code, audit with the phone's last
@@ -276,8 +276,15 @@ written, so R4 only moves them behind the new parent login.
     and the add-student invite removed (existing parent rows kept, QUESTIONS 9). Phone normalisation takes Arabic
     digits and the 0 left out. Tests `test_parent_login_r4.py` (12); `test_parents_p6`, `test_reports_p6`,
     `test_security_p2` moved to the new login.
-  - [ ] Part 2 screens: `/parent/login`, «ولي أمر؟» links, `Parent.dc.html` home, «+ ابن تاني», the student file
-    switch, the add-student form without the invite
+  - [x] Part 2 screens (DECISIONS R4-11…R4-16): `/parent/login` (design v2 Parent, the shake, the lock), «ولي أمر؟» on
+    the landing page and the student login, the portal pages moved to `app/parent/(portal)`, the home (folder card,
+    absence card from the new `month_absent`, three numbers, exams with pills, strong / review, note, subscription),
+    child chips and the «+ ابن تاني» sheet (409 / 422 in the design's words), the dark tab bar; the route guard and
+    `lib/api.ts` keep the two sessions apart (`lib/session-scope.ts`); the student file's switch; the add-student
+    form without the invite; the frontend phone rule = the backend's. Unit tests `parent.test.ts`, `whatsapp.test.ts`.
+    Preview (phone light + dark, desktop): /parent → /parent/login, a wrong try, the right one, a code on another
+    number, a sibling added, already added, the tabs, logout; admin switch off / on. Console: only the expected
+    401 (wrong try, after logout), 422 and 409 answers. Preview data put back afterwards.
 - [ ] R5 design system v2
 - [ ] R6 page-by-page pass (desktop and phone)
 - [ ] R7 cleanup

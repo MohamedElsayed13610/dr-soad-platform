@@ -37,7 +37,7 @@ export default function ParentReportsPage() {
 
   return (
     <>
-      <h1 className="mt-4 text-[20px] font-bold">تقارير {o.child.full_name.trim().split(/\s+/)[0]}</h1>
+      <h1 className="text-[22px] font-bold">تقارير {o.child.full_name.trim().split(/\s+/)[0]}</h1>
       <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="الشهر">
         {months.map((m, i) => (
           <button

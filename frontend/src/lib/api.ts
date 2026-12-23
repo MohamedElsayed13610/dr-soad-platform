@@ -8,6 +8,8 @@
  * echoed back as a header on unsafe methods (core/csrf.py double-submit check).
  */
 
+import { NO_REFRESH_PATHS, sessionScope, type SessionScope } from "@/lib/session-scope";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "/api/v1";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -48,24 +50,23 @@ async function toApiError(response: Response): Promise<ApiError> {
 // ------------------------------------------------------------------------- session refresh ----
 //
 // The access-token cookie lives ACCESS_TOKEN_EXPIRE_MINUTES (15 min); the refresh-token cookie
-// (Path=/api/v1/auth) lives much longer. On a 401 we rotate once via POST /auth/refresh and retry.
-// Single-flight: every request that 401s while a refresh is in flight awaits that same refresh.
+// lives much longer. On a 401 we rotate once via the scope's refresh endpoint and retry: a student
+// or admin via /auth/refresh, a parent via /parent/auth/refresh (lib/session-scope.ts, Phase R4).
+// Single-flight per scope: every request that 401s while a refresh is in flight awaits that one.
 
 type RefreshOutcome = "ok" | "rejected" | "unavailable";
 
-// Endpoints whose 401 means "wrong credentials / no session", not "access token expired".
-const NO_REFRESH_PATHS = new Set(["/auth/login", "/auth/refresh", "/auth/logout"]);
+const refreshInFlight = new Map<string, Promise<RefreshOutcome>>();
+const lastRefreshAt = new Map<string, number>();
 
-let refreshInFlight: Promise<RefreshOutcome> | null = null;
-let lastRefreshAt = 0;
-
-function refreshSession(): Promise<RefreshOutcome> {
-  if (!refreshInFlight) {
-    refreshInFlight = (async (): Promise<RefreshOutcome> => {
+function refreshSession(scope: SessionScope): Promise<RefreshOutcome> {
+  let pending = refreshInFlight.get(scope.refreshPath);
+  if (!pending) {
+    pending = (async (): Promise<RefreshOutcome> => {
       try {
-        const response = await fetch(`${API_URL}/auth/refresh`, { method: "POST", headers: withCsrf("POST", new Headers()) });
+        const response = await fetch(`${API_URL}${scope.refreshPath}`, { method: "POST", headers: withCsrf("POST", new Headers()) });
         if (response.ok) {
-          lastRefreshAt = Date.now();
+          lastRefreshAt.set(scope.refreshPath, Date.now());
           return "ok";
         }
         // 401/403: the refresh token itself is gone, expired, or revoked — the session is over.
@@ -74,19 +75,19 @@ function refreshSession(): Promise<RefreshOutcome> {
       } catch {
         return "unavailable"; // offline / network error
       } finally {
-        refreshInFlight = null;
+        refreshInFlight.delete(scope.refreshPath);
       }
     })();
+    refreshInFlight.set(scope.refreshPath, pending);
   }
-  return refreshInFlight;
+  return pending;
 }
 
-function redirectToLogin() {
-  if (typeof window === "undefined" || window.location.pathname === "/login") return;
+function redirectToLogin(page: string) {
+  if (typeof window === "undefined" || window.location.pathname === page) return;
   // A hard navigation on purpose: this runs outside React (no router here), and a full reload is
   // what drops the ended session's cached queries and in-memory state.
-  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign("/login");
+  window.location.assign(page);
 }
 
 // Builds headers per attempt, so a retry picks up the csrf_token cookie the refresh just rotated.
@@ -108,9 +109,10 @@ async function fetchWithRefresh(path: string, options: RequestInit): Promise<Res
 
   // Sent with the old cookie before a refresh that has since completed → just retry, don't
   // rotate again.
-  const outcome = sentAt < lastRefreshAt ? "ok" : await refreshSession();
+  const scope = sessionScope(path);
+  const outcome = sentAt < (lastRefreshAt.get(scope.refreshPath) ?? 0) ? "ok" : await refreshSession(scope);
   if (outcome === "ok") return send(path, options, method);
-  if (outcome === "rejected") redirectToLogin();
+  if (outcome === "rejected") redirectToLogin(scope.loginPage);
   return response;
 }
 

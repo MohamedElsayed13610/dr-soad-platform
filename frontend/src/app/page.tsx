@@ -93,6 +93,9 @@ export default function LandingPage() {
             <a href="#analytics" style={{ color: "#F7DCE4" }}>بعد الامتحان</a>
             <a href="#results" style={{ color: "#F7DCE4" }}>نتايج الطلبة</a>
           </nav>
+          <Link href="/parent/login" style={{ color: "#F7DCE4", fontSize: 14 }}>
+            ولي أمر؟
+          </Link>
           <Link href="/login" className={s.ghost} style={{ padding: "10px 18px", borderRadius: 999, border: "1px solid rgba(243,182,198,.45)", color: "#FCEFF3", fontSize: 14 }}>
             تسجيل الدخول
           </Link>

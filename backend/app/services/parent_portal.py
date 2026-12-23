@@ -61,7 +61,7 @@ def _exams(db: Session, child: User) -> list[ParentExamRow]:
     ]
 
 
-def _attendance(db: Session, child: User, now) -> tuple[list[ParentSessionRow], int, int, ParentAbsence | None]:
+def _attendance(db: Session, child: User, now) -> tuple[list[ParentSessionRow], int, int, int, ParentAbsence | None]:
     rows = db.execute(
         select(AttendanceRecord.status, LiveSession.title, LiveSession.starts_at, LiveSession.recording_url)
         .join(LiveSession, LiveSession.id == AttendanceRecord.live_session_id)
@@ -78,6 +78,7 @@ def _attendance(db: Session, child: User, now) -> tuple[list[ParentSessionRow], 
         [ParentSessionRow(title=t, starts_at=s, status=st.value) for st, t, s, _r in rows[:RECENT_SESSIONS]],
         sum(1 for r in month if r[0] in _ATTENDED),
         len(month),
+        sum(1 for r in month if r[0] == AttendanceStatus.absent),
         ParentAbsence(title=absence[1], starts_at=absence[2], has_recording=bool(absence[3])) if absence else None,
     )
 
@@ -103,14 +104,14 @@ def child_overview(db: Session, parent: User, child_id: int | None) -> ParentChi
     course = db.get(Course, group.course_id) if group and group.course_id else None
 
     stats = my_analytics(db, child.academy_id, child, None)
-    sessions, attended, month_total, absence = _attendance(db, child, now)
+    sessions, attended, month_total, month_absent, absence = _attendance(db, child, now)
     out = ParentChildOverview(
         children=kids, child=_kid(child),
         grade_level=profile.grade_level.value if profile and profile.grade_level else None,
         course_title=course.title if course else None, track=stats.track,
         stage=stats.current_stage, group_name=group.name if group else None,
         schedule_text=group.schedule_text if group else "",
-        month_attended=attended, month_total=month_total, last_absence=absence,
+        month_attended=attended, month_total=month_total, month_absent=month_absent, last_absence=absence,
         exams=_exams(db, child), sessions=sessions,
         notes=[ParentNoteOut(body=n.body, created_at=n.created_at) for n in parents_svc.list_notes(db, child.id, parent_only=True, limit=5)],
         subscription_status=effective_subscription_status(profile),

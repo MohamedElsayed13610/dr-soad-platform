@@ -112,6 +112,8 @@ class ParentChildOverview(BaseModel):
     lessons_total: int | None = None
     month_attended: int = 0
     month_total: int = 0
+    # «غاب 3 حصص الشهر ده» on the parent home (design v2 Parent).
+    month_absent: int = 0
     last_absence: ParentAbsence | None = None  # an absence in the last 14 days
     average: ParentAverage | None = None
     rank: int | None = None

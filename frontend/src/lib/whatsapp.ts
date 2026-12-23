@@ -1,13 +1,22 @@
 // WhatsApp buttons (SPEC §11): nothing is ever sent automatically. Each button opens
 // https://wa.me/<phone>?text=<message> with the chat and the message ready, and a person presses send.
 
-/** Egypt: 01xxxxxxxxx → 201xxxxxxxxx; spaces, dashes, brackets and "+" removed. Null when it isn't a phone number. */
+const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+const PERSIAN_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+
+/** The same rule as the backend's `normalize_phone` (app/core/phone.py): Arabic digits → Latin;
+ * spaces, dashes, brackets, dots, "+", direction marks and a leading "00" removed; Egypt
+ * 01xxxxxxxxx (or 1xxxxxxxxx, the 0 left out) → 201xxxxxxxxx. Null when it isn't a phone number. */
 export function normalizeEgyptPhone(raw: string | null | undefined): string | null {
   if (!raw) return null;
-  let digits = raw.replace(/[\s\-()+.]/g, "");
+  let digits = raw
+    .replace(/[٠-٩]/g, (d) => String(ARABIC_DIGITS.indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String(PERSIAN_DIGITS.indexOf(d)))
+    .replace(/[\s\-()+.\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "");
   if (digits.startsWith("00")) digits = digits.slice(2);
   if (!/^\d{8,15}$/.test(digits)) return null;
   if (/^01\d{9}$/.test(digits)) return `2${digits}`;
+  if (/^1[0125]\d{8}$/.test(digits)) return `20${digits}`;
   return digits;
 }
 
@@ -85,19 +94,17 @@ export function localPhone(normalized: string): string {
   return /^20\d{10}$/.test(normalized) ? `0${normalized.slice(2)}` : normalized;
 }
 
-/** SPEC §11 parent-portal invite: the link, the number to log in with and the code (or, for a
- * sibling on an existing account, that the child was added to it). */
-export function portalInviteMessage({ child, phone, code, link, brand }: { child: string; phone: string; code: string | null; link: string; brand: string }): string {
-  const lines = code
-    ? [
-        `ده حساب حضرتك على بوابة ولي الأمر، تتابع منه حضور ${child} ودرجاته والتقارير الشهرية:`,
-        `اللينك: ${link}`,
-        `رقم الدخول: ${localPhone(phone)}`,
-        `الكود: ${code}`,
-        "أول ما تدخل هتختار باسورد جديد.",
-      ]
-    : [`ضفنا ${child} لحساب حضرتك على بوابة ولي الأمر، ادخل بنفس الرقم والباسورد: ${link}`];
-  return ["السلام عليكم يا فندم،", ...lines, `فريق ${brand}`].join("\n");
+/** SPEC §11 / §16 D11 parent-portal invite: the link and the child's code; the parent logs in with
+ * that code and this phone number, no password (Phase R4). Opened by hand, never sent. */
+export function portalInviteMessage({ child, code, link, brand }: { child: string; code: string; link: string; brand: string }): string {
+  return [
+    "السلام عليكم يا فندم،",
+    `تقدر تتابع حضور ${child} ودرجاته والتقارير الشهرية من بوابة ولي الأمر:`,
+    `اللينك: ${link}`,
+    `كود ${child}: ${code}`,
+    "ادخل بالكود ده ورقم موبايل حضرتك ده، من غير باسورد.",
+    `فريق ${brand}`,
+  ].join("\n");
 }
 
 /** Reports · الاشتراكات: a renewal reminder to the guardian (SPEC §11, sent by hand). */

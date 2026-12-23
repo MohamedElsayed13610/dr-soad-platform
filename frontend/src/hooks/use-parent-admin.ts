@@ -2,26 +2,24 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import type { ParentPortalCreated, StudentNote } from "@/lib/types";
+import type { ParentPortal, StudentNote, StudentOverview } from "@/lib/types";
 
-/** Parent portal and teacher notes on the admin student profile (SPEC §12). Each change refreshes
+/** Parent portal switch and teacher notes on the admin student profile (SPEC §12, Phase R4). Each change refreshes
  * the profile's one overview request. */
 function useRefresh(studentId: number) {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: ["admin", "students", studentId, "overview"] });
 }
 
-export function usePortalActions(studentId: number) {
-  const refresh = useRefresh(studentId);
-  const base = `/admin/students/${studentId}/parent-portal`;
-  return {
-    enable: useMutation({
-      mutationFn: (body: { name: string; phone: string; relation: string }) => api.post<ParentPortalCreated>(base, body),
-      onSuccess: refresh,
-    }),
-    reset: useMutation({ mutationFn: () => api.post<ParentPortalCreated>(`${base}/reset`), onSuccess: refresh }),
-    disable: useMutation({ mutationFn: () => api.delete<void>(base), onSuccess: refresh }),
-  };
+/** «بوابة ولي الأمر» switch (Phase R4). The answer is the new state: it goes straight into the
+ * profile, so the switch and the header chip change without waiting for the profile to reload. */
+export function usePortalSwitch(studentId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (enabled: boolean) => api.put<ParentPortal>(`/admin/students/${studentId}/parent-portal`, { enabled }),
+    onSuccess: (portal) =>
+      queryClient.setQueryData<StudentOverview>(["admin", "students", studentId, "overview"], (old) => (old ? { ...old, parent_portal: portal } : old)),
+  });
 }
 
 export function useNoteActions(studentId: number) {

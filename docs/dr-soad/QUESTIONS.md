@@ -25,6 +25,8 @@ Only things that really need you. Everything else is decided and logged in `DECI
 4. **Sticker thresholds** (250 / 500 / 1000 / 1500 / 2000) were set for manual points; are they too easy with automatic ones?
    Kept as they are for now. A rough week (2 sessions on time, 3 lessons, 1 quiz at 80 %) is 40 + 60 + 40 = 140 points.
 5. **Lesson materials** on the lesson page (R2.10): shown as one small row. Hide them completely?
+10. **Parent home wording** (R4): under the average the design shows «متفوقة» and «محتاج متابعة». The platform doesn't
+   store boy / girl, so it says «متفوق» (from the "mastered" mark), «كويس» (the middle) and «محتاج متابعة». OK?
 
 ### [ASK] Nothing below is deleted or merged until you say yes
 6. **Two courses for the same stage** (local preview data only): SAT Basics is course 1 (1 lesson, no group, 1 direct

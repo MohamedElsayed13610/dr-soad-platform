@@ -152,6 +152,7 @@ def test_parent_overview_is_scoped_and_shows_only_shared_notes(admin_client, db_
     month = to_cairo(now).strftime("%Y-%m")
     in_month = [s for s in (missed, came) if to_cairo(s.starts_at).strftime("%Y-%m") == month]
     assert body["month_total"] == len(in_month) and body["month_attended"] == int(came in in_month)
+    assert body["month_absent"] == int(missed in in_month)
     assert body["last_absence"]["title"] == "Linear Equations" and body["last_absence"]["has_recording"] is True
     assert [s["status"] for s in body["sessions"]] == ["late", "absent"]
     assert [(e["title"], e["percentage"]) for e in body["exams"]] == [("Quiz · Linear Equations", 85)]

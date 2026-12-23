@@ -149,12 +149,12 @@ def test_add_another_child_only_with_the_same_guardian_phone(admin_client, db_se
     assert r.status_code == 200, r.text
     assert [c["full_name"] for c in r.json()] == ["يوسف خالد", "سارة خالد"]
     again = parent.post("/api/v1/parent/children", json={"student_code": sister["student_code"].lower()})
-    assert again.status_code == 200 and len(again.json()) == 2  # already added: nothing changes
+    assert (again.status_code, again.json()["error"]["message"]) == (409, parent_auth.ALREADY_ADDED_MESSAGE)
     assert db_session.query(ParentLink).count() == 2
 
     for code in (stranger["student_code"], "DS-999999"):
         r = parent.post("/api/v1/parent/children", json={"student_code": code})
-        assert (r.status_code, r.json()["error"]["code"]) == (422, "CHILD_NOT_MATCHED"), code
+        assert (r.status_code, r.json()["error"]["message"]) == (422, parent_auth.ADD_CHILD_MESSAGE), code
     assert _names(parent) == ["يوسف خالد", "سارة خالد"]
     assert db_session.query(AuditLog).filter_by(action="parent.add_child_failed").count() == 2
 
@@ -173,6 +173,8 @@ def test_the_switch_on_the_student_file(admin_client, db_session):
     assert _names(parent) == []  # a parent already in sees the child no more
     assert parent.get(f"/api/v1/parent/overview?child_id={child['id']}").status_code == 404
     assert _try(child["student_code"], "01001234567", ip="10.4.0.1")[1].status_code == 401
+    # Adding the hidden child again says what any mismatch says (not "already added").
+    assert parent.post("/api/v1/parent/children", json={"student_code": child["student_code"]}).status_code == 422
     assert admin_client.put(url, json={"enabled": True}).json()["open"] is True
     assert _names(parent) == ["يوسف خالد"]
 

@@ -18,7 +18,7 @@ from fastapi import Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.errors import UnauthorizedError, ValidationAppError
+from app.core.errors import ConflictError, UnauthorizedError, ValidationAppError
 from app.core.phone import normalize_phone
 from app.core.rate_limit import rate_limiter
 from app.core.search import normalize_search_text
@@ -31,7 +31,10 @@ from app.services.audit import record_audit
 
 GENERIC_MESSAGE = "البيانات مش مطابقة. راجع كود ابنك ورقم موبايلك المتسجل عند د. سعاد."
 LOCKED_MESSAGE = "جربت كتير. جرّب تاني بعد 15 دقيقة، أو كلّم د. سعاد."
-ADD_CHILD_MESSAGE = "الكود ده مش متسجل برقم موبايلك. راجع الكود، أو كلّم د. سعاد."
+# The add-child sheet's own words (design v2 Parent): the parent is signed in, so a clear answer
+# tells them nothing about other families.
+ADD_CHILD_MESSAGE = "الكود ده مش مربوط برقمك. كلّم د. سعاد لو فيه غلط."
+ALREADY_ADDED_MESSAGE = "الابن ده مضاف عندك فعلاً."
 # (limit, window seconds): failures per key before it is locked for the rest of the window.
 FAILURES = (5, 15 * 60.0)
 # Every attempt from one IP, failures or not, so a script can't hammer the lookup.
@@ -145,13 +148,18 @@ def _link(db: Session, parent_id: int, student_id: int) -> bool:
 
 def add_child(db: Session, parent: User, student_code: str, request: Request) -> None:
     """«+ ابن تاني»: link another child only if that child's guardian phone is this parent's phone
-    (and the portal is on for them). Adding one already linked changes nothing."""
+    (and the portal is on for them). A child this parent already sees answers 409 (the sheet says
+    «الابن ده مضاف عندك فعلاً.»); a link the parent can't see (switch off) counts as a mismatch."""
     key = f"parent-add-child:{parent.id}"
     rate_limiter.check_blocked(key, FAILURES[0], code="PARENT_LOGIN_LOCKED", message=LOCKED_MESSAGE)
     code = student_code.strip().upper()[:32]
     mine = db.scalar(select(ParentProfile.phone).where(ParentProfile.user_id == parent.id))
     found = _student_by_code(db, parent.academy_id, code) if code else None
     expected = portal_open(found[1]) if found and found[0].is_active else None
+    if found and expected is not None and expected == mine and db.scalar(
+        select(ParentLink.id).where(ParentLink.parent_user_id == parent.id, ParentLink.student_user_id == found[0].id)
+    ):
+        raise ConflictError(code="CHILD_ALREADY_ADDED", message=ALREADY_ADDED_MESSAGE)
     if not found or expected is None or not mine or expected != mine:
         rate_limiter.count(key, FAILURES[1])
         record_audit(
@@ -160,9 +168,9 @@ def add_child(db: Session, parent: User, student_code: str, request: Request) ->
         )
         db.commit()
         raise ValidationAppError(code="CHILD_NOT_MATCHED", message=ADD_CHILD_MESSAGE)
-    added = _link(db, parent.id, found[0].id)
+    _link(db, parent.id, found[0].id)
     record_audit(
         db, academy_id=parent.academy_id, actor=parent, action="parent.add_child", entity_type="user",
-        entity_id=str(found[0].id), summary={"student_code": code, "new": added}, request=request,
+        entity_id=str(found[0].id), summary={"student_code": code}, request=request,
     )
     db.commit()

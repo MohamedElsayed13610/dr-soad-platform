@@ -22,10 +22,8 @@ export function useLogin() {
     onSuccess: (data) => {
       queryClient.setQueryData(["auth", "me"], data.user);
       // must_change_password is informational for admins and students (optional, from Profile).
-      // A parent's first login uses a code the assistant sent, so it must be replaced first (SPEC §12;
-      // the backend enforces it on every /parent route).
-      if (data.user.role === "parent") router.push(data.user.must_change_password ? "/change-password" : "/parent");
-      else router.push(data.user.role === "admin" ? "/admin" : "/dashboard");
+      // Parents don't log in here (their page is /parent/login, Phase R4).
+      router.push(data.user.role === "admin" ? "/admin" : "/dashboard");
     },
   });
 }

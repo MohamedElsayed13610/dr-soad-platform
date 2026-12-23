@@ -470,3 +470,11 @@ Still open, by design or for later:
 - The parent sees no phone numbers, no addresses, no admin notes and only notes marked «تظهر لولي الأمر» (unchanged
   from P6, tested). The switch (`PUT /admin/students/{id}/parent-portal`) is audited (`parent.portal.on|off`).
 - The new public routes are `/parent/auth/login|refresh|logout`; the admin-route walk lists them (`test_security_p2`).
+
+### R4 part 2 — parent screens
+- The route guard reads only `parent_access_token` for `/parent/*` and only `access_token` elsewhere; a request
+  refreshes in its own session and an ended parent session goes to `/parent/login` (`lib/session-scope.ts`, unit
+  tested). Tokens stay in HttpOnly cookies; nothing is kept in localStorage.
+- The login page shows only the backend's one message (or the lock), so the page itself can't tell a known code from
+  an unknown one. The add-child sheet's answers come from the backend too.
+- WhatsApp buttons (help, renewal, the admin's portal link) open wa.me with a ready message; nothing is sent.

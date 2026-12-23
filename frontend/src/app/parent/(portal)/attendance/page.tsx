@@ -1,6 +1,6 @@
 "use client";
 
-import { AbsenceAlert, KpiRow } from "@/components/parent/parent-cards";
+import { AbsenceCard, ParentStats } from "@/components/parent/parent-cards";
 import { useChild } from "@/components/parent/parent-shell";
 import { SESSION_STATUS, type ParentSessionRow } from "@/lib/parent";
 import { cn } from "@/lib/utils";
@@ -18,15 +18,15 @@ export default function ParentAttendancePage() {
   const o = useChild();
   return (
     <>
-      <h1 className="mt-4 text-[20px] font-bold">حضور {o.child.full_name.trim().split(/\s+/)[0]}</h1>
-      <AbsenceAlert o={o} />
-      <KpiRow o={o} />
-      <section className="mt-3 rounded-[24px] border border-border bg-surface p-4">
-        <h2 className="text-[15px] font-semibold">الحصص</h2>
+      <h1 className="text-[22px] font-bold">حضور {o.child.full_name.trim().split(/\s+/)[0]}</h1>
+      <AbsenceCard o={o} />
+      <ParentStats o={o} />
+      <section className="rounded-[22px] border border-border bg-surface p-[18px]">
+        <h2 className="mb-2.5 text-[20px] font-bold">الحصص</h2>
         {o.sessions.length ? (
           <ul>
             {o.sessions.map((s, i) => (
-              <li key={i} className="flex items-center gap-3 border-b border-border py-3 last:border-b-0">
+              <li key={i} className="flex items-center gap-3 border-t border-border py-2.5">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{s.title}</span>
                   <span className="block text-xs text-text-muted">{WHEN.format(new Date(s.starts_at)).replace("،", "")}</span>

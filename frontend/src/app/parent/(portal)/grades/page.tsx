@@ -1,6 +1,6 @@
 "use client";
 
-import { ExamRow, KpiRow, LessonsGrid } from "@/components/parent/parent-cards";
+import { ExamRow, LessonsGrid, ParentStats } from "@/components/parent/parent-cards";
 import { useChild } from "@/components/parent/parent-shell";
 
 /** بوابة ولي الأمر · الدرجات: averages, rank, strong / needs-review lessons, the last 20 exams. */
@@ -8,11 +8,11 @@ export default function ParentGradesPage() {
   const o = useChild();
   return (
     <>
-      <h1 className="mt-4 text-[20px] font-bold">درجات {o.child.full_name.trim().split(/\s+/)[0]}</h1>
-      <KpiRow o={o} />
+      <h1 className="text-[22px] font-bold">درجات {o.child.full_name.trim().split(/\s+/)[0]}</h1>
+      <ParentStats o={o} />
       <LessonsGrid o={o} />
-      <section className="mt-3 rounded-[24px] border border-border bg-surface p-4">
-        <h2 className="text-[15px] font-semibold">الامتحانات</h2>
+      <section className="rounded-[22px] border border-border bg-surface p-[18px]">
+        <h2 className="mb-2.5 text-[20px] font-bold">الامتحانات</h2>
         {o.exams.length ? (
           <ul>{o.exams.map((e, i) => <ExamRow key={i} e={e} />)}</ul>
         ) : (

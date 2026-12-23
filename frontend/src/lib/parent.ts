@@ -37,6 +37,7 @@ export interface ParentOverview {
   lessons_total: number | null;
   month_attended: number;
   month_total: number;
+  month_absent: number;
   last_absence: { title: string; starts_at: string; has_recording: boolean } | null;
   average: { kind: "scaled" | "percent"; value: number; count: number; max: number | null } | null;
   rank: number | null;
@@ -139,3 +140,81 @@ export function whatsappWithText(url: string | null | undefined, text: string): 
 export function renewMessage(kid: ParentKid): string {
   return `السلام عليكم، عايز أجدد اشتراك ${kid.full_name}${kid.student_code ? ` (${kid.student_code})` : ""}.`;
 }
+
+// ------------------------------------------------------------------ design v2 Parent (R4) ----
+
+/** "حصة" / "حصتين" / "حصص": the counted noun after a number (design: "9 من 12 حصة", "8 من 8 حصص"). */
+export function sessionsWord(n: number): string {
+  return n >= 3 && n <= 10 ? "حصص" : "حصة";
+}
+
+/** The red card: «غاب 3 حصص الشهر ده» / «آخر غياب: الثلاثاء 15 ديسمبر». Null when there's nothing
+ * to say (no absence this month and none in the last two weeks). */
+export function absenceAlert(o: Pick<ParentOverview, "month_absent" | "last_absence">): { title: string; body: string } | null {
+  const last = o.last_absence;
+  if (!o.month_absent && !last) return null;
+  const n = o.month_absent;
+  const lastDay = last ? `${WEEKDAY.format(new Date(last.starts_at))} ${DAY_MONTH.format(new Date(last.starts_at))}` : "";
+  if (!n && last) {
+    return { title: absenceTitle(last.starts_at), body: last.has_recording ? "تسجيل الحصة موجود في الدروس." : "" };
+  }
+  const count = n === 1 ? "حصة" : n === 2 ? "حصتين" : `${n} ${sessionsWord(n)}`;
+  return { title: `غاب ${count} الشهر ده`, body: last ? `آخر غياب: ${lastDay}` : "" };
+}
+
+export type AverageLevel = "mastered" | "needs_work" | "needs_improvement";
+
+/** Under the average (design: "متفوقة", "محتاج متابعة"; written for any child). */
+export const AVERAGE_NOTE: Record<AverageLevel, string> = {
+  mastered: "متفوق",
+  needs_work: "كويس",
+  needs_improvement: "محتاج متابعة",
+};
+
+/** The design's score pills (≥ the "mastered" mark green, the middle yellow, below red), dark text. */
+export const EXAM_FILL: Record<AverageLevel, string> = {
+  mastered: "#7BE3B0",
+  needs_work: "#FFC861",
+  needs_improvement: "#FF9384",
+};
+
+/** The three numbers: حضور الشهر, المتوسط, الترتيب. `level` grades a percentage average
+ * (lib/thresholds, passed in to keep this file free of runtime imports). */
+export function parentStats(
+  o: Pick<ParentOverview, "month_attended" | "month_total" | "average" | "rank" | "rank_of">,
+  level: (pct: number) => AverageLevel,
+): { n: string; v: string; d: string }[] {
+  const attendance = o.month_total
+    ? { v: `${Math.round((100 * o.month_attended) / o.month_total)}%`, d: `${o.month_attended} من ${o.month_total} ${sessionsWord(o.month_total)}` }
+    : { v: "—", d: "لسه مفيش حصص" };
+  const a = o.average;
+  const average = !a
+    ? { v: "—", d: "لسه ما امتحنش" }
+    : a.kind === "scaled"
+      ? { v: String(a.value), d: `من ${a.max ?? 800}` }
+      : { v: `${a.value}%`, d: AVERAGE_NOTE[level(a.value)] };
+  return [
+    { n: "حضور الشهر", ...attendance },
+    { n: "المتوسط", ...average },
+    { n: "الترتيب", v: o.rank !== null ? String(o.rank) : "—", d: o.rank_of ? `من ${o.rank_of} بالنقط` : "في الجروب" },
+  ];
+}
+
+/** The child's folder colors by track (design v2 Parent `c`): [base, glow]. */
+export function folderColors(track: ParentOverview["track"]): readonly [string, string] {
+  return track === "sat" ? ["#0A7C92", "#123E82"] : ["#0C8060", "#0A4F6B"];
+}
+
+export function folderBackground(track: ParentOverview["track"]): string {
+  const [base, glow] = folderColors(track);
+  return `radial-gradient(ellipse at 4% 125%, ${glow} 0%, ${glow} 34%, transparent 82%), ${base}`;
+}
+
+/** البيزكس → الأدفانسد → الامتحان: which bars are full. */
+export function stageSteps(stage: ParentOverview["stage"]): { n: string; on: boolean }[] {
+  const at = stage === "advanced" ? 1 : stage === "basics" ? 0 : -1;
+  return ["البيزكس", "الأدفانسد", "الامتحان"].map((n, i) => ({ n, on: i <= at }));
+}
+
+/** «كلّم د. سعاد على واتساب» on the login page, for a parent who doesn't have the code. */
+export const LOGIN_HELP_MESSAGE = "السلام عليكم، محتاج كود ابني أو بنتي عشان أدخل بوابة ولي الأمر.";

@@ -11,9 +11,11 @@ export function DialogContent({
   className,
   children,
   side,
+  hideClose,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & { side?: "end" | "center" }) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & { side?: "end" | "center" | "bottom"; hideClose?: boolean }) {
   const isDrawer = side === "end";
+  const isSheet = side === "bottom";
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 transition-opacity duration-[var(--t)]" />
@@ -22,15 +24,19 @@ export function DialogContent({
           "fixed z-50 bg-surface-raised shadow-[var(--shadow-3)] transition-transform duration-[var(--t-slow)] focus:outline-none",
           isDrawer
             ? "inset-y-0 end-0 h-full w-full max-w-md overflow-y-auto p-6"
-            : "left-1/2 top-1/2 max-h-[85vh] w-[92vw] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg p-6",
+            : isSheet
+              ? "ds-sheet-up inset-x-0 bottom-0 mx-auto max-h-[85vh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] p-6 pb-[max(1.75rem,env(safe-area-inset-bottom))]"
+              : "left-1/2 top-1/2 max-h-[85vh] w-[92vw] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg p-6",
           className,
         )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute end-4 top-4 rounded-md p-1.5 text-text-muted hover:bg-surface-2 hover:text-text" aria-label="إغلاق">
-          <X size={18} />
-        </DialogPrimitive.Close>
+        {hideClose ? null : (
+          <DialogPrimitive.Close className="absolute end-4 top-4 rounded-md p-1.5 text-text-muted hover:bg-surface-2 hover:text-text" aria-label="إغلاق">
+            <X size={18} />
+          </DialogPrimitive.Close>
+        )}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );

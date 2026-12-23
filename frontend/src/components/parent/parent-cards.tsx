@@ -1,120 +1,122 @@
 "use client";
 
-import { AlertTriangle, ChevronLeft } from "lucide-react";
-import Link from "next/link";
 import { useBranding } from "@/hooks/use-branding";
 import {
-  absenceTitle,
-  averageCard,
+  EXAM_FILL,
+  absenceAlert,
   dayLabel,
   examScore,
+  folderBackground,
+  folderColors,
+  parentStats,
   renewMessage,
-  stageNote,
+  stageSteps,
   subscriptionLine,
-  trackLine,
   whatsappWithText,
   type ParentExamRow,
   type ParentOverview,
 } from "@/lib/parent";
-import { monthLabel, previousMonth } from "@/lib/reports";
 import { lessonLevel } from "@/lib/thresholds";
 import { cn } from "@/lib/utils";
 
+// Design v2 Parent (Phase R4): white cards with a soft line, 22px corners.
+const CARD = "rounded-[22px] border border-border bg-surface p-[18px]";
 const TONE = {
   mastered: "bg-success-soft text-success-fg",
   needs_work: "bg-warning-soft text-warning-fg",
   needs_improvement: "bg-danger-soft text-danger-fg",
 } as const;
 
-const NOTE_DAY = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "Africa/Cairo", day: "numeric", month: "long" });
-
-/** Dark hero: track, child, group, and the stage journey البيزكس → الأدفانسد → الامتحان. */
-export function ChildHero({ o }: { o: ParentOverview }) {
-  const advanced = o.stage === "advanced";
-  const group = [o.group_name, o.schedule_text, o.group_name ? "لايف" : null].filter(Boolean).join(" · ");
+/** The child's folder: the code on the tab, the name, the group, the stage bars. */
+export function ChildFolder({ o }: { o: ParentOverview }) {
+  const [, glow] = folderColors(o.track);
   return (
-    <section className="ds-rise relative mt-3.5 overflow-hidden rounded-[28px] bg-deep p-5 text-on-dark">
-      <div aria-hidden className="pointer-events-none absolute -left-[70px] -top-[90px] size-[220px] rounded-full bg-accent opacity-30 blur-[50px]" />
-      <div className="relative text-xs text-on-dark-accent" dir="ltr" style={{ textAlign: "right" }}>{trackLine(o)}</div>
-      <h1 className="relative mt-0.5 text-[22px] font-bold">{o.child.full_name}</h1>
-      {group ? <div className="relative text-[13px] text-on-dark-muted"><bdi dir="rtl">{group}</bdi></div> : null}
-      <div className="relative mt-4 flex items-center" aria-hidden>
-        <span className={cn("flex size-[34px] items-center justify-center rounded-full border-2 border-accent text-xs font-bold", advanced && "bg-accent text-on-accent")}>
-          {advanced ? "✓" : "1"}
-        </span>
-        <span className={cn("mx-1.5 h-1 flex-1 rounded", advanced ? "bg-accent" : "bg-on-dark-tint")} />
-        <span className={cn("flex size-[34px] items-center justify-center rounded-full border-2 text-xs font-bold", advanced ? "border-accent" : "border-on-dark-line")}>2</span>
-        <span className="mx-1.5 h-1 flex-1 rounded bg-on-dark-tint" />
-        <span className="flex size-[34px] items-center justify-center rounded-full border-2 border-dashed border-on-dark-line font-num text-[10px] text-on-dark-accent">
-          {o.average?.max ?? 800}
-        </span>
+    <div key={o.child.id} className="ds-rise">
+      <div className="inline-block rounded-t-[14px] px-5 py-2 font-num text-[13px] font-semibold text-white" style={{ background: glow }} dir="ltr">
+        {o.child.student_code}
       </div>
-      <div className="relative mt-1.5 flex justify-between text-[11px] text-on-dark-muted">
-        <span>البيزكس</span>
-        <span>الأدفانسد</span>
-        <span>الامتحان</span>
-      </div>
-      <div className="relative mt-3.5 rounded-[14px] bg-on-dark-tint px-3 py-2 text-[13px]">{stageNote(o)}</div>
+      <section aria-label={o.child.full_name} className="rounded-[24px] rounded-ss-none p-5 text-white" style={{ background: folderBackground(o.track) }}>
+        <h1 className="text-[30px] font-bold leading-[1.25]">{o.child.full_name}</h1>
+        <p className="mb-4 mt-0.5 text-[15px]"><bdi dir="rtl">{o.group_name ?? "لسه مش في جروب"}</bdi></p>
+        <ol className="flex gap-1.5">
+          {stageSteps(o.stage).map((t) => (
+            <li key={t.n} className="flex-1 text-center text-[13px] font-semibold">
+              <span className={cn("mb-1.5 block h-2 rounded", t.on ? "bg-white" : "bg-white/30")} />
+              {t.n}
+            </li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+/** «غاب 3 حصص الشهر ده» · «آخر غياب: الثلاثاء 15 ديسمبر». */
+export function AbsenceCard({ o }: { o: ParentOverview }) {
+  const alert = absenceAlert(o);
+  if (!alert) return null;
+  return (
+    <div role="status" className="rounded-[20px] border-2 border-danger-fg bg-danger-soft px-4 py-3.5 text-danger-fg">
+      <strong className="block text-base">{alert.title}</strong>
+      {alert.body ? <span className="text-sm">{alert.body}</span> : null}
+    </div>
+  );
+}
+
+/** حضور الشهر · المتوسط · الترتيب. */
+export function ParentStats({ o }: { o: ParentOverview }) {
+  return (
+    <dl className="grid grid-cols-3 gap-2.5">
+      {parentStats(o, lessonLevel).map((t) => (
+        <div key={t.n} className="rounded-[22px] border border-border bg-surface px-3 py-3.5 text-center">
+          <dt className="text-[13px] text-text-muted">{t.n}</dt>
+          <dd className="my-0.5 font-num text-[26px] font-bold" dir="ltr">{t.v}</dd>
+          <dd className="text-xs text-text-muted">{t.d}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function ScorePill({ pct }: { pct: number }) {
+  return (
+    <span dir="ltr" className="min-w-[54px] flex-none rounded-[10px] px-2 py-[5px] text-center font-num text-sm font-bold text-[#210A28]" style={{ background: EXAM_FILL[lessonLevel(pct)] }}>
+      {pct}%
+    </span>
+  );
+}
+
+/** آخر الامتحانات: the name, the day, the score pill. */
+export function LastExams({ o, limit = 3 }: { o: ParentOverview; limit?: number }) {
+  return (
+    <section className={CARD}>
+      <h2 className="mb-2.5 text-[20px] font-bold">آخر الامتحانات</h2>
+      {o.exams.length ? (
+        <ul>
+          {o.exams.slice(0, limit).map((e, i) => (
+            <li key={i} className="flex items-center gap-3 border-t border-border py-2.5">
+              <span className="min-w-0 flex-1">
+                {/* The page's direction, as in P6: mixed names ("EST يونيو 2025") read right. */}
+                <span className="block truncate text-[15px] font-semibold">{e.title}</span>
+                <span className="block text-[13px] text-text-muted">{dayLabel(e.submitted_at)}</span>
+              </span>
+              <ScorePill pct={e.percentage} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-text-muted">لسه ما امتحنش.</p>
+      )}
     </section>
   );
 }
 
-export function AbsenceAlert({ o }: { o: ParentOverview }) {
-  const a = o.last_absence;
-  if (!a) return null;
-  return (
-    <section role="status" className="ds-rise mt-3 flex items-center gap-3 rounded-[20px] bg-danger-soft px-4 py-3.5">
-      <span className="flex size-[38px] flex-none items-center justify-center rounded-xl bg-[#E5534B] text-white">
-        <AlertTriangle size={18} aria-hidden />
-      </span>
-      <span className="flex-1 text-[13px] leading-[1.6] text-danger-fg">
-        <strong>{absenceTitle(a.starts_at)}</strong>
-        <br />
-        {a.has_recording ? "تسجيل الحصة موجود في الدروس." : "لو فيه ظرف، كلّم الدكتورة على واتساب."}
-      </span>
-    </section>
-  );
-}
-
-/** حضور الشهر (ring), the stage average, and the rank in the group. */
-export function KpiRow({ o }: { o: ParentOverview }) {
-  const pct = o.month_total ? o.month_attended / o.month_total : 0;
-  const c = 2 * Math.PI * 21;
-  const avg = averageCard(o);
-  return (
-    <section className="ds-rise mt-3 grid grid-cols-3 gap-2">
-      <div className="rounded-[20px] border border-border bg-surface p-3 text-center">
-        <svg viewBox="0 0 50 50" className="mx-auto size-[50px] -rotate-90" aria-hidden>
-          <circle cx="25" cy="25" r="21" fill="none" strokeWidth="6" className="stroke-surface-2" />
-          {o.month_attended ? (
-            <circle cx="25" cy="25" r="21" fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-[var(--accent)]" strokeDasharray={`${(c * pct).toFixed(1)} ${c.toFixed(1)}`} />
-          ) : null}
-        </svg>
-        <div className="font-num text-[17px] font-bold" dir="ltr">{o.month_total ? `${o.month_attended} / ${o.month_total}` : "—"}</div>
-        <div className="text-[11px] text-text-muted">حضور الشهر</div>
-      </div>
-      <div className="flex flex-col justify-center rounded-[20px] bg-primary-soft p-3 text-center">
-        <div className="text-[11px] text-text-muted">{avg.label}</div>
-        <div className="font-num text-[26px] font-bold text-accent-fg" dir="ltr">{avg.value}</div>
-        <div className="text-[11px] text-text-muted">{avg.note}</div>
-      </div>
-      <div className="flex flex-col justify-center rounded-[20px] bg-deep p-3 text-center text-on-dark">
-        <div className="text-[11px] text-on-dark-accent">الترتيب</div>
-        <div className="font-num text-[26px] font-bold">{o.rank ?? "—"}</div>
-        <div className="text-[11px] text-on-dark-muted">{o.rank_of ? `في الجروب من ${o.rank_of}` : "في الجروب"}</div>
-      </div>
-    </section>
-  );
-}
-
+/** A row of the الدرجات tab: the pill, the name and day, the score (mocks scaled, quizzes points). */
 export function ExamRow({ e }: { e: ParentExamRow }) {
   return (
-    <li className="flex items-center gap-3 border-b border-border py-3 last:border-b-0">
-      <span className={cn("flex size-11 flex-none items-center justify-center rounded-[14px] font-num text-[13px] font-bold", TONE[lessonLevel(e.percentage)])} dir="ltr">
-        {e.percentage}%
-      </span>
+    <li className="flex items-center gap-3 border-t border-border py-2.5">
+      <ScorePill pct={e.percentage} />
       <span className="min-w-0 flex-1">
-        {/* The page's direction, like the design: mixed names ("EST يونيو 2025") read right. */}
         <span className="block truncate text-sm font-medium">{e.title}</span>
         <span className="block text-xs text-text-muted">{dayLabel(e.submitted_at)}</span>
       </span>
@@ -123,90 +125,50 @@ export function ExamRow({ e }: { e: ParentExamRow }) {
   );
 }
 
-export function LastExams({ o, limit = 3 }: { o: ParentOverview; limit?: number }) {
-  return (
-    <section className="ds-rise mt-3 rounded-[24px] border border-border bg-surface p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-[15px] font-semibold">آخر الامتحانات</h2>
-        {o.exams.length > limit ? (
-          <Link href="/parent/grades" className="flex items-center text-xs text-accent-fg">
-            كل الدرجات <ChevronLeft size={14} aria-hidden className="rtl-flip" />
-          </Link>
-        ) : null}
-      </div>
-      {o.exams.length ? (
-        <ul>{o.exams.slice(0, limit).map((e, i) => <ExamRow key={i} e={e} />)}</ul>
-      ) : (
-        <p className="mt-2 text-[13px] text-text-muted">لسه مفيش امتحانات اتحلّت.</p>
-      )}
-    </section>
-  );
-}
-
+/** شاطر في · محتاج يراجع. */
 export function LessonsGrid({ o }: { o: ParentOverview }) {
   if (!o.strong.length && !o.weak.length) return null;
   const list = (items: string[]) =>
-    items.length ? items.map((g) => <span key={g} dir="ltr" className="text-right">{g}</span>) : <span className="text-text-muted">—</span>;
+    items.length ? items.map((g) => <div key={g} dir="ltr" className="text-right text-[15px]">{g}</div>) : <div className="text-[15px]">—</div>;
   return (
-    <section className="mt-3 grid grid-cols-2 gap-2">
-      <div className="rounded-[20px] bg-success-soft p-3.5">
-        <div className="text-xs font-semibold text-success-fg">شاطر في</div>
-        <div className="mt-2 flex flex-col gap-1 text-[13px]">{list(o.strong)}</div>
-      </div>
-      <div className="rounded-[20px] bg-warning-soft p-3.5">
-        <div className="text-xs font-semibold text-warning-fg">محتاج يراجع</div>
-        <div className="mt-2 flex flex-col gap-1 text-[13px]">{list(o.weak)}</div>
-      </div>
-    </section>
+    <div className="grid grid-cols-2 gap-2.5">
+      <section className={cn(CARD, "border-success-fg", TONE.mastered)}>
+        <h2 className="mb-2 text-[15px] font-bold">شاطر في</h2>
+        {list(o.strong)}
+      </section>
+      <section className={cn(CARD, "border-warning-fg", TONE.needs_work)}>
+        <h2 className="mb-2 text-[15px] font-bold">محتاج يراجع</h2>
+        {list(o.weak)}
+      </section>
+    </div>
   );
 }
 
 /** The newest note the teacher chose to share (visible_to_parent). */
 export function TeacherNote({ o }: { o: ParentOverview }) {
-  const { data: branding } = useBranding();
   const note = o.notes[0];
   if (!note) return null;
   return (
-    <section className="mt-3 flex items-start gap-3 rounded-[24px] bg-primary-soft p-4">
-      <div className="size-[54px] flex-none overflow-hidden rounded-full border-2 border-surface bg-accent">
-        {/* eslint-disable-next-line @next/next/no-img-element -- same static portrait as login and the reports */}
-        <img src="/dr-soad.png" alt={branding?.display_name ?? ""} className="mt-[3px] w-[68px] max-w-none -translate-x-[7px]" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="text-xs font-semibold text-accent-fg">ملاحظة من الدكتورة · {NOTE_DAY.format(new Date(note.created_at))}</div>
-        <p className="mt-1 whitespace-pre-line text-sm leading-[1.8]">{note.body}</p>
-      </div>
+    <section className={cn(CARD, "bg-paper text-paper-ink")}>
+      <h2 className="mb-1.5 text-sm font-semibold text-text-muted">ملاحظة من د. سعاد</h2>
+      <p className="whitespace-pre-line text-[17px] font-semibold leading-[1.8]">{note.body}</p>
     </section>
   );
 }
 
-/** "تقرير نوفمبر · الحضور والدرجات وملاحظات الدكتورة": opens the التقارير tab on last month. */
-export function MonthlyReportCard() {
-  const label = monthLabel(previousMonth()).split(" ")[0];
-  return (
-    <Link href="/parent/reports" className="ds-press mt-3 flex items-center gap-3 rounded-[20px] border border-border bg-surface px-4 py-3.5">
-      <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-deep font-num text-[11px] font-bold text-on-dark">PDF</span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-semibold">تقرير {label}</span>
-        <span className="block text-xs text-text-muted">الحضور والدرجات وملاحظات الدكتورة</span>
-      </span>
-      <ChevronLeft size={18} aria-hidden className="rtl-flip text-text-muted" />
-    </Link>
-  );
-}
-
+/** الاشتراك + «جدّد على واتساب» (the academy's WhatsApp, a ready message; sent by the parent). */
 export function SubscriptionCard({ o }: { o: ParentOverview }) {
   const { data: branding } = useBranding();
   const line = subscriptionLine(o.subscription_status, o.subscription_expires_at);
   const renew = whatsappWithText(branding?.whatsapp_url, renewMessage(o.child));
   return (
-    <section className="mt-3 flex items-center gap-3 rounded-[20px] border border-border bg-surface px-4 py-3.5">
-      <span className="flex-1">
-        <span className="block text-sm font-semibold">الاشتراك</span>
-        <span className={cn("block text-xs", line.ok ? "text-success-fg" : "text-danger-fg")}>{line.text}</span>
-      </span>
+    <section className={cn(CARD, "flex flex-wrap items-center justify-between gap-2.5")}>
+      <div>
+        <h2 className="text-sm font-semibold text-text-muted">الاشتراك</h2>
+        <div className={cn("text-base font-semibold", !line.ok && "text-danger-fg")}>{line.text}</div>
+      </div>
       {renew ? (
-        <a href={renew} target="_blank" rel="noreferrer" className="ds-press flex h-[38px] items-center rounded-xl bg-accent px-3.5 text-[13px] font-semibold text-on-accent">
+        <a href={renew} target="_blank" rel="noreferrer" className="ds-press grid min-h-[46px] place-items-center rounded-[14px] bg-text px-4 text-[15px] font-semibold text-bg">
           جدّد على واتساب
         </a>
       ) : null}

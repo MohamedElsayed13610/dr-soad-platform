@@ -497,6 +497,14 @@
 }
 .ds-rise { animation: ds-rise 0.6s var(--ease) both; }
 .ds-slide { animation: ds-slide 0.45s var(--ease) both; }
+/* A wrong parent login shakes the fields (design v2 Parent); two names so each failure restarts it. */
+@keyframes ds-shake-a { 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+@keyframes ds-shake-b { 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+.ds-shake-a { animation: ds-shake-a 0.4s var(--ease); }
+.ds-shake-b { animation: ds-shake-b 0.4s var(--ease); }
+/* Bottom sheets («+ ابن تاني»). */
+@keyframes ds-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+.ds-sheet-up { animation: ds-sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 /* Texture for "wrong" marks: a second cue besides red. */
 .ds-hatch { background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.32) 0 2px, transparent 2px 6px); }
 /* Exam timer colon (design Exam ".tick"). */

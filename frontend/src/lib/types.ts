@@ -98,8 +98,6 @@ export interface StudentCreateInput {
   admin_notes?: string;
   password?: string | null;
   group_ids?: number[];
-  /** "فعّل بوابة ولي الأمر" (SPEC §12): a parent account on guardian_phone. */
-  parent_portal?: boolean;
 }
 
 export type StudentUpdateInput = Partial<Omit<StudentCreateInput, "password" | "group_ids">> & {
@@ -155,25 +153,18 @@ export interface StudentOverview {
 export interface StudentCreateResponse {
   student: StudentDetail;
   generated_password: string | null;
-  /** The parent's login code when the portal made a new account (shown once); null for a sibling. */
-  parent_code: string | null;
-  parent_phone: string | null;
 }
 
-/** SPEC §12: the student's parent account, as the admin sees it. */
+/** «بوابة ولي الأمر» on the student file (Phase R4): the switch and whether a parent can log in
+ * with the child's code + the guardian phone. */
 export interface ParentPortal {
   enabled: boolean;
-  parent_id: number | null;
-  name: string;
-  phone: string;
-  relation: string;
+  /** The guardian phone is a number a parent can log in with. */
+  phone_ok: boolean;
+  /** enabled and phone_ok. */
+  open: boolean;
   has_logged_in: boolean;
-  siblings: number;
-}
-
-export interface ParentPortalCreated {
-  portal: ParentPortal;
-  generated_code: string | null;
+  last_login_at: string | null;
 }
 
 export interface StudentNote {
