@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.time import utcnow
-from app.models.courses import LessonWatch, WatchCompletion
+from app.models.courses import Lesson, LessonWatch, WatchCompletion
 from app.models.groups import GroupCourseEnrollment, GroupMembership, StudentGroup
 from app.models.identity import User
 
@@ -34,7 +34,11 @@ def enroll(db: Session, user_id: int, course_id: int, expires_at: datetime | Non
 
 
 def complete_lesson(db: Session, user_id: int, lesson_id: int, at: datetime | None = None) -> LessonWatch:
-    """A finished watch, as the heartbeat leaves it (services/lesson_watch.py). Flushes."""
+    """A finished watch, as the heartbeat leaves it (services/lesson_watch.py). Flushes. Only a lesson
+    with a video can be watched (foundation rule 1.3.7), so one without gets a recording link."""
+    lesson = db.get(Lesson, lesson_id)
+    if lesson is not None and not lesson.recording_url and not lesson.zoom_file_id:
+        lesson.recording_url = f"https://videos.example/lesson-{lesson_id}.mp4"
     watch = LessonWatch(
         user_id=user_id, lesson_id=lesson_id, max_position_s=600.0, watched_s=600.0, last_position_s=600.0,
         duration_s=600.0, first_completed_at=at or utcnow(), completion=WatchCompletion.watched,

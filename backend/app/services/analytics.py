@@ -31,6 +31,7 @@ from app.schemas.analytics import (
 from app.services import group_points
 from app.services.access import load_student_access
 from app.services.live_sessions import _rate
+from app.services.lesson_scope import has_video
 from app.services.scaled import load_scale
 from app.services.student_exams import eligible_exams
 
@@ -142,7 +143,7 @@ def _group_averages(db: Session, group_id: int, exam_ids: set[int], scale) -> di
 def _sections(db: Session, user_id: int, course_ids: set[int]) -> list[AnalyticsSection]:
     if not course_ids:
         return []
-    done = func.count(distinct(case((LessonWatch.first_completed_at.is_not(None), LessonWatch.lesson_id))))
+    done = func.count(distinct(case((and_(LessonWatch.first_completed_at.is_not(None), has_video()), LessonWatch.lesson_id))))
     rows = db.execute(
         select(Section.id, Section.title, func.count(distinct(Lesson.id)), done)
         .join(Lesson, Lesson.section_id == Section.id)

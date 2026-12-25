@@ -127,7 +127,7 @@ def watch_out(watch: LessonWatch | None, lesson: Lesson, tracking: LessonTrackin
         duration = float(tracking.server_duration_s or measured_duration(None, lesson.duration_minutes))
     return WatchOut(
         tracked=tracking.tracked,
-        completed=bool(watch and watch.first_completed_at),
+        completed=bool(watch and watch.first_completed_at and (lesson.recording_url or lesson.zoom_file_id)),
         completed_now=completed_now,
         max_position_s=round(watch.max_position_s, 1) if watch else 0.0,
         last_position_s=round(watch.last_position_s, 1) if watch else 0.0,

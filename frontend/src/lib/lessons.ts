@@ -41,7 +41,18 @@ export function lessonName(number: number, title: string): { heading: string; to
 }
 
 /** One notebook's words (design v2 Lessons: new / mid / done). */
+export const NO_RECORDING = "التسجيل لسه ما نزلش";
+
 export function cardView(card: LessonCard, gain: number | null): CardView {
+  // Foundation rule 1.3.7: with no video it can't be watched, complete or pay points.
+  if (!card.has_video) {
+    const name = lessonName(card.number, card.title);
+    return {
+      heading: name.heading, topic: name.topic, state: NO_RECORDING, tag: null, stamp: false, button: "افتح الدرس",
+      buttonAria: `افتح الدرس: ${[name.heading, name.topic].filter(Boolean).join("، ")}، ${NO_RECORDING}`,
+      progressAria: NO_RECORDING, ribbon: false,
+    };
+  }
   const done = card.state === "done";
   const mid = card.state === "mid";
   const button = done ? "شوفه تاني" : mid ? "كمّل الدرس" : "شوف الدرس";

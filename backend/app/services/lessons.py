@@ -21,6 +21,7 @@ from app.services import video as video_svc
 from app.services import lesson_watch as watch_svc
 from app.services.access import StudentAccess, accessible_course_ids, course_grants, has_course_access, subscription_allows_access
 from app.services.audit import record_audit
+from app.services.lesson_scope import lesson_has_video, watched
 from app.schemas.courses import (
     CourseCard,
     CourseDetailOut,
@@ -43,7 +44,8 @@ def course_progress_percent(db: Session, user_id: int, course_id: int) -> int:
     if not lesson_ids:
         return 0
     completed = db.scalar(
-        select(func.count()).where(LessonWatch.user_id == user_id, LessonWatch.lesson_id.in_(lesson_ids), LessonWatch.first_completed_at.is_not(None)).select_from(LessonWatch)
+        select(func.count()).select_from(LessonWatch).join(Lesson, Lesson.id == LessonWatch.lesson_id)
+        .where(LessonWatch.user_id == user_id, LessonWatch.lesson_id.in_(lesson_ids), watched())
     ) or 0
     return round((completed / len(lesson_ids)) * 100)
 
@@ -90,7 +92,7 @@ def list_course_cards(db: Session, user: User, access: StudentAccess | None = No
     completed_counts = dict(db.execute(
         select(Section.course_id, func.count(LessonWatch.id)).select_from(LessonWatch)
         .join(Lesson, Lesson.id == LessonWatch.lesson_id).join(Section, Section.id == Lesson.section_id)
-        .where(LessonWatch.user_id == user.id, LessonWatch.first_completed_at.is_not(None), Section.course_id.in_(visible_ids))
+        .where(LessonWatch.user_id == user.id, watched(), Section.course_id.in_(visible_ids))
         .group_by(Section.course_id)
     ).all())
 
@@ -112,7 +114,8 @@ def course_detail(db: Session, user: User, course_id: int) -> CourseDetailOut:
     completed_ids: set[int] = set()
     if lesson_ids:
         completed_ids = set(db.scalars(
-            select(LessonWatch.lesson_id).where(LessonWatch.user_id == user.id, LessonWatch.lesson_id.in_(lesson_ids), LessonWatch.first_completed_at.is_not(None))
+            select(LessonWatch.lesson_id).join(Lesson, Lesson.id == LessonWatch.lesson_id)
+            .where(LessonWatch.user_id == user.id, LessonWatch.lesson_id.in_(lesson_ids), watched())
         ).all())
 
     card = _course_card(db, user.id, course, len(lesson_ids), len(completed_ids))
@@ -125,7 +128,7 @@ def course_detail(db: Session, user: User, course_id: int) -> CourseDetailOut:
                     StudentLessonSummary(
                         id=lesson.id, title=lesson.title, duration_minutes=lesson.duration_minutes,
                         completed=lesson.id in completed_ids,
-                        has_recording=bool(lesson.recording_url), materials_count=len(lesson.materials),
+                        has_recording=lesson_has_video(lesson), materials_count=len(lesson.materials),
                     )
                     for lesson in s.lessons
                 ],
@@ -136,6 +139,10 @@ def course_detail(db: Session, user: User, course_id: int) -> CourseDetailOut:
 
 
 def _card(lesson: Lesson, unit: str, number: int, watch: LessonWatch | None, counts: bool, paid: int = 0) -> LessonCardOut:
+    # Foundation rule 1.3.7: with no video there is nothing to have watched, whatever an old row says.
+    video = lesson_has_video(lesson)
+    if not video:
+        watch = None
     done = bool(watch and watch.first_completed_at)
     duration = watch_svc.effective_duration(watch, lesson.duration_minutes) if watch else 0.0
     reached = watch.max_position_s if watch else 0.0
@@ -144,7 +151,7 @@ def _card(lesson: Lesson, unit: str, number: int, watch: LessonWatch | None, cou
     return LessonCardOut(
         id=lesson.id, number=number, title=lesson.title, unit=unit, duration_minutes=lesson.duration_minutes,
         state=state, position_s=round(watch.last_position_s, 1) if watch and state == "mid" else 0.0,
-        percent=percent, counts=counts, has_video=bool(lesson.recording_url), paid=paid,
+        percent=percent, counts=counts, has_video=video, paid=paid,
     )
 
 
@@ -184,8 +191,9 @@ def my_lessons(db: Session, user: User) -> MyLessonsOut:
 
 
 def next_lesson(db: Session, user: User, access: StudentAccess) -> tuple[LessonCardOut | None, int, int]:
-    """The home's «كمّل» (PHASE-R R6): the first lesson of her own stage she hasn't finished, in the
-    «الدروس» order, with how many of them she has seen. One query on top of the loaded access."""
+    """The home's «كمّل» (PHASE-R R6): the first lesson of her own stage she hasn't finished and can
+    watch (it has a video), in the «الدروس» order, with how many of them she has seen. One query on
+    top of the loaded access."""
     own = sorted(access.course_ids - access.review_course_ids) if access.subscription_ok else []
     if not own:
         return None, 0, 0
@@ -200,6 +208,8 @@ def next_lesson(db: Session, user: User, access: StudentAccess) -> tuple[LessonC
     upcoming: LessonCardOut | None = None
     seen = 0
     for number, (lesson, unit, watch) in enumerate(rows, start=1):
+        if not lesson_has_video(lesson):
+            continue
         if watch is not None and watch.first_completed_at:
             seen += 1
         elif upcoming is None:

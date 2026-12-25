@@ -39,6 +39,7 @@ from app.schemas.reports import (
 )
 from app.schemas.students import StudentGroupSummary
 from app.services.exam_scope import scored
+from app.services.lesson_scope import watched
 
 
 def _report_student_out(user: User, profile: StudentProfile) -> StudentReportStudentOut:
@@ -89,7 +90,7 @@ def list_student_reports(
         completed_by_user = dict(db.execute(
             select(LessonWatch.user_id, func.count(LessonWatch.id)).select_from(LessonWatch)
             .join(Lesson, Lesson.id == LessonWatch.lesson_id).join(Section, Section.id == Lesson.section_id)
-            .where(LessonWatch.user_id.in_(user_ids), LessonWatch.first_completed_at.is_not(None), Section.course_id.in_(all_course_ids))
+            .where(LessonWatch.user_id.in_(user_ids), watched(), Section.course_id.in_(all_course_ids))
             .group_by(LessonWatch.user_id)
         ).all())
 
@@ -289,7 +290,7 @@ def student_period_report(db: Session, academy_id: int, student_id: int, date_fr
         .join(Lesson, Lesson.id == LessonWatch.lesson_id)
         .join(Section, Section.id == Lesson.section_id)
         .join(Course, Course.id == Section.course_id)
-        .where(LessonWatch.user_id == student.id, LessonWatch.first_completed_at.is_not(None))
+        .where(LessonWatch.user_id == student.id, watched())
     )
     if date_from is not None:
         lesson_stmt = lesson_stmt.where(LessonWatch.first_completed_at >= date_from)

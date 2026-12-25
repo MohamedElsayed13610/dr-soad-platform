@@ -34,6 +34,13 @@ test("notebook states: new, in progress, watched", () => {
   assert.deepEqual([done.state, done.tag, done.stamp, done.button], ["اتشاف", "خدت الـ 20 ✓", true, "شوفه تاني"]);
 });
 
+test("a lesson with no video: not watched, no points, «التسجيل لسه ما نزلش» (foundation rule 1.3.7)", () => {
+  const none = cardView(card({ has_video: false }), 20);
+  assert.deepEqual([none.state, none.tag, none.stamp, none.ribbon], ["التسجيل لسه ما نزلش", null, false, false]);
+  // Even a stale "done" row from before.
+  assert.deepEqual([cardView(card({ has_video: false, state: "done", paid: 20 }), 20).stamp], [false]);
+});
+
 test("a watched notebook's stamp shows what it paid, not today's value", () => {
   assert.equal(cardView(card({ state: "done", paid: 20 }), 35).tag, "خدت الـ 20 ✓");
   assert.equal(cardView(card({ state: "done", paid: 20 }), null).tag, "خدت الـ 20 ✓"); // switched off since
