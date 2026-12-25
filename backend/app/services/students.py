@@ -17,7 +17,7 @@ from app.models.courses import Course
 from app.core.stickers import STICKER_NAMES, thresholds_or_default
 from app.models.academy import AcademySettings
 from app.models.exams import AttemptStatus, Exam, ExamAttempt
-from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership, GroupPoints, StudentGroup
+from app.models.groups import GroupCourseEnrollment, GroupMembership, GroupPoints, StudentGroup
 from app.models.identity import GradeLevel, StudentProfile, SubscriptionStatus, User, UserRole
 from app.models.live import AttendanceRecord
 from app.services.access import effective_subscription_status
@@ -474,11 +474,9 @@ def update_student(db: Session, academy_id: int, student: User, payload: Student
 def delete_preview(db: Session, student: User) -> DeletePreviewOut:
     uid = student.id
     return DeletePreviewOut(
-        enrollments=db.scalar(select(func.count()).where(Enrollment.user_id == uid).select_from(Enrollment)) or 0,
         groups=db.scalar(select(func.count()).where(GroupMembership.user_id == uid).select_from(GroupMembership)) or 0,
         attempts=db.scalar(select(func.count()).where(ExamAttempt.user_id == uid).select_from(ExamAttempt)) or 0,
         attendance=db.scalar(select(func.count()).where(AttendanceRecord.user_id == uid).select_from(AttendanceRecord)) or 0,
-        progress=0,
     )
 
 

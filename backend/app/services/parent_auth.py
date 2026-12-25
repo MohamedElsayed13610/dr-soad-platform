@@ -22,7 +22,7 @@ from app.core.errors import ConflictError, UnauthorizedError, ValidationAppError
 from app.core.phone import normalize_phone
 from app.core.rate_limit import rate_limiter
 from app.core.search import normalize_search_text
-from app.core.security import generate_password, hash_password
+from app.core.security import UNUSABLE_PASSWORD
 from app.core.time import utcnow
 from app.db.scope import get_default_academy_id
 from app.models.identity import StudentProfile, User, UserRole
@@ -127,8 +127,8 @@ def _find_or_create_parent(db: Session, academy_id: int, phone: str, profile: St
         name = (profile.guardian_name or "").strip() or f"ولي أمر {student.full_name}"
         parent = User(
             academy_id=academy_id, role=UserRole.parent, full_name=name[:120], full_name_search=normalize_search_text(name),
-            # Never used: this login has no password. A random one keeps the column's rule.
-            password_hash=hash_password(generate_password()), must_change_password=False,
+            # This login has no password (QUESTIONS 9); the column needs a value no password matches.
+            password_hash=UNUSABLE_PASSWORD, must_change_password=False,
         )
         db.add(parent)
         db.flush()

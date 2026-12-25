@@ -1,17 +1,14 @@
 """R2 (docs/dr-soad/PHASE-R.md; SPEC §16 D5-D7): server-side watch tracking, the «الدروس» notebooks,
 review lessons, untracked videos. Zoom streaming: test_zoom_r2.py."""
 
-import importlib.util
 from datetime import timedelta
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import text
 
 from app.core.rate_limit import rate_limiter
 from app.core.time import utcnow
-from app.models.courses import CourseStage, CourseTrack, Lesson, LessonProgress, LessonWatch, Section, WatchCompletion
+from app.models.courses import CourseStage, CourseTrack, Lesson, LessonWatch, Section, WatchCompletion
 from app.services import lesson_watch as lw
 from tests.test_groups import _make_student
 from tests.test_groups_p1 import _add, _course, _login
@@ -321,28 +318,3 @@ def test_ping_payload_is_validated(admin_client, db_session):
     db_session.commit()
     assert me.post(f"/api/v1/me/lessons/{lesson.id}/watch", json={"position_s": -1}).status_code == 422
     assert me.post(f"/api/v1/me/lessons/{lesson.id}/watch", json={"position_s": 5, "duration_s": 0}).status_code == 422
-
-
-def test_migration_copies_finished_progress_without_points(admin_client, db_session):
-    student, own, _, _ = _stage_student(admin_client, db_session, "DS-R20011")
-    course = _course_row(db_session, own)
-    finished, started = _lesson(db_session, course, "Finished", minutes=20), _lesson(db_session, course, "Started", position=1)
-    at = utcnow() - timedelta(days=3)
-    db_session.add_all([
-        LessonProgress(user_id=student.id, lesson_id=finished.id, completed=True, completed_at=at),
-        LessonProgress(user_id=student.id, lesson_id=started.id, completed=False),
-    ])
-    db_session.commit()
-
-    path = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "0023_zoom_lessons_watch.py"
-    spec = importlib.util.spec_from_file_location("m0023", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    module.op = SimpleNamespace(execute=lambda sql: db_session.execute(text(sql)))
-    module.upgrade()
-    module.upgrade()  # idempotent
-    db_session.commit()
-
-    rows = db_session.query(LessonWatch).filter_by(user_id=student.id).all()
-    assert [(r.lesson_id, r.completion, r.watched_s) for r in rows] == [(finished.id, WatchCompletion.migrated, 1200.0)]
-    assert rows[0].first_completed_at == at

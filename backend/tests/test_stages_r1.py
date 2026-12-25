@@ -10,7 +10,7 @@ from app.core.time import utcnow
 from app.db.scope import get_default_academy_id
 from app.models.audit import AuditLog
 from app.models.courses import Course, CourseStage, CourseTrack
-from app.models.groups import Enrollment, GroupCourseEnrollment, GroupMembership, GroupPoints, StudentGroup
+from app.models.groups import GroupCourseEnrollment, GroupMembership, GroupPoints, StudentGroup
 from app.services.access import accessible_course_ids
 from tests.test_groups import _make_student
 from tests.test_groups_p1 import _add, _course, _login, _points
@@ -102,8 +102,6 @@ def test_access_comes_only_through_the_group(admin_client, db_session):
     group = _stage_group(admin_client, "EST", "est", "basics")
     course = db_session.get(Course, group["course_id"])
     student = _make_student(db_session, "DS-200020")
-    db_session.add(Enrollment(user_id=student.id, course_id=course.id))  # an old direct row
-    db_session.commit()
     assert accessible_course_ids(db_session, student.id) == set()
     _add(admin_client, group["id"], student)
     assert accessible_course_ids(db_session, student.id) == {course.id}
@@ -191,15 +189,3 @@ def test_address_round_trip(admin_client):
     assert admin_client.patch(url, json={"full_name": "سارة م"}).json()["address"] == "مصر الجديدة، القاهرة"
     assert admin_client.patch(url, json={"address": ""}).json()["address"] == ""
     assert admin_client.patch(url, json={"address": "x" * 201}).status_code == 422
-
-
-def test_check_lists_direct_enrolments_without_a_group(admin_client, db_session):
-    from app.cli.check_direct_enrolments import students_without_group
-
-    course = _course(db_session, "Old course")
-    alone, grouped = _make_student(db_session, "DS-200030"), _make_student(db_session, "DS-200031")
-    group = _stage_group(admin_client, "GG", "est", "basics")
-    _add(admin_client, group["id"], grouped)
-    db_session.add_all([Enrollment(user_id=alone.id, course_id=course.id), Enrollment(user_id=grouped.id, course_id=course.id)])
-    db_session.commit()
-    assert students_without_group(db_session) == [(alone.id, "DS-200030", alone.full_name)]

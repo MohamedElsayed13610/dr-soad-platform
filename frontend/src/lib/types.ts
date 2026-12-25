@@ -227,11 +227,9 @@ export interface StudentBulkActionInput {
 }
 
 export interface DeletePreview {
-  enrollments: number;
   groups: number;
   attempts: number;
   attendance: number;
-  progress: number;
 }
 
 export interface ImportRowResult {

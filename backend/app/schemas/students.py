@@ -113,11 +113,9 @@ class ResetPasswordResponse(BaseModel):
 
 
 class DeletePreviewOut(BaseModel):
-    enrollments: int
     groups: int
     attempts: int
     attendance: int
-    progress: int
 
 
 BulkActionType = Literal["activate", "deactivate", "add_to_group", "remove_from_group", "delete"]

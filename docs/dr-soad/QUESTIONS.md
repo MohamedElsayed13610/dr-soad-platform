@@ -20,8 +20,10 @@ Only things that really need you. Everything else is decided and logged in `DECI
 - **7, 8, 11** drop `enrollments`, `lesson_progress`, `lessons.is_preview` «آه بعد نسخة احتياطية من الداتابيز», and
   **9** clear the 4 parent passwords «آه». The backup is taken and checked: `drsoad_preview-20261223-1408-before-q-drops.dump` in
   `projects/dr-soad-backups/` (outside the repo), restored into a scratch database with the same 40 tables and row
-  counts (one more scheduler `job_runs` row was written after the dump). The drop itself is **not written yet**:
-  this session's permission check stopped it, so it waits for your go-ahead in that session.
+  counts (one more scheduler `job_runs` row was written after the dump). **Done** after your «ok» (DECISIONS Q-2):
+  migration 0027 dropped the two tables and the column and left no parent with a usable password (the 5 accounts
+  and their links stay). Applied to the preview data right after a second backup,
+  `drsoad_preview-20261223-1524-right-before-0027.dump`.
 
 ## Open questions
 ### Phase R (default used until you answer)
@@ -56,7 +58,7 @@ Only things that really need you. Everything else is decided and logged in `DECI
    parent logs in with a child's code + the phone, and gets the same account back). Clear the passwords, or delete
    parent accounts nobody has used, in R7?
 11. **R7 clean-up: tables and columns nothing uses any more** (row counts from the local preview data,
-   2026-12-23). No drop migration is written; each is a separate migration once you say yes.
+   2026-12-23). **Answered and done:** migration 0027 (DECISIONS Q-2).
 
    | Table / column | Rows | Used by | Suggested |
    |---|---|---|---|

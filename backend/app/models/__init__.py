@@ -1,7 +1,7 @@
 from app.models.academy import Academy, AcademySettings
 from app.models.audit import AuditLog, JobRun
 from app.models.bank import BankChoice, BankQuestion
-from app.models.courses import Course, Lesson, LessonMaterial, LessonProgress, LessonWatch, Section
+from app.models.courses import Course, Lesson, LessonMaterial, LessonWatch, Section
 from app.models.exams import (
     Exam,
     ExamAnswer,
@@ -12,7 +12,6 @@ from app.models.exams import (
 )
 from app.models.files import File, PendingFileDeletion
 from app.models.groups import (
-    Enrollment,
     GroupCourseEnrollment,
     GroupMembership,
     GroupPoints,
@@ -46,13 +45,11 @@ __all__ = [
     "GroupPointsSnapshot",
     "PointEvent",
     "PointKind",
-    "Enrollment",
     "GroupCourseEnrollment",
     "Course",
     "Section",
     "Lesson",
     "LessonMaterial",
-    "LessonProgress",
     "LessonWatch",
     "LiveSession",
     "AttendanceRecord",

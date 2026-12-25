@@ -31,7 +31,7 @@ with no password (`services/parent_auth.py`). Every admin change is written to `
 | Live | `live_sessions`, `attendance_records` | Attendance is taken when a student joins from the platform; absentees are marked after the session. |
 | People | `users`, `student_profiles`, `admin_profiles`, `parent_profiles`, `parent_links`, `student_notes`, `auth_sessions` | |
 | Other | `announcements` / `announcement_reads`, `files` / `pending_file_deletions`, `academy_settings`, `audit_logs`, `job_runs` | |
-| No longer read | `enrollments`, `lesson_progress`, `lessons.is_preview`, parents' `password_hash` | Kept until the owner answers QUESTIONS 11. |
+| Dropped (migration 0027) | `enrollments`, `lesson_progress`, `lessons.is_preview` | The owner's answers (QUESTIONS 7, 8, 11). Parents keep `password_hash` only as the unusable marker: they sign in with the child's code + the guardian phone. |
 
 **API** (`/api/v1`). Admin: `/admin` (home), `/admin/students`, `/admin/groups`, `/admin/courses/{id}` + `/admin/sections`,
 `/admin/lessons`, `/admin/materials` (the stage's lesson tree), `/admin/bank`, `/admin/exams`, `/admin/questions`,

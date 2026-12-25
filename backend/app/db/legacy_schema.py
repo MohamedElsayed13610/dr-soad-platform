@@ -1,14 +1,17 @@
 """Database pieces that migration 0001's hand-written SQL still names after the models dropped them.
 
 Migration 0001 builds every table with `Base.metadata.create_all()` from the *current* models, then
-runs raw SQL written against the models as they were then: indexes on `exam_passages` and
-`point_ledger`, a file-deletion trigger on `exam_passages`, an index on
-`student_profiles.total_points`, and a seed INSERT that fills `academy_settings.point_values`.
-P0.5 removed all of these from the models (docs/dr-soad/DECISIONS.md "P0.5 — Cleanup inventory"),
+runs raw SQL written against the models as they were then: indexes on `exam_passages`,
+`point_ledger` and `lesson_progress`, a file-deletion trigger on `exam_passages`, an index on
+`student_profiles.total_points`, and a seed INSERT that fills `academy_settings.point_values`;
+0004 resets defaults on `enrollments` and `lesson_progress`, and 0023 copies from `lesson_progress`.
+P0.5 and the owner's answers (QUESTIONS 7, 8) removed these from the models (DECISIONS "P0.5 —
+Cleanup inventory", Q-2),
 so on an empty database that SQL would fail. Old migrations are never edited, so instead
 `alembic/env.py` wraps every migration run in `legacy_0001_schema()`: right after 0001's
 `create_all()` it adds these pieces back, 0001–0008 then run unchanged, and the migration that
-removed each piece (0009 passages, 0010 automatic points, 0011 student type) drops it again.
+removed each piece (0009 passages, 0010 automatic points, 0011 student type, 0027 direct enrolments
+and the old lesson progress) drops it again.
 
 Every statement is idempotent, so a leftover from an interrupted run never breaks the next one.
 Keep it to the shapes 0001–0008 need; never import this from application code.
@@ -75,12 +78,38 @@ AFTER_CREATE: list[str] = [
     $$
     """,
     "ALTER TABLE student_profiles ADD COLUMN IF NOT EXISTS student_type student_type NOT NULL DEFAULT 'academy'",
+    # Removed by 0027 (QUESTIONS 7, 8). 0001 indexes lesson_progress, 0004 resets both tables'
+    # timestamp defaults and 0023 copies finished lesson_progress rows into lesson_watch.
+    """
+    CREATE TABLE IF NOT EXISTS enrollments (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        course_id INTEGER NOT NULL REFERENCES courses (id) ON DELETE CASCADE,
+        expires_at TIMESTAMPTZ,
+        granted_by INTEGER REFERENCES users (id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CONSTRAINT uq_enrollment_user_course UNIQUE (user_id, course_id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS lesson_progress (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+        lesson_id INTEGER NOT NULL REFERENCES lessons (id) ON DELETE CASCADE,
+        completed BOOLEAN NOT NULL DEFAULT false,
+        completed_at TIMESTAMPTZ,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CONSTRAINT uq_progress_user_lesson UNIQUE (user_id, lesson_id)
+    )
+    """,
 ]
 
 # Run right before migration 0001's downgrade drop_all(): the models no longer know these tables,
 # and point_ledger's foreign keys would block dropping users/courses.
 BEFORE_DROP: list[str] = [
     "DROP TABLE IF EXISTS point_ledger",
+    "DROP TABLE IF EXISTS enrollments",
+    "DROP TABLE IF EXISTS lesson_progress",
     "DROP TABLE IF EXISTS exam_passages CASCADE",
     # CASCADE: after a full downgrade the old columns (exams.exam_mode, student_profiles.student_type)
     # still use these types; they are dropped with their tables right after anyway.

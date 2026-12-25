@@ -2,7 +2,6 @@ from datetime import timedelta
 
 from app.core.time import utcnow
 from app.db.scope import get_default_academy_id
-from app.models.groups import Enrollment
 from app.models.identity import GradeLevel, StudentProfile, SubscriptionStatus, User, UserRole
 
 
@@ -189,7 +188,7 @@ def test_delete_preview_and_cascade_delete(admin_client, db_session):
 
     preview = admin_client.get(f"/api/v1/admin/students/{student.id}/delete-preview")
     assert preview.status_code == 200
-    assert preview.json() == {"enrollments": 0, "groups": 0, "attempts": 0, "attendance": 0, "progress": 0}
+    assert preview.json() == {"groups": 0, "attempts": 0, "attendance": 0}
 
     delete = admin_client.delete(f"/api/v1/admin/students/{student.id}")
     assert delete.status_code == 204
@@ -252,7 +251,6 @@ def test_direct_enrolment_is_gone(admin_client, db_session):
     assert bulk.status_code == 422
     created = admin_client.post("/api/v1/admin/students", json={"full_name": "بلا كورس", "course_ids": [course.id]})
     assert created.status_code == 201, created.text
-    assert db_session.query(Enrollment).count() == 0
     assert created.json()["student"]["courses_count"] == 0
 
 

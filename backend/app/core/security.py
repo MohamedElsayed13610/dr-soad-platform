@@ -21,6 +21,10 @@ from app.core.config import settings
 ALGORITHM = "HS256"
 _hasher = PasswordHasher()
 
+# Stored for an account that signs in without a password (parents since R4, QUESTIONS 9): argon2
+# can't parse it, so verify_password() never accepts anything for it.
+UNUSABLE_PASSWORD = "!"
+
 
 
 def hash_password(password: str) -> str:

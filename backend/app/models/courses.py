@@ -97,9 +97,6 @@ class Lesson(Base, TimestampMixin):
     duration_minutes: Mapped[int] = mapped_column(Integer, default=20)
     recording_url: Mapped[str | None] = mapped_column(String(800), nullable=True)
     position: Mapped[int] = mapped_column(Integer, default=0)
-    # No longer read or written (PHASE-R R7: the "تعريفي" lesson is gone). Kept mapped, default False, until
-    # the owner answers QUESTIONS 11 about dropping the column.
-    is_preview: Mapped[bool] = mapped_column(Boolean, default=False)
     # A Zoom cloud recording played in the lesson page (Phase R2, services/zoom.py). Never its
     # download URL: the streaming endpoint asks Zoom for a fresh one.
     zoom_meeting_uuid: Mapped[str | None] = mapped_column(String(120), nullable=True)
@@ -130,20 +127,6 @@ class LessonMaterial(Base):
 
     lesson: Mapped[Lesson] = relationship(back_populates="materials")
     file: Mapped["File | None"] = relationship(foreign_keys=[file_id])
-
-
-class LessonProgress(Base):
-    """Old client-reported completion; read by nothing since R2 (lesson_watch). Dropped in R7 [ASK]."""
-
-    __tablename__ = "lesson_progress"
-    __table_args__ = (UniqueConstraint("user_id", "lesson_id", name="uq_progress_user_lesson"),)
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    lesson_id: Mapped[int] = mapped_column(ForeignKey("lessons.id", ondelete="CASCADE"), index=True)
-    completed: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default="now()", onupdate="now()")
 
 
 class WatchCompletion(str, Enum):
