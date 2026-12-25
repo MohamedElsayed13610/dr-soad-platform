@@ -38,6 +38,8 @@ export interface ParentOverview {
   schedule_text: string;
   basics_average: number | null;
   lessons_done: number | null;
+  /** Every Basics lesson watched (foundation rule 1.3.6). */
+  basics_complete: boolean;
   lessons_total: number | null;
   month_attended: number;
   month_total: number;
@@ -217,10 +219,11 @@ export function folderBackground(o: FolderInput): string {
   return pairBackground(folderPair(o));
 }
 
-/** البيزكس → الأدفانسد → الامتحان: which bars are full. */
-export function stageSteps(stage: ParentOverview["stage"]): { n: string; on: boolean }[] {
-  const at = stage === "advanced" ? 1 : stage === "basics" ? 0 : -1;
-  return ["البيزكس", "الأدفانسد", "الامتحان"].map((n, i) => ({ n, on: i <= at }));
+/** البيزكس → الأدفانسد → الامتحان: which bars are full. The Basics bar fills once she is in it, and
+ *  stays full after only if every Basics lesson was watched (foundation rule 1.3.6). */
+export function stageSteps(stage: ParentOverview["stage"], basicsComplete = false): { n: string; on: boolean }[] {
+  const on = [stage === "basics" || (stage === "advanced" && basicsComplete), stage === "advanced", false];
+  return ["البيزكس", "الأدفانسد", "الامتحان"].map((n, i) => ({ n, on: on[i]! }));
 }
 
 /** «كلّم د. سعاد على واتساب» on the login page, for a parent who doesn't have the code. */

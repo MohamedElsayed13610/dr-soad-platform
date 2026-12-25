@@ -19,6 +19,9 @@ test("the big number's word and the handwritten note", () => {
   assert.equal(fileNote("ليلى سمير", base), "آخر امتحان نزل 12 درجة. أقوى درس Linear، والمراجعة المطلوبة على Circles وRatios.");
   assert.equal(fileNote("ليلى سمير", { ...base, average: null }), "ليلى لسه في الأول. كويز صغير هيوريكي البداية منين.");
   assert.equal(fileNote("ليلى", { ...base, last_change: 0, lessons: base.lessons.map((l) => ({ ...l, percentage: 85 })) }), "أقوى درس Linear، ومستواه كويس في كل الدروس.");
+  // Foundation rule 1.3.5: «Lesson 1 11%» is never «أقوى درس».
+  const low = { ...base, last_change: 0, lessons: [{ ...base.lessons[0]!, percentage: 11 }, { ...base.lessons[1]!, percentage: 0 }] };
+  assert.equal(fileNote("ليلى", low), "المراجعة المطلوبة على Ratios وLinear.");
 });
 
 test("the six numbers under the hero", () => {

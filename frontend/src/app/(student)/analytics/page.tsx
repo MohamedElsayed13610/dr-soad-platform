@@ -150,7 +150,7 @@ function Body({ data }: { data: AnalyticsOut }) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
-          <LessonList title="أقوى 3 دروس" lessons={top} level="mastered" />
+          <LessonList title="أقوى 3 دروس" lessons={top} level="mastered" empty={data.lessons.length ? "مفيش درس فوق 50% لسه" : undefined} />
           <LessonList title="أضعف 3 دروس" lessons={low} level="needs_improvement" />
           <Weeks data={data} />
         </div>
@@ -186,7 +186,7 @@ function LessonTile({ lesson }: { lesson: AnalyticsLesson }) {
   );
 }
 
-function LessonList({ title, lessons, level }: { title: string; lessons: AnalyticsLesson[]; level: "mastered" | "needs_improvement" }) {
+function LessonList({ title, lessons, level, empty = "لسه بدري" }: { title: string; lessons: AnalyticsLesson[]; level: "mastered" | "needs_improvement"; empty?: string }) {
   const tone = STATUS_COLORS[level];
   return (
     <div className="rounded-[28px] p-5" style={{ background: tone.soft, color: tone.text }}>
@@ -201,7 +201,7 @@ function LessonList({ title, lessons, level }: { title: string; lessons: Analyti
           ))}
         </ul>
       ) : (
-        <p className="mt-2.5 text-sm opacity-80">لسه بدري</p>
+        <p className="mt-2.5 text-sm opacity-80">{empty}</p>
       )}
     </div>
   );

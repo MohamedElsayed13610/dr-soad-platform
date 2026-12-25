@@ -188,14 +188,15 @@ def _add_folder_facts(db: Session, academy_id: int, items: list[StudentRow]) -> 
     if not ids:
         return
     first: dict[int, tuple] = {}
-    for uid, gid, name, color, pts in db.execute(
-        select(GroupMembership.user_id, StudentGroup.id, StudentGroup.name, StudentGroup.color_key, GroupPoints.points)
+    for uid, gid, name, color, pts, track, stage in db.execute(
+        select(GroupMembership.user_id, StudentGroup.id, StudentGroup.name, StudentGroup.color_key, GroupPoints.points, Course.track, Course.stage)
         .join(StudentGroup, StudentGroup.id == GroupMembership.group_id)
+        .outerjoin(Course, Course.id == StudentGroup.course_id)
         .outerjoin(GroupPoints, and_(GroupPoints.group_id == GroupMembership.group_id, GroupPoints.user_id == GroupMembership.user_id))
         .where(GroupMembership.user_id.in_(ids))
         .order_by(GroupMembership.user_id, StudentGroup.id)
     ).all():
-        first.setdefault(uid, (gid, name, color, pts or 0))
+        first.setdefault(uid, (gid, name, color, pts or 0, track.value if track else None, stage.value if stage else None))
     averages = {
         uid: round(float(avg))
         for uid, avg in db.execute(
@@ -209,7 +210,7 @@ def _add_folder_facts(db: Session, academy_id: int, items: list[StudentRow]) -> 
     thresholds = thresholds_or_default(settings.sticker_thresholds if settings else None)
     for row in items:
         if row.id in first:
-            row.group_id, row.group_name, row.group_color, row.points = first[row.id]
+            row.group_id, row.group_name, row.group_color, row.points, row.group_track, row.group_stage = first[row.id]
             unlocked = [name for name, t in zip(STICKER_NAMES, thresholds) if row.points >= t]
             row.sticker = unlocked[-1] if unlocked else None
         row.average_percent = averages.get(row.id)

@@ -23,6 +23,9 @@ test("basics KPIs read like the design", () => {
   ]);
   const empty = kpis({ ...base, attendance: { rate: null, total: 0, absent: 0, late: 0 }, points: null, basics: { ...base.basics!, avg_points: null, avg_total: null, avg_percentage: null } });
   assert.deepEqual(empty.map((x) => x.value), ["—", "14", "14", "—", "—"]);
+  // Foundation rule 1.3.14: «3 / 8» never sits beside «40%» (quizzes out of different totals).
+  const uneven = kpis({ ...base, basics: { ...base.basics!, avg_points: 3.4, avg_total: 8, avg_percentage: 40 } })[0]!;
+  assert.deepEqual([uneven.value, uneven.unit, uneven.note], ["3", " / 8", "38% في المتوسط"]);
 });
 
 test("advanced KPIs, next mock and side note", () => {
@@ -49,7 +52,10 @@ test("trend note for quizzes and the finished stage note", () => {
   assert.deepEqual(trendNote({ ...base, trend: t([80, 70]) }), { text: "↓ 10% من أول كويز", up: false });
   assert.equal(trendNote({ ...base, trend: t([80]) }), null);
   assert.equal(sideNote(base), "لما تخلص البيزكس، الدكتورة بتنقلك لجروب أدفانسد");
-  assert.match(sideNote({ ...base, current_stage: "advanced" }), /^خلصت البيزكس/);
+  // Foundation rule 1.3.6: «خلصت البيزكس» only once every Basics lesson is watched (here 14 of 17).
+  assert.doesNotMatch(sideNote({ ...base, current_stage: "advanced" }), /خلصت البيزكس/);
+  const watchedAll = { ...base, current_stage: "advanced" as const, basics: { ...base.basics!, lessons_done: 17 } };
+  assert.match(sideNote(watchedAll), /^خلصت البيزكس/);
 });
 
 test("absences, top/low lessons, chart range and week bars", () => {
@@ -58,6 +64,13 @@ test("absences, top/low lessons, chart range and week bars", () => {
   const { top, low } = topAndLow([lesson("A", 90), lesson("B", 40), lesson("C", 70), lesson("D", 55), lesson("E", 95)]);
   assert.deepEqual([top.map((l) => l.title), low.map((l) => l.title)], [["E", "A", "C"], ["B", "D"]]);
   assert.deepEqual(topAndLow([lesson("A", 90)]), { top: [lesson("A", 90)], low: [] });
+  // Foundation rule 1.3.5: under 50% is never «أقوى», and no lesson is in both lists.
+  const weak = topAndLow([lesson("A", 0), lesson("B", 33), lesson("C", 49), lesson("D", 10)]);
+  assert.deepEqual(weak.top, []);
+  assert.deepEqual(weak.low.map((l) => l.title), ["A", "D"]);
+  const mixed = topAndLow([lesson("A", 60), lesson("B", 45), lesson("C", 20)]);
+  assert.deepEqual([mixed.top.map((l) => l.title), mixed.low.map((l) => l.title)], [["A"], ["C"]]);
+  assert.ok(mixed.top.every((l) => !mixed.low.includes(l)));
   assert.deepEqual(chartDomain("basics", [58, 84], 800), [0, 100]);
   assert.deepEqual(chartDomain("basics", [10], 800), [0, 100]);
   assert.deepEqual(chartDomain("advanced", [620, 760], 800), [600, 800]);

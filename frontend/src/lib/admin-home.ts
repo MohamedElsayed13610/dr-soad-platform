@@ -2,6 +2,7 @@
 // «محتاجين منك دلوقتي», the latest results. Pure, unit-tested in unit/admin-home.test.ts.
 import type { GroupBoxProps } from "@/components/objects/group-box";
 import { cairoDayDateTime, cairoHour } from "@/lib/cairo-time";
+import { stageLabel } from "@/lib/courses";
 import { studentCount } from "@/lib/groups";
 import { cairoKey, time } from "@/lib/live";
 import { groupPair } from "@/lib/object-palette";
@@ -50,6 +51,7 @@ export function groupBox(card: GroupCard): Omit<GroupBoxProps, "href" | "onClick
   const advanced = card.stage === "advanced";
   return {
     name: card.name,
+    stage: card.track && card.stage ? stageLabel(card.track, card.stage) : null,
     when: card.schedule_text,
     pair: groupPair(card.color_key),
     members: card.members_count,

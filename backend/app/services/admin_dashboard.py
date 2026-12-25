@@ -188,10 +188,12 @@ def _today(db: Session, academy_id: int, now) -> list[AdminTodaySession]:
     ]
 
 
-def _open_exams(db: Session, academy_id: int, now, limit: int = 6) -> list[AdminOpenExam]:
+def _open_exams(db: Session, academy_id: int, now, limit: int = 6) -> tuple[list[AdminOpenExam], int, list[AdminOpenExam]]:
     """Published exams open now, the nearest deadline first, with how many of the students who can
     see each one (their group's live, non-review grant; the exam's own group if it has one) handed
-    it in. Three queries for any number of exams."""
+    it in. Foundation rule 1.3.13: only exams someone can take are listed and counted; the ones left
+    with nobody (a group's stage changed, a group emptied) come back apart for a warning.
+    Returns (listed, how many can be taken, nobody can take). Three queries for any number of exams."""
     rows = db.execute(
         select(Exam, Course.track, Course.stage)
         .join(Course, Course.id == Exam.course_id)
@@ -200,10 +202,9 @@ def _open_exams(db: Session, academy_id: int, now, limit: int = 6) -> list[Admin
             or_(Exam.starts_at.is_(None), Exam.starts_at <= now), or_(Exam.ends_at.is_(None), Exam.ends_at >= now),
         )
         .order_by(Exam.ends_at.asc().nulls_last(), Exam.id.desc())
-        .limit(limit)
     ).all()
     if not rows:
-        return []
+        return [], 0, []
     ids = [e.id for e, _, _ in rows]
     solved = dict(db.execute(
         select(ExamAttempt.exam_id, func.count(distinct(ExamAttempt.user_id)))
@@ -217,13 +218,15 @@ def _open_exams(db: Session, academy_id: int, now, limit: int = 6) -> list[Admin
         .where(Exam.id.in_(ids), or_(Exam.group_id.is_(None), Exam.group_id == GroupMembership.group_id))
         .group_by(Exam.id)
     ).all())
-    return [
+    found = [
         AdminOpenExam(
             id=e.id, title=e.title, kind=e.kind.value, track=track.value, stage=stage.value, ends_at=e.ends_at,
             solved=solved.get(e.id, 0), eligible=eligible.get(e.id, 0),
         )
         for e, track, stage in rows
     ]
+    takeable = [x for x in found if x.eligible]
+    return takeable[:limit], len(takeable), [x for x in found if not x.eligible]
 
 
 def _groups_preview(db: Session, academy_id: int) -> list:
@@ -375,12 +378,13 @@ def get_admin_dashboard(db: Session, academy_id: int) -> AdminDashboardOut:
     exams = _exams(db, academy_id, now)
     attendance = _attendance(db, academy_id, now)
     warnings = _warnings(db, students, sessions)
+    open_listed, open_total, open_nobody = _open_exams(db, academy_id, now)
     return AdminDashboardOut(
         students=students, courses=courses, groups=groups, sessions=sessions, exams=exams, attendance=attendance,
         recent_activity=_recent_activity(db, academy_id),
         warnings=warnings,
         today=_today(db, academy_id, now),
-        open_exams=_open_exams(db, academy_id, now),
+        open_exams=open_listed, open_exams_total=open_total,
         groups_preview=_groups_preview(db, academy_id),
         needs=_needs(db, academy_id, students, sessions, warnings, now),
         latest_results=_latest_results(db, academy_id),

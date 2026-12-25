@@ -12,7 +12,7 @@ from app.db.scope import get_default_academy_id
 from app.main import app as fastapi_app
 from app.models.audit import AuditLog
 from app.models.courses import Course, CourseStage, CourseTrack, Lesson, Section
-from app.models.exams import AttemptStatus, Exam, ExamAttempt
+from app.models.exams import AttemptStatus, Exam, ExamAttempt, ExamKind
 from app.models.groups import GroupCourseEnrollment, GroupMembership, GroupPoints
 from app.models.live import AttendanceRecord, AttendanceStatus, LiveSession
 from tests.test_appearance import _assistant_client
@@ -101,7 +101,7 @@ def test_board_puts_groups_in_lanes_with_progress_attendance_and_average(admin_c
     db_session.add(exam)
     db_session.flush()
     for student, pct in ((s1, 80), (s2, 60)):
-        db_session.add(ExamAttempt(exam_id=exam.id, user_id=student.id, status=AttemptStatus.submitted, expires_at=now, percentage=pct))
+        db_session.add(ExamAttempt(exam_id=exam.id, user_id=student.id, status=AttemptStatus.submitted, expires_at=now, submitted_at=now, percentage=pct))
     db_session.commit()
 
     board = admin_client.get("/api/v1/admin/groups/board").json()
@@ -294,8 +294,8 @@ def test_points_card_names_the_current_course_and_counts_solved_mocks(admin_clie
     _add(admin_client, g["id"], me)
     academy_id = get_default_academy_id(db_session)
     now = utcnow()
-    mocks = [Exam(academy_id=academy_id, course_id=advanced.id, title=f"Mock {i}", is_published=True) for i in range(3)]
-    hidden = Exam(academy_id=academy_id, course_id=advanced.id, title="Draft", is_published=False)
+    mocks = [Exam(academy_id=academy_id, course_id=advanced.id, title=f"Mock {i}", kind=ExamKind.mock, is_published=True) for i in range(3)]
+    hidden = Exam(academy_id=academy_id, course_id=advanced.id, title="Draft", kind=ExamKind.mock, is_published=False)
     other = Exam(academy_id=academy_id, course_id=basics.id, title="Basics quiz", is_published=True)
     db_session.add_all([*mocks, hidden, other])
     db_session.flush()

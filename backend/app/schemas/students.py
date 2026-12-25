@@ -82,6 +82,10 @@ class StudentRow(BaseModel):
     group_id: int | None = None
     group_name: str | None = None
     group_color: int | None = None
+    # Foundation rule 1.3.1: the group's stage, shown as its own label beside the name (never read
+    # from the name).
+    group_track: str | None = None
+    group_stage: str | None = None
     points: int | None = None
     sticker: str | None = None
     average_percent: int | None = None
@@ -284,7 +288,11 @@ class OverviewFileOut(BaseModel):
     # «السكور قصاد الجروب»: oldest first, at most 12; group_avg = the group's average on that exam.
     trend: list[AnalyticsPoint] = []
     average: int | None = None
-    group_average: int | None = None  # the mean of each member's average
+    # Foundation rule 1.3.11: group_stats.group_average() over the group's stage exams (the same number
+    # as the group page and card); None when fewer than two members handed anything in. stage_average
+    # is this student's own average on those exams, the number it is compared with.
+    group_average: int | None = None
+    stage_average: int | None = None
     best_percentage: int | None = None
     best_title: str | None = None
     last_percentage: int | None = None

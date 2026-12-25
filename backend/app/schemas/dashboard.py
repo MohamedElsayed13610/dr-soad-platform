@@ -66,6 +66,10 @@ class PointsCardOut(BaseModel):
     course_title: str | None = None
     exams_done: int = 0
     exams_total: int = 0
+    # Foundation rule 1.3.6: the Basics an Advanced student did (her review Basics), lessons with a
+    # video finished out of all its lessons. «خلصت البيزكس» and the tick need basics_done == basics_total.
+    basics_done: int = 0
+    basics_total: int = 0
     points: int
     rank: int
     of: int

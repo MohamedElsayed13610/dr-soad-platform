@@ -84,9 +84,12 @@ def _scores(db: Session, group: StudentGroup, ids: list[int], members: dict[int,
         per_user[uid].append(pct)
         per_exam[exam_id].append((pct, uid))
         exam_info.setdefault(exam_id, (title, kind.value))
+    # Each member's average is group_stats.member_averages(), the same number the card's group
+    # average is built from (foundation rule 1.3.11).
+    averages = group_stats.member_averages(db, [group])[group.id]
     for uid, values in per_user.items():
         m = members[uid]
-        m.average, m.exams = round(sum(values) / len(values)), len(values)
+        m.average, m.exams = round(averages.get(uid, sum(values) / len(values))), len(values)
         m.last_change = values[-1] - values[-2] if len(values) > 1 else None
     # Exams in the order the group first handed them in; the last 12.
     for exam_id in list(per_exam)[-LAST:]:
@@ -94,7 +97,7 @@ def _scores(db: Session, group: StudentGroup, ids: list[int], members: dict[int,
         (top, top_uid), (low, low_uid) = rows[0], rows[-1]
         title, kind = exam_info[exam_id]
         out.exams.append(GroupFileExam(
-            exam_id=exam_id, title=title, kind=kind, solved=len(rows), mean=round(sum(r[0] for r in rows) / len(rows)),
+            exam_id=exam_id, title=title, kind=kind, solved=len({uid for _, uid in rows}), mean=round(sum(r[0] for r in rows) / len(rows)),
             top_name=_first_name(members[top_uid].full_name), top=top, low_name=_first_name(members[low_uid].full_name), low=low,
             below_half=sum(1 for r in rows if r[0] < 50),
         ))

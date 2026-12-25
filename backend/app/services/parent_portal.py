@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import NotFoundError
 from app.core.thresholds import MASTERED_MIN_PERCENT
 from app.core.time import to_cairo, utcnow
-from app.models.courses import Course, CourseStage
+from app.models.courses import Course, CourseStage, CourseTrack
 from app.models.exams import AttemptStatus, Exam, ExamAttempt, ExamKind
 from app.models.groups import StudentGroup
 from app.models.identity import User
@@ -24,6 +24,7 @@ from app.schemas.parents import (
     ParentNoteOut,
     ParentSessionRow,
 )
+from app.services import group_points
 from app.services import parents as parents_svc
 from app.services.access import effective_subscription_status, load_student_access
 from app.services.analytics import correct_counts, my_analytics
@@ -129,6 +130,9 @@ def child_overview(db: Session, parent: User, child_id: int | None) -> ParentChi
             .where(ExamAttempt.user_id == child.id, ExamAttempt.status.in_(_FINISHED), Course.stage == CourseStage.basics, scored())
         )
         out.basics_average = round(float(basics)) if basics is not None else None
+        if stats.track:
+            done, total = group_points.basics_lessons(db, child.id, CourseTrack(stats.track))
+            out.basics_complete = total > 0 and done >= total
     elif stats.basics is not None:
         b = stats.basics
         if b.avg_percentage is not None:

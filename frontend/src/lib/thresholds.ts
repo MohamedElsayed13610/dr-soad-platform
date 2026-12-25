@@ -19,6 +19,13 @@ export function lessonLevel(percent: number): LessonLevel {
   return "needs_improvement";
 }
 
+/** Foundation rule 1.3.5: a lesson under 50% is never «أقوى», and nobody is praised under it. */
+export const STRONG_MIN_PERCENT = NEEDS_WORK_MIN_PERCENT;
+
+export function isStrong(percent: number | null | undefined): boolean {
+  return percent != null && percent >= STRONG_MIN_PERCENT;
+}
+
 export function isBestTopic(percent: number): boolean {
   return percent >= BEST_TOPIC_MIN_PERCENT;
 }

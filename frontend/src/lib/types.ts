@@ -58,6 +58,9 @@ export interface StudentRow {
   group_id: number | null;
   group_name: string | null;
   group_color: number | null;
+  /** Foundation rule 1.3.1: the group's stage, shown beside its name. */
+  group_track?: CourseTrack | null;
+  group_stage?: CourseStage | null;
   points: number | null;
   sticker: string | null;
   average_percent: number | null;
@@ -173,7 +176,10 @@ export interface StudentFile {
   /** Oldest first, at most 12; `value` is the %, `group_avg` the group's average on that exam. */
   trend: AnalyticsPoint[];
   average: number | null;
+  /** Foundation rule 1.3.11: the group page's number, over the group's stage; null with under two tested. */
   group_average: number | null;
+  /** This student's own average over the same exams, the number it is compared with. */
+  stage_average?: number | null;
   best_percentage: number | null;
   best_title: string | null;
   last_percentage: number | null;
@@ -1107,6 +1113,9 @@ export interface PointsCardOut {
   course_title: string | null;
   exams_done: number;
   exams_total: number;
+  /** Advanced: the track's Basics lessons with a video she finished, and all of them (rule 1.3.6). */
+  basics_done: number;
+  basics_total: number;
   points: number;
   rank: number;
   of: number;
@@ -1312,6 +1321,8 @@ export interface AdminDashboardOut {
   // PHASE-R R6 admin home.
   today: AdminTodaySession[];
   open_exams: AdminOpenExam[];
+  /** Foundation rule 1.3.13: open exams someone can take, all of them (the list shows at most 6). */
+  open_exams_total: number;
   groups_preview: GroupCard[];
   needs: AdminNeed[];
   latest_results: AdminLatestResult[];

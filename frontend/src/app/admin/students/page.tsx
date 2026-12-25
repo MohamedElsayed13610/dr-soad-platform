@@ -24,6 +24,7 @@ import { useBulkAction, useDeletePreview, useDeleteStudent, useResetPassword, us
 import { api, ApiError, saveBlob } from "@/lib/api";
 import { studentCount } from "@/lib/groups";
 import { morphName } from "@/lib/motion";
+import { stageLabel } from "@/lib/courses";
 import { groupPair } from "@/lib/object-palette";
 import { SUBSCRIPTION_WORD, folderOf, parseFolderFilters, pickedText, studentsSub } from "@/lib/student-folders";
 import type { StudentRow, SubscriptionStatus } from "@/lib/types";
@@ -464,6 +465,9 @@ function StudentsTable({ students, selected, onToggle, onToggleAll, onReset, onD
                   <span className="inline-flex items-center gap-2">
                     <span aria-hidden className="size-2.5 rounded-full" style={{ background: groupPair(s.group_color).front }} />
                     <bdi dir={textDir(s.group_name)}>{s.group_name}</bdi>
+                    {s.group_track && s.group_stage ? (
+                      <span dir="ltr" className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-text-muted">{stageLabel(s.group_track, s.group_stage)}</span>
+                    ) : null}
                   </span>
                 ) : <span className="text-text-muted">من غير جروب</span>}
               </td>

@@ -130,6 +130,9 @@ class AdminDashboardOut(BaseModel):
     # PHASE-R R6 admin home: today, exams open now, the groups, «محتاجين منك دلوقتي», latest results.
     today: list[AdminTodaySession] = []
     open_exams: list[AdminOpenExam] = []
+    # Foundation rule 1.3.13: «N امتحانات مفتوحة» counts open exams that someone can take (eligible > 0),
+    # all of them, not just the ones listed.
+    open_exams_total: int = 0
     groups_preview: list[GroupCard] = []
     needs: list[AdminNeed] = []
     latest_results: list[AdminLatestResult] = []

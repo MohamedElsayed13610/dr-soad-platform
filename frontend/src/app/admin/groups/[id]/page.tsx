@@ -16,7 +16,7 @@ import { Panel } from "@/components/ui/panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDeleteGroup, useGroupFile, useSetPoints, useUpdateGroup } from "@/hooks/use-groups";
 import { api, ApiError, saveBlob } from "@/lib/api";
-import { STAGE_SHORT, TRACK_LABEL, stageLabel } from "@/lib/courses";
+import { STAGE_LABEL, STAGE_SHORT, TRACK_LABEL, stageLabel } from "@/lib/courses";
 import { groupAverage, groupNote } from "@/lib/group-file";
 import { studentCount } from "@/lib/groups";
 import { morphName } from "@/lib/motion";
@@ -123,7 +123,7 @@ export default function GroupFilePage() {
             <strong dir="ltr" className="block font-num text-[88px] font-bold leading-none tracking-[-4px] sm:text-[132px] sm:tracking-[-5px]">
               {average == null ? "–" : `${average}%`}
             </strong>
-            <span className="font-display text-[26px]">{average == null ? "لسه من غير نتايج" : "متوسط الجروب"}</span>
+            <span className="font-display text-[26px]">{average == null ? "لسه من غير نتايج" : group.stage ? `متوسط الجروب في ${STAGE_LABEL[group.stage]}` : "متوسط الجروب"}</span>
           </div>
         }
       >

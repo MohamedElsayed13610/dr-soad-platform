@@ -12,7 +12,7 @@ import re
 from datetime import datetime
 
 from fastapi import Request
-from sqlalchemy import func, select
+from sqlalchemy import distinct, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import settings
@@ -169,11 +169,17 @@ def list_exams(db: Session, academy_id: int, q: str | None, course_id: int | Non
     avg_score_map: dict[int, float | None] = {}
     locked_count_map: dict[int, int] = {}
     if exam_ids:
-        counts = db.execute(select(ExamAttempt.exam_id, func.count(ExamAttempt.id)).where(ExamAttempt.exam_id.in_(exam_ids)).group_by(ExamAttempt.exam_id)).all()
+        # Foundation rule 1.3.9: «حلّوه» is how many students handed it in (submitted, or handed in by
+        # the clock), each once; a running, locked or replaced try is not "solved".
+        handed_in = ExamAttempt.status.in_(("submitted", "expired"))
+        counts = db.execute(
+            select(ExamAttempt.exam_id, func.count(distinct(ExamAttempt.user_id)))
+            .where(ExamAttempt.exam_id.in_(exam_ids), handed_in).group_by(ExamAttempt.exam_id)
+        ).all()
         attempts_count_map = {row[0]: row[1] for row in counts}
         submitted = db.execute(
             select(ExamAttempt.exam_id, func.avg(ExamAttempt.percentage))
-            .where(ExamAttempt.exam_id.in_(exam_ids), ExamAttempt.status == "submitted")
+            .where(ExamAttempt.exam_id.in_(exam_ids), handed_in)
             .group_by(ExamAttempt.exam_id)
         ).all()
         avg_score_map = {row[0]: float(row[1]) if row[1] is not None else None for row in submitted}

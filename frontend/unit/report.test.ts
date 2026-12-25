@@ -65,6 +65,8 @@ test("notes, right and wrong, difficulty and topics", () => {
   assert.deepEqual(reportNotes(report({ lessons: [lesson("Ratios", 2, 2)], skipped: 0 })).map((n) => n.title), ["أقوى جزء", "ولا سؤال متساب"]);
   // Nothing right anywhere: no «أقوى جزء».
   assert.deepEqual(reportNotes(report({ lessons: [lesson("A", 0, 2), lesson("B", 0, 1)] })).map((n) => n.title), ["محتاج مراجعة", "أسئلة متسابة"]);
+  // Foundation rule 1.3.5: a best lesson under 50% (1 of 3) is not «أقوى جزء».
+  assert.deepEqual(reportNotes(report({ lessons: [lesson("A", 1, 3), lesson("B", 0, 1)] })).map((n) => n.title), ["محتاج مراجعة", "أسئلة متسابة"]);
 
   assert.deepEqual(resultParts(report()).map((p) => [p.name, p.count]), [["صح", 6], ["غلط", 3], ["من غير إجابة", 1]]);
   assert.equal(resultBarLabel(report()), "6 صح، 3 غلط، 1 من غير إجابة");

@@ -39,7 +39,7 @@ export function ChildFolder({ o }: { o: ParentOverview }) {
         <h1 className="text-[30px] font-bold leading-[1.25]">{o.child.full_name}</h1>
         <p className="mb-4 mt-0.5 text-[15px]"><bdi dir="rtl">{o.group_name ?? "لسه مش في جروب"}</bdi></p>
         <ol className="flex gap-1.5">
-          {stageSteps(o.stage).map((t) => (
+          {stageSteps(o.stage, o.basics_complete).map((t) => (
             <li key={t.n} className="flex-1 text-center text-[13px] font-semibold">
               <span className={cn("mb-1.5 block h-2 rounded", t.on ? "bg-white" : "bg-white/30")} />
               {t.n}

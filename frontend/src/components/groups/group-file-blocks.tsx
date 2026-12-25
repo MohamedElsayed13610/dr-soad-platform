@@ -4,7 +4,7 @@ import Link from "next/link";
 import { TrendChart } from "@/components/analytics/trend-chart";
 import { KpiStrip } from "@/components/students/file-blocks";
 import { Panel } from "@/components/ui/panel";
-import { groupKpis, groupTrend, lastSessions, moveText, weakLine, whyNeeded } from "@/lib/group-file";
+import { groupKpis, groupTrend, lastSessions, moveText, needing, untested, weakLine } from "@/lib/group-file";
 import { pairBar, type ObjectPair } from "@/lib/object-palette";
 import { levelFill } from "@/lib/student-file";
 import { dayMonth } from "@/lib/student-profile";
@@ -73,9 +73,11 @@ export function Leaderboard({ file, pair, onPlus, busy }: { file: GroupFile; pai
   );
 }
 
-/** «محتاجين منك دلوقتي»: up to four, with the reason. */
+/** «محتاجين منك دلوقتي»: every student the KPI counts, with the reason; those with no exam yet on a
+ *  line of their own (foundation rule 1.3.12). */
 export function NeedsPanel({ file }: { file: GroupFile }) {
-  const help = file.members.map((m) => ({ m, why: whyNeeded(m) })).filter((x) => x.why).slice(0, 4);
+  const help = needing(file);
+  const fresh = untested(file).length;
   return (
     <Panel title="محتاجين منك دلوقتي" className="flex-[1_1_290px] self-start">
       {help.length ? (
@@ -89,9 +91,10 @@ export function NeedsPanel({ file }: { file: GroupFile }) {
             </li>
           ))}
         </ul>
-      ) : (
+      ) : fresh ? null : (
         <p className="py-6 text-center font-hand text-lg font-semibold text-text-muted">كله ماشي تمام</p>
       )}
+      {fresh ? <p className="mt-3 text-[13px] text-text-muted">{fresh === 1 ? "طالب واحد لسه من غير امتحانات" : `${fresh} طلاب لسه من غير امتحانات`}</p> : null}
     </Panel>
   );
 }

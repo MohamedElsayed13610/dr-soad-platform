@@ -41,7 +41,12 @@ export function StageHero({ firstName, points, course }: { firstName: string; po
   const advanced = points?.stage === "advanced";
   // The stage's name («EST · بيزكس»), never the course's title (R1); older data without a stage keeps the title.
   const stageName = points?.track && points.stage ? stageLabel(points.track, points.stage) : points?.course_title;
-  const basicsDone = course && course.lesson_count ? Math.round((course.completed_count / course.lesson_count) * 100) : 0;
+  // Foundation rule 1.3.6: the Basics stop is ticked only when every Basics lesson is watched,
+  // also after she moved to Advanced (the bar then shows how much of Basics she watched).
+  const basicsDone = advanced
+    ? (points?.basics_total ? Math.round((points.basics_done / points.basics_total) * 100) : 0)
+    : course && course.lesson_count ? Math.round((course.completed_count / course.lesson_count) * 100) : 0;
+  const basicsComplete = advanced && !!points?.basics_total && points.basics_done >= points.basics_total;
 
   return (
     <section className="ds-rise relative col-span-full flex flex-wrap items-center gap-7 overflow-hidden rounded-[34px] bg-deep px-6 py-7 text-on-dark sm:px-9 sm:py-[30px]">
@@ -59,9 +64,9 @@ export function StageHero({ firstName, points, course }: { firstName: string; po
         <h1 className="mb-[18px] mt-1.5 text-[24px] font-bold leading-[1.3] sm:text-[30px]">{heroTitle(points, course)}</h1>
         {points?.stage ? (
           <div className="flex max-w-[560px] items-center" aria-label="مرحلتك">
-            <Stop label="البيزكس" state={advanced ? "done" : "now"}>{advanced ? <Check size={20} aria-hidden /> : "1"}</Stop>
+            <Stop label="البيزكس" state={basicsComplete ? "done" : "now"}>{basicsComplete ? <Check size={20} aria-hidden /> : "1"}</Stop>
             <div className="mx-2.5 mb-[26px] h-1.5 flex-1 rounded-full bg-on-dark-line">
-              <div className="h-1.5 rounded-full bg-accent" style={{ width: `${advanced ? 100 : basicsDone}%` }} />
+              <div className="h-1.5 rounded-full bg-accent" style={{ width: `${basicsDone}%` }} />
             </div>
             <Stop label="الأدفانسد · موك" state={advanced ? "now" : "next"}>2</Stop>
             <div className="mx-2.5 mb-[26px] h-1.5 flex-1 rounded-full bg-on-dark-line" />

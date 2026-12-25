@@ -2,6 +2,7 @@
 // (unit/report.test.ts).
 import { cairoDate } from "@/lib/cairo-time";
 import { scoreFill } from "@/lib/objects";
+import { isStrong } from "@/lib/thresholds";
 import type { AttemptReport, Difficulty, QuestionResult, ReportLesson, ReportQuestion } from "@/lib/types";
 
 export type ReportAudience = "student" | "admin";
@@ -113,7 +114,7 @@ export function reportNotes(r: Pick<AttemptReport, "lessons" | "skipped">): Note
   const out: Note[] = [];
   const best = [...topics].sort((a, b) => b.percent - a.percent)[0];
   const worst = [...topics].sort((a, b) => a.percent - b.percent)[0];
-  const strong = best && best.percent > 0 ? best : null;
+  const strong = best && isStrong(best.percent) ? best : null; // foundation rule 1.3.5
   if (strong) out.push({ title: "أقوى جزء", text: strong.value, name: strong.name, fill: RESULT_FILL.correct });
   if (worst && worst !== strong && worst.percent < 100) out.push({ title: "محتاج مراجعة", text: worst.value, name: worst.name, fill: RESULT_FILL.wrong });
   out.push(

@@ -1,5 +1,6 @@
 // Pure helpers for «تحليلاتي» (design Analytics); unit-tested in unit/analytics.test.ts.
 import { lessonsLeftText } from "@/lib/student-home";
+import { isStrong } from "@/lib/thresholds";
 import type { AnalyticsLesson, AnalyticsOut, AnalyticsStage, AnalyticsWeek } from "@/lib/types";
 
 export const STAGE_TAB: Record<AnalyticsStage, string> = { basics: "البيزكس", advanced: "الأدفانسد" };
@@ -62,7 +63,11 @@ export function kpis(data: AnalyticsOut, now: Date = new Date()): Kpi[] {
   const left = (b?.lessons_total ?? 0) - (b?.lessons_done ?? 0);
   return [
     b?.avg_points != null && b.avg_total != null
-      ? { label: "متوسط الكويزات", value: String(Math.round(b.avg_points)), unit: ` / ${Math.round(b.avg_total)}`, note: `${b.avg_percentage ?? 0}% في المتوسط` }
+      ? (() => {
+          // Foundation rule 1.3.14: the % is the shown fraction's, so «3 / 8» never sits beside «40%».
+          const shown = Math.round(b.avg_points), of = Math.round(b.avg_total);
+          return { label: "متوسط الكويزات", value: String(shown), unit: ` / ${of}`, note: `${of ? Math.round((shown / of) * 100) : 0}% في المتوسط` };
+        })()
       : { label: "متوسط الكويزات", value: "—", note: "لسه ما حليتش كويز" },
     { label: "كويزات اتحلت", value: String(b?.quizzes_done ?? 0), note: `من ${b?.quizzes_total ?? 0} كويز في البيزكس` },
     { label: "دروس خلصتها", value: String(b?.lessons_done ?? 0), unit: ` / ${b?.lessons_total ?? 0}`, note: lessonsLeftText(left).replace("فاضلك", "فاضل") },
@@ -90,9 +95,14 @@ export function trendNote(data: AnalyticsOut): { text: string; up: boolean } | n
 /** The dark side card's closing line. */
 export function sideNote(data: AnalyticsOut): string {
   if (data.stage === "basics") {
-    return data.current_stage === "advanced"
-      ? "خلصت البيزكس · نتايجه فاضلة هنا ترجعلها وقت ما تحب"
-      : "لما تخلص البيزكس، الدكتورة بتنقلك لجروب أدفانسد";
+    // Foundation rule 1.3.6: «خلصت البيزكس» only once every Basics lesson is watched.
+    const finished = !!data.basics && data.basics.lessons_total > 0 && data.basics.lessons_done >= data.basics.lessons_total;
+    if (data.current_stage === "advanced") {
+      return finished
+        ? "خلصت البيزكس · نتايجه فاضلة هنا ترجعلها وقت ما تحب"
+        : "دروس البيزكس فاضلة هنا مراجعة، كمّلها وقت ما تحب";
+    }
+    return "لما تخلص البيزكس، الدكتورة بتنقلك لجروب أدفانسد";
   }
   const diff = change(data);
   if (diff === null) return data.trend.length ? "كمّل الموك الجاية عشان تشوف تقدمك" : "أول موك هتحله هيظهر هنا";
@@ -101,11 +111,15 @@ export function sideNote(data: AnalyticsOut): string {
   return "ثابت على نفس السكور · زوّد شوية في أضعف دروسك";
 }
 
-/** Strongest and weakest lessons, never the same lesson in both lists. */
+/** Strongest and weakest lessons, never the same lesson in both lists. A lesson under 50% is never
+ *  among the strongest (foundation rule 1.3.5), so that list can be empty. */
 export function topAndLow(lessons: AnalyticsLesson[]): { top: AnalyticsLesson[]; low: AnalyticsLesson[] } {
   const sorted = [...lessons].sort((a, b) => b.percentage - a.percentage || a.title.localeCompare(b.title));
   const n = sorted.length;
-  return { top: sorted.slice(0, Math.min(3, Math.ceil(n / 2))), low: sorted.slice(n - Math.min(3, Math.floor(n / 2))).reverse() };
+  return {
+    top: sorted.slice(0, Math.min(3, Math.ceil(n / 2))).filter((l) => isStrong(l.percentage)),
+    low: sorted.slice(n - Math.min(3, Math.floor(n / 2))).reverse(),
+  };
 }
 
 /** Y range of the trend chart. Percentages always run 0–100 (ticks 0/25/50/75/100, design v2 Main,

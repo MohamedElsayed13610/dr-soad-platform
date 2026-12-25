@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 
 export type GroupBoxProps = {
   name: string;
+  /** Foundation rule 1.3.1: the group's stage («EST · أدفانسد») as its own label, never read from the name. */
+  stage?: string | null;
   /** The schedule line, e.g. «السبت والتلاتاء · 5:00 م». */
   when: string;
   pair: ObjectPair;
@@ -28,7 +30,7 @@ export type GroupBoxProps = {
 
 /** A group as a file box (design v2 Main `groups`, PHASE-R R5.3): the lid, a handle slot, a paper label with
  *  name, schedule and progress, the counts row; a folder tab per member rises out of it on hover / focus. */
-export function GroupBox({ name, when, pair, members, progressText, progress, counts, href, onClick, current, index = 0, morph }: GroupBoxProps) {
+export function GroupBox({ name, stage, when, pair, members, progressText, progress, counts, href, onClick, current, index = 0, morph }: GroupBoxProps) {
   const percent = Math.max(0, Math.min(100, Math.round(progress)));
   const body = (
     <>
@@ -48,7 +50,10 @@ export function GroupBox({ name, when, pair, members, progressText, progress, co
       >
         <span aria-hidden className="h-3.5 w-[72px] self-center rounded-[7px] bg-black/45 shadow-[inset_0_2px_3px_rgb(0_0_0/0.55),0_1px_0_rgb(255_255_255/0.22)]" />
         <span className="flex flex-col gap-[3px] rounded-[9px] border-2 border-obj-paper-line bg-obj-paper px-3 pb-2.5 pt-[7px] text-obj-paper-ink shadow-[0_2px_0_rgb(0_0_0/0.2)]">
-          <strong dir={textDir(name)} className="truncate text-right font-display text-[26px] font-normal leading-tight">{name}</strong>
+          <span className="flex min-w-0 items-center justify-between gap-2">
+            <strong dir={textDir(name)} className="min-w-0 truncate text-right font-display text-[26px] font-normal leading-tight">{name}</strong>
+            {stage ? <span dir="ltr" className="flex-none rounded-full border border-obj-paper-line px-2 py-0.5 text-xs font-semibold">{stage}</span> : null}
+          </span>
           <span className="truncate text-[13px] text-obj-paper-muted">{when || "لسه من غير ميعاد"}</span>
           <span className="flex justify-between gap-2 text-xs text-obj-paper-muted">
             <span>{progressText}</span>

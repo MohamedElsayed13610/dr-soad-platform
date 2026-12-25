@@ -110,6 +110,8 @@ class ParentChildOverview(BaseModel):
     schedule_text: str = ""
     basics_average: int | None = None  # the stage note once in advanced
     lessons_done: int | None = None  # basics
+    # Foundation rule 1.3.6: every Basics lesson watched (the «البيزكس» bar fills only then).
+    basics_complete: bool = False
     lessons_total: int | None = None
     month_attended: int = 0
     month_total: int = 0

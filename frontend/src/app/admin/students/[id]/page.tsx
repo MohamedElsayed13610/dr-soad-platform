@@ -23,6 +23,7 @@ import { useDeletePreview, useDeleteStudent, useResetPassword, useStudentOvervie
 import { api, ApiError, saveBlob } from "@/lib/api";
 import { morphName } from "@/lib/motion";
 import { groupPair } from "@/lib/object-palette";
+import { stageLabel } from "@/lib/courses";
 import { textDir } from "@/lib/objects";
 import { fileNote, levelWord } from "@/lib/student-file";
 import { NO_GROUP_PAIR } from "@/lib/student-folders";
@@ -168,6 +169,10 @@ export default function StudentProfilePage() {
           ) : (
             <span className={heroChip}>من غير جروب</span>
           )}
+          {/* Foundation rule 1.3.1: the stage is its own chip, from the group's stage field. */}
+          {data.group?.track && data.group.stage ? (
+            <span className={heroChip}><bdi dir="ltr">{stageLabel(data.group.track, data.group.stage)}</bdi></span>
+          ) : null}
           <span className={cn(heroChip, "bg-white/90 font-semibold text-[#210A28]")}>الاشتراك {chip.text}</span>
           {!student.is_active ? <span className={cn(heroChip, "bg-danger-soft text-danger-fg")}>الحساب مقفول</span> : null}
           <PortalChip data={data} brand={brand} className={cn(heroChip, "no-underline hover:bg-black/35")} />

@@ -1,5 +1,7 @@
 // The admin student file (PHASE-R R6, design v2 Main `student`): the words and numbers of its blocks.
 // Pure, unit-tested in unit/student-file.test.ts.
+import { STAGE_LABEL } from "@/lib/courses";
+import { isStrong } from "@/lib/thresholds";
 import type { StudentFile, StudentOverview } from "@/lib/types";
 
 const pc = (v: number | null | undefined) => (v == null ? "–" : `${v}%`);
@@ -18,20 +20,31 @@ export function fileNote(name: string, file: StudentFile): string {
   const said = change == null || change === 0 ? "" : change < 0 ? `آخر امتحان نزل ${-change} درجة. ` : `آخر امتحان طلع ${change} درجة. `;
   const ranked = [...file.lessons].sort((a, b) => b.percentage - a.percentage);
   if (ranked.length < 2) return said ? said.trim() : `متوسطه ${file.average}%.`;
-  const strong = ranked[0]!;
-  const weak = ranked.slice(-2).reverse().filter((l) => l.lesson_id !== strong.lesson_id && l.percentage < 80);
-  if (!weak.length) return `${said}أقوى درس ${strong.title}، ومستواه كويس في كل الدروس.`;
+  // Foundation rule 1.3.5: a lesson under 50% is never «أقوى درس».
+  const strong = isStrong(ranked[0]!.percentage) ? ranked[0]! : null;
+  const weak = ranked.slice(-2).reverse().filter((l) => l.lesson_id !== strong?.lesson_id && l.percentage < 80);
   const review = weak.map((l, i) => (i ? `و${l.title}` : l.title)).join(" ");
+  if (!strong) return `${said}المراجعة المطلوبة على ${review}.`;
+  if (!weak.length) return `${said}أقوى درس ${strong.title}، ومستواه كويس في كل الدروس.`;
   return `${said}أقوى درس ${strong.title}، والمراجعة المطلوبة على ${review}.`;
 }
 
 export type FileKpi = { name: string; value: string; note: string; tone: "muted" | "good" | "bad" };
 
-export function fileKpis(data: Pick<StudentOverview, "points">, file: StudentFile): FileKpi[] {
+export function fileKpis(data: Pick<StudentOverview, "points"> & { group?: StudentOverview["group"] }, file: StudentFile): FileKpi[] {
   const change = file.last_change;
+  // Foundation rule 1.3.11: the group page's number, over the group's stage, beside hers on the same
+  // exams; with under two students tested there is nothing to compare with.
+  const stage = data.group?.stage ? STAGE_LABEL[data.group.stage] : null;
+  const mine = file.stage_average !== undefined ? file.stage_average : file.average;
   const answered = file.correct + file.wrong;
   return [
-    { name: "متوسط الجروب", value: pc(file.group_average), note: file.average == null ? "مفيش امتحانات" : `الطالب ${pc(file.average)}`, tone: "muted" },
+    {
+      name: stage ? `متوسط الجروب في ${stage}` : "متوسط الجروب",
+      value: pc(file.group_average),
+      note: file.group_average == null ? (file.average == null ? "مفيش امتحانات" : "مفيش حد تاني امتحن") : `الطالب ${pc(mine)}`,
+      tone: "muted",
+    },
     { name: "أعلى سكور", value: pc(file.best_percentage), note: file.best_title ?? "لسه", tone: "muted" },
     {
       name: "آخر امتحان",

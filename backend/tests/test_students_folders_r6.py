@@ -129,6 +129,7 @@ def test_student_file_blocks_score_answers_lessons_days_and_stickers(admin_clien
     group = StudentGroup(academy_id=academy_id, name="File G", name_search="file g", color_key=3)
     db_session.add_all([course, group])
     db_session.flush()
+    group.course_id = course.id  # her group's stage: its average counts this course's exams (rule 1.3.11)
     section = Section(course_id=course.id, title="S")
     db_session.add(section)
     db_session.flush()
@@ -189,6 +190,7 @@ def test_student_file_blocks_score_answers_lessons_days_and_stickers(admin_clien
     assert {k: file[k] for k in ("average", "group_average", "best_percentage", "best_title", "last_percentage", "last_change", "exams_count")} == {
         "average": 55, "group_average": 65, "best_percentage": 70, "best_title": "Quiz 2", "last_percentage": 70, "last_change": 30, "exams_count": 2,
     }
+    assert file["stage_average"] == 55  # her own average in the group's stage, beside the group's
     # quiz1 has no questions; quiz2's try: 1 right, 1 wrong, 1 skipped; 13 minutes over 2 answers.
     assert (file["correct"], file["wrong"], file["skipped"], file["seconds_per_question"]) == (1, 1, 1, 390)
     assert [(x["title"], x["percentage"], x["easy"], x["medium"], x["hard"]) for x in file["lessons"]] == [("Linear", 33, None, 33, None)]

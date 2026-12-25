@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import timedelta
 
-from sqlalchemy import and_, case, func, select
+from sqlalchemy import and_, case, distinct, func, select
 from sqlalchemy.orm import Session
 
 from app.core.stickers import STICKER_NAMES, thresholds_or_default
@@ -15,7 +15,7 @@ from app.core.time import to_cairo, utcnow
 from app.models.academy import AcademySettings
 from app.models.courses import Course, Lesson, Section
 from app.models.exams import AttemptStatus, Exam, ExamAnswer, ExamAttempt, ExamChoice, ExamKind, ExamQuestion
-from app.models.groups import GroupMembership
+from app.models.groups import GroupMembership, StudentGroup
 from app.models.identity import User
 from app.models.live import AttendanceRecord, AttendanceStatus, LiveSession
 from app.models.mistakes import StudentMistake
@@ -37,7 +37,7 @@ from app.schemas.students import (
 from app.services import students as students_svc
 from app.services.group_points import _member_points, _ranked
 from app.services.live_sessions import _rate
-from app.services import group_points
+from app.services import group_points, group_stats
 from app.services.analytics import correct_counts
 from app.services.exam_scope import scored
 from app.services.scaled import load_scale
@@ -76,7 +76,8 @@ def _answer_counts(db: Session, attempt_ids: list[int]) -> dict[int, tuple[int, 
 
 
 def _group_exam_averages(db: Session, group_id: int | None, exam_ids: set[int]) -> dict[int, int]:
-    """The group's average on each exam: every member's try that counts."""
+    """The group's average on each exam: every member's try that counts. Only for exams at least two
+    members handed in (foundation rule 1.3.11: no comparison with a group of one)."""
     if group_id is None or not exam_ids:
         return {}
     members = select(GroupMembership.user_id).where(GroupMembership.group_id == group_id)
@@ -84,7 +85,7 @@ def _group_exam_averages(db: Session, group_id: int | None, exam_ids: set[int]) 
         select(ExamAttempt.exam_id, func.avg(ExamAttempt.percentage))
         .join(Exam, Exam.id == ExamAttempt.exam_id)
         .where(_current_scored(members), ExamAttempt.exam_id.in_(exam_ids))
-        .group_by(ExamAttempt.exam_id)
+        .group_by(ExamAttempt.exam_id).having(func.count(distinct(ExamAttempt.user_id)) >= 2)
     ).all()
     return {exam_id: round(float(avg)) for exam_id, avg in rows}
 
@@ -151,14 +152,13 @@ def _file(db: Session, student: User, group_id: int | None, points: int | None) 
     ).one()
     out.mistakes_total, out.mistakes_closed = int(mistakes[0]), int(mistakes[1])
     out.days = _days(db, student.id)
-    if group_id is not None:
-        members = select(GroupMembership.user_id).where(GroupMembership.group_id == group_id)
-        averages = db.scalars(
-            select(func.avg(ExamAttempt.percentage)).join(Exam, Exam.id == ExamAttempt.exam_id)
-            .where(_current_scored(members)).group_by(ExamAttempt.user_id)
-        ).all()
-        if averages:
-            out.group_average = round(sum(float(v) for v in averages) / len(averages))
+    group = db.get(StudentGroup, group_id) if group_id is not None else None
+    if group is not None:
+        per_member = group_stats.member_averages(db, [group])[group.id]
+        if len(per_member) >= 2:  # with one student who handed in, there's nobody to compare with
+            out.group_average = group_stats.group_average(per_member)
+        if student.id in per_member:
+            out.stage_average = round(per_member[student.id])
     if not ids:
         return out
 

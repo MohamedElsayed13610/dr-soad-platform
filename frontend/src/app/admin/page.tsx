@@ -50,7 +50,7 @@ function Home({ data }: { data: AdminDashboardOut }) {
     <div>
       <header>
         <div className="text-sm font-semibold text-text-muted">{greeting(new Date(now))}</div>
-        <h1 className="mt-1 font-display text-[34px] font-normal leading-tight sm:text-[44px]">{homeTitle(data.today.length, data.open_exams.length)}</h1>
+        <h1 className="mt-1 font-display text-[34px] font-normal leading-tight sm:text-[44px]">{homeTitle(data.today.length, data.open_exams_total)}</h1>
       </header>
 
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">

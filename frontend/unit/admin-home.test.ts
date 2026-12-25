@@ -43,6 +43,9 @@ test("a group card becomes a file box with the design's counts", () => {
   const box = groupBox(card);
   assert.equal(box.progressText, "خلصوا 1 من 4 دروس");
   assert.deepEqual(box.counts, ["7 طلبة", "حضور 83%", "متوسط 71%"]);
+  // Foundation rule 1.3.1: the stage is its own label, from the stage field, whatever the name says.
+  assert.equal(groupBox({ ...card, name: "بيزكس 2", stage: "advanced" }).stage, "EST · أدفانسد");
+  assert.equal(groupBox({ ...card, stage: null }).stage, null);
   assert.equal(groupBox({ ...card, stage: "advanced", members_count: 2, attendance_percent: null, average_percent: null }).progressText, "حلّوا 1 من 4 امتحانات");
   assert.deepEqual(groupBox({ ...card, members_count: 0, attendance_percent: null, average_percent: null }).counts, ["لسه فاضي", "حضور —", "متوسط —"]);
 });

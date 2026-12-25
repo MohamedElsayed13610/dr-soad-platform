@@ -23,13 +23,14 @@ from sqlalchemy.orm import Session
 from app.core.errors import NotFoundError
 from app.core.stickers import STICKER_NAMES, thresholds_or_default
 from app.core.time import to_cairo, utcnow
-from app.models.courses import Course, CourseStage, CourseTrack
+from app.models.courses import Course, CourseStage, CourseTrack, Lesson, LessonWatch, Section
 from app.models.exams import AttemptStatus, Exam, ExamAttempt
 from app.models.groups import GroupMembership, GroupPoints, GroupPointsSnapshot, PointEvent, StudentGroup
 from app.models.identity import User
 from app.schemas.dashboard import LeaderboardRow, NextStickerOut, PointsCardOut, StickerOut
 from app.services.audit import record_audit
-from app.services.exam_scope import scored
+from app.services.exam_scope import mocks_for_group, scored
+from app.services.lesson_scope import watched
 
 _SATURDAY = 5  # date.weekday(): Monday = 0
 _FINISHED = (AttemptStatus.submitted, AttemptStatus.expired)
@@ -195,9 +196,11 @@ def student_points_card(db: Session, user: User, group_ids: frozenset[int], know
             break
     course = (known_courses or {}).get(group.course_id) or (db.get(Course, group.course_id) if group.course_id else None)
     stage = CourseStage(course.stage) if course is not None else None
-    exams_done = exams_total = 0
+    exams_done = exams_total = basics_done = basics_total = 0
     if course is not None and stage == CourseStage.advanced:
-        # Same rule as the groups screen (group_stats): solved = a finished attempt on a published exam.
+        basics_done, basics_total = basics_lessons(db, user.id, course.track)
+        # Same rule as the groups screen (group_stats): the mocks this group can take
+        # (exam_scope.mocks_for_group), solved = a finished attempt.
         exams_total, exams_done = db.execute(
             select(
                 func.count(distinct(Exam.id)),
@@ -212,12 +215,30 @@ def student_points_card(db: Session, user: User, group_ids: frozenset[int], know
                     ExamAttempt.status.in_((AttemptStatus.submitted, AttemptStatus.expired)),
                 ),
             )
-            .where(Exam.course_id == course.id, Exam.is_published.is_(True), scored())
+            .where(mocks_for_group(group.id, course.id))
         ).one()
     return PointsCardOut(
         group_name=group.name, stage=stage.value if stage else None, track=CourseTrack(course.track).value if course else None,
         course_id=course.id if course else None, course_title=course.title if course else None,
-        exams_done=exams_done, exams_total=exams_total,
+        exams_done=exams_done, exams_total=exams_total, basics_done=basics_done, basics_total=basics_total,
         points=me.points, rank=me.rank, of=len(standings), next_sticker=next_sticker, stickers=stickers,
         board=[LeaderboardRow(rank=s.rank, full_name=s.full_name, points=s.points, trend=s.trend, is_me=s.student_id == user.id) for s in standings],
     )
+
+
+def basics_lessons(db: Session, user_id: int, track) -> tuple[int, int]:
+    """(lessons with a video she finished, all lessons) in the Basics of her track that she has
+    access to (an Advanced group keeps its track's Basics as review)."""
+    from app.services.access import course_grants
+
+    basics = select(Course.id).where(
+        Course.id.in_(list(course_grants(db, user_id))), Course.track == track, Course.stage == CourseStage.basics,
+    )
+    total = db.scalar(select(func.count(Lesson.id)).join(Section, Section.id == Lesson.section_id).where(Section.course_id.in_(basics))) or 0
+    done = db.scalar(
+        select(func.count(distinct(LessonWatch.lesson_id)))
+        .join(Lesson, and_(Lesson.id == LessonWatch.lesson_id, watched()))
+        .join(Section, Section.id == Lesson.section_id)
+        .where(LessonWatch.user_id == user_id, Section.course_id.in_(basics))
+    ) or 0
+    return int(done), int(total)
