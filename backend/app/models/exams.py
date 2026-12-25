@@ -114,6 +114,9 @@ class ExamQuestion(Base):
     image_file_id: Mapped[str | None] = mapped_column(ForeignKey("files.id", ondelete="RESTRICT"), nullable=True)
     # The bank question this one was copied from (P3 builders); counts "اتستخدم في N امتحان".
     bank_question_id: Mapped[int | None] = mapped_column(ForeignKey("bank_questions.id", ondelete="SET NULL"), nullable=True, index=True)
+    # A practice quiz's copy of a question that isn't in the bank points back to it (migration 0028),
+    # so «أخطائي» can resolve the mistake.
+    source_question_id: Mapped[int | None] = mapped_column(ForeignKey("exam_questions.id", ondelete="SET NULL"), nullable=True)
     topic: Mapped[str] = mapped_column(String(120), default="General")
     difficulty: Mapped[Difficulty] = mapped_column(SQLEnum(Difficulty, name="difficulty"), default=Difficulty.medium)
     points: Mapped[int] = mapped_column(Integer, default=1)

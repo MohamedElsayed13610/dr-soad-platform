@@ -18,7 +18,7 @@ class MistakeItem(BaseModel):
     prompt_text: str | None
     image_url: str | None
     your_label: str | None  # None = skipped
-    correct_label: str | None
+    # No correct answer here: foundation rule 1.3.4, it is shown only once she has solved the question.
     source_exam_title: str | None
     source_position: int | None
     correct_streak: int

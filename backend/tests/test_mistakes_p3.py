@@ -47,8 +47,10 @@ def test_wrong_and_skipped_questions_land_in_mistakes(admin_client, db_session):
     m = r.json()
     assert (m["open_count"], m["resolved_count"], m["resolve_streak"], m["items_capped"]) == (3, 0, 2, False)
     assert [(l["title"], l["open"]) for l in m["lessons"]] == [("Solving Equations", 2), ("Inequalities", 1)]
-    picked = sorted((i["source_position"], i["your_label"], i["correct_label"], i["lesson_title"]) for i in m["items"])
-    assert picked == [(3, "A", "B", "Solving Equations"), (4, None, "B", "Solving Equations"), (6, "C", "D", "Inequalities")]
+    picked = sorted((i["source_position"], i["your_label"], i["lesson_title"]) for i in m["items"])
+    assert picked == [(3, "A", "Solving Equations"), (4, None, "Solving Equations"), (6, "C", "Inequalities")]
+    # Foundation rule 1.3.4: the right answer isn't sent while the question is open.
+    assert all("correct_label" not in i for i in m["items"])
     assert {i["source_exam_title"] for i in m["items"]} == {exam["title"]}
     assert all(i["correct_streak"] == 0 and i["prompt_text"] for i in m["items"])
 

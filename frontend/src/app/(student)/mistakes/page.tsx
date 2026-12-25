@@ -189,11 +189,6 @@ function MistakeCard({ item, needed }: { item: MistakeItem; needed: number }) {
         <span className="rounded-full bg-danger-soft px-2.5 py-1 text-danger-fg">
           {item.your_label ? <>إجابتك <span className="font-num">{item.your_label}</span></> : "سبته من غير حل"}
         </span>
-        {item.correct_label ? (
-          <span className="rounded-full bg-success-soft px-2.5 py-1 text-success-fg">
-            الصح <span className="font-num">{item.correct_label}</span>
-          </span>
-        ) : null}
       </div>
       <div className="mt-auto flex items-center justify-between gap-2 pt-3 text-xs text-text-muted">
         <span className="flex min-w-0" title={source.title + source.question}>

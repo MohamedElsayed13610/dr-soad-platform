@@ -5,7 +5,7 @@ question (ranges), and "احفظ في البنك". Images and the key reuse the 
 from __future__ import annotations
 
 from fastapi import Request
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import ConflictError, ValidationAppError
@@ -14,6 +14,7 @@ from app.models.bank import BankChoice, BankQuestion, BankSourceKind
 from app.models.courses import CourseStage, CourseTrack
 from app.models.exams import Difficulty, Exam, ExamKind, ExamQuestion
 from app.models.identity import User
+from app.models.mistakes import StudentMistake
 from app.schemas.exams import AdminExamDetail, LessonTagsIn, MockExamIn, SaveToBankOut
 from app.services.audit import record_audit
 from app.services.exam_builder import _course_and_group, _lessons
@@ -120,6 +121,13 @@ def save_to_bank(db: Session, academy_id: int, exam: Exam, actor: User, request:
         db.add(bq)
         db.flush()
         q.bank_question_id = bq.id
+        # Mistakes kept by this exam question now belong to the bank question too, so a later miss
+        # of it anywhere reopens the same one (foundation rule 1.3.3). The bank question is new, so
+        # nobody has a mistake on it yet.
+        db.execute(
+            update(StudentMistake).where(StudentMistake.exam_question_id == q.id, StudentMistake.bank_question_id.is_(None))
+            .values(bank_question_id=bq.id)
+        )
         saved += 1
     record_audit(db, academy_id=academy_id, actor=actor, action="exam.mock.save_to_bank", entity_type="exam", entity_id=str(exam.id),
                  summary={"saved": saved, "already": already, "without_lesson": len(without_lesson)}, request=request)

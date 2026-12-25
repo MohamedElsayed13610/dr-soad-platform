@@ -1559,7 +1559,7 @@ export interface MistakeItem {
   prompt_text: string | null;
   image_url: string | null;
   your_label: ChoiceLabel | null; // null = skipped
-  correct_label: ChoiceLabel | null;
+  // No right answer: foundation rule 1.3.4, it shows only once she has solved the question.
   source_exam_title: string | null;
   source_position: number | null;
   correct_streak: number;
