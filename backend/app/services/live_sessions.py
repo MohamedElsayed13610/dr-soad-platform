@@ -67,10 +67,13 @@ def _rate(present: int, late: int, total: int) -> int:
     return round((present + late) / total * 100) if total else 0
 
 
-def attendance_summary_for_student(db: Session, user_id: int, *, since=None, until=None) -> dict:
+def attendance_summary_for_student(db: Session, user_id: int, *, since=None, until=None, course_ids=None) -> dict:
+    """Her attendance counts and rate; `course_ids` narrows it to those courses' sessions (one stage)."""
     stmt = select(AttendanceRecord.status, func.count()).where(AttendanceRecord.user_id == user_id)
-    if since is not None or until is not None:
+    if since is not None or until is not None or course_ids is not None:
         stmt = stmt.join(LiveSession, LiveSession.id == AttendanceRecord.live_session_id)
+        if course_ids is not None:
+            stmt = stmt.where(LiveSession.course_id.in_(list(course_ids)))
         if since is not None:
             stmt = stmt.where(LiveSession.starts_at >= since)
         if until is not None:

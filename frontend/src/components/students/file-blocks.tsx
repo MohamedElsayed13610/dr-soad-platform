@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { TrendChart } from "@/components/analytics/trend-chart";
 import { Panel } from "@/components/ui/panel";
+import { STAGE_LABEL } from "@/lib/courses";
 import { stickerLook } from "@/lib/stickers";
 import {
   ATTENDANCE_LETTER,
@@ -246,7 +247,27 @@ export function AttendanceStrip({ data }: { data: StudentOverview }) {
   const att = data.attendance;
   const last = att.recent.slice(-12);
   return (
-    <Panel title="الحضور" aside={<strong className="font-num text-2xl">{att.total ? `${att.rate}%` : "–"}</strong>} className="flex-1">
+    <Panel
+      title="الحضور"
+      aside={
+        <span className="flex items-baseline gap-1.5">
+          {/* Foundation rule 1.3.10: say which sessions the number covers. */}
+          <span className="text-xs text-text-muted">{att.by_stage.length > 1 ? "كل المراحل" : att.by_stage[0] ? STAGE_LABEL[att.by_stage[0].stage] : ""}</span>
+          <strong className="font-num text-2xl">{att.total ? `${att.rate}%` : "–"}</strong>
+        </span>
+      }
+      className="flex-1"
+    >
+      {att.by_stage.length > 1 ? (
+        <p className="mb-3 flex flex-wrap gap-1.5 text-xs">
+          {att.by_stage.map((s) => (
+            <span key={s.stage} className="rounded-full bg-surface-2 px-2.5 py-1">
+              {STAGE_LABEL[s.stage]} <span className="font-num font-semibold">{s.total ? `${s.rate}%` : "–"}</span>
+              {s.total ? <span className="text-text-muted"> · {s.total} حصة</span> : null}
+            </span>
+          ))}
+        </p>
+      ) : null}
       {last.length ? (
         <>
           <ul className="grid grid-cols-6 gap-1.5 sm:grid-cols-12">

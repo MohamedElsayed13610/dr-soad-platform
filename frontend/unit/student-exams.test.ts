@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { examTab, examsIn, examsSummary, paperView, parseExamTab, PRACTICE_NOTE, preStartRules, questionsLabel, reopenMessage } from "../src/lib/student-exams.ts";
+import { examTab, examsIn, examsSummary, paperView, parseExamTab, PRACTICE_NOTE, preStartRules, questionsLabel, reopenMessage, unlockMessage } from "../src/lib/student-exams.ts";
 import type { StudentExamCard, StudentExamStatus } from "../src/lib/types.ts";
 
 const card = (id: number, status: StudentExamStatus, extra: Partial<StudentExamCard> = {}): StudentExamCard => ({
@@ -88,4 +88,18 @@ test("an Advanced student's Basics quiz says it is practice with no points (QUES
   assert.equal(paperView(card(4, "available"), asker).meta, "10 أسئلة · 15 دقيقة");
   assert.match(preStartRules(card(1, "available", { review: true })).at(-1)!, /مش بيجيب نقط/);
   assert.equal(preStartRules(card(1, "available")).length, 4);
+});
+
+test("a locked try says why, offers no «كمّل», and asks on WhatsApp (foundation rule 1.3.8)", () => {
+  const why = "اتقفل عشان خرجت من صفحة الامتحان أكتر من المسموح";
+  const locked = card(7, "locked", { open_attempt_status: "locked", lock_reason: why });
+  assert.equal(examTab(locked), "now");
+  const v = paperView(locked, asker);
+  assert.deepEqual([v.state, v.when, v.cta, v.action, v.external],
+    ["اتقفل", `${why} · لو وقته خلص، اللي حليته هيتسلم لوحده`, "اطلب من د. سعاد تفتحه", "quiet", true]);
+  assert.equal(new URL(v.href!).searchParams.get("text"), unlockMessage("Quiz 7", asker));
+  assert.match(unlockMessage("Quiz 7", asker), /^أهلاً يا دكتورة، أنا يحيى \(DS-000022\)\. امتحان «Quiz 7» اتقفل/);
+  // No WhatsApp in the settings: nothing to press, and still no «كمّل».
+  const quiet = paperView(locked, { ...asker, whatsapp: "" });
+  assert.deepEqual([quiet.cta, quiet.href, quiet.external], ["اتقفل", null, false]);
 });

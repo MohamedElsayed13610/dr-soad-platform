@@ -216,6 +216,9 @@ export default function AdminLivePage() {
                     </p>
                     <p className="mt-1 text-caption text-text-muted">
                       {session.audience_count} طالب · حاضر {session.attendance.present} · متأخر {session.attendance.late} · غائب {session.attendance.absent}
+                      {/* Foundation rule 1.3.10: the parts add up to the students. */}
+                      {session.attendance.excused ? ` · بعذر ${session.attendance.excused}` : ""}
+                      {session.attendance.unmarked ? ` · لسه ما اتسجلش ${session.attendance.unmarked}` : ""}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">

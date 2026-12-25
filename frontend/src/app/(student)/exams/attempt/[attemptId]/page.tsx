@@ -52,6 +52,7 @@ function LockedScreen({ violationCount, violationLimit }: { violationCount: numb
       <p className="text-body-sm text-danger-fg">
         خرجت من الامتحان {violationCount} مرات من {violationLimit} مسموحة (سبت الصفحة أو فتحت نافذة تانية)، فالمحاولة اتقفلت. كلّم الدكتورة تفتحهالك تاني.
       </p>
+      <p className="text-body-sm text-text-muted">لو وقت الامتحان خلص قبل ما تتفتح، اللي حليته هيتسلم لوحده.</p>
       <BackToExams />
     </div>
   );

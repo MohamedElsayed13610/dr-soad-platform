@@ -309,7 +309,10 @@ def _students_who_need_her(db: Session, academy_id: int, now) -> list[AdminNeed]
     ]
 
 
-def _needs(db: Session, academy_id: int, students: AdminDashboardStudentsOut, sessions: AdminDashboardSessionsOut, warnings: list[AdminWarning], now) -> list[AdminNeed]:
+def _needs(
+    db: Session, academy_id: int, students: AdminDashboardStudentsOut, sessions: AdminDashboardSessionsOut, warnings: list[AdminWarning], now,
+    nobody: list[AdminOpenExam] | None = None,
+) -> list[AdminNeed]:
     needs: list[AdminNeed] = []
     if sessions.pending_finalization:
         oldest = db.scalar(
@@ -328,6 +331,24 @@ def _needs(db: Session, academy_id: int, students: AdminDashboardStudentsOut, se
     expired = students.by_subscription.get("expired", 0)
     if expired:
         needs.append(AdminNeed(code="subscriptions_expired", title="اشتراكهم خلص", detail="مش شايفين حاجة لحد ما تجدديه", count=expired, href="/admin/students?subscription=expired", tone="danger"))
+    # Foundation rule 1.3.8: a clear way to the locked attempts, to unlock one before its time ends.
+    locked = db.execute(
+        select(ExamAttempt.exam_id, func.count()).join(Exam, Exam.id == ExamAttempt.exam_id)
+        .where(Exam.academy_id == academy_id, ExamAttempt.status == AttemptStatus.locked)
+        .group_by(ExamAttempt.exam_id).order_by(ExamAttempt.exam_id)
+    ).all()
+    if locked:
+        needs.append(AdminNeed(
+            code="attempts_locked", title="محاولات امتحان مقفولة", detail="افتحي القفل قبل ما وقتها يخلص، وإلا هتتسلّم بالإجابات اللي اتحفظت",
+            count=sum(n for _, n in locked),
+            href=f"/admin/exams/{locked[0][0]}?tab=attempts&status=locked" if len(locked) == 1 else "/admin/exams",
+        ))
+    # Foundation rule 1.3.13: an open exam nobody can take (a stage change, an emptied group).
+    if nobody:
+        needs.append(AdminNeed(
+            code="exams_nobody", title="امتحانات مفتوحة محدش يقدر يحلها", detail="مفيش جروب في مرحلتها دلوقتي",
+            count=len(nobody), href=f"/admin/exams/{nobody[0].id}" if len(nobody) == 1 else "/admin/exams",
+        ))
     no_group = db.scalar(
         select(func.count()).select_from(User).where(
             User.academy_id == academy_id, User.role == UserRole.student, User.is_active.is_(True),
@@ -386,6 +407,6 @@ def get_admin_dashboard(db: Session, academy_id: int) -> AdminDashboardOut:
         today=_today(db, academy_id, now),
         open_exams=open_listed, open_exams_total=open_total,
         groups_preview=_groups_preview(db, academy_id),
-        needs=_needs(db, academy_id, students, sessions, warnings, now),
+        needs=_needs(db, academy_id, students, sessions, warnings, now, open_nobody),
         latest_results=_latest_results(db, academy_id),
     )

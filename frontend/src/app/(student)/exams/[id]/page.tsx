@@ -109,7 +109,7 @@ function Paper({ exam }: { exam: ExamPreStartOut }) {
           <Button onClick={start} loading={starting} className={cn("mt-2 min-h-[52px] rounded-[14px] border-2 text-base font-bold", paperActionClass("go"))}>
             {v.cta}
           </Button>
-        ) : v.late && v.href ? (
+        ) : v.external && v.href ? (
           <a href={v.href} target="_blank" rel="noopener noreferrer" className={cn("mt-2 flex min-h-[52px] items-center justify-center rounded-[14px] border-2 text-base font-bold", paperActionClass("quiet"))}>
             {v.cta}
           </a>

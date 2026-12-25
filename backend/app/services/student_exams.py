@@ -105,6 +105,8 @@ def _student_status(now, exam: Exam, open_status: str | None, attempts_used: int
     most literal reading: an open attempt always wins; otherwise a closed window with no attempt
     is "expired", exhausting max_attempts is "completed", and having submitted at least once while
     the window is still open and attempts remain is "submitted" (can still retry)."""
+    if open_status == "locked":
+        return "locked"  # foundation rule 1.3.8: why, and no «كمّل»; submitted by the job when time ends
     if open_status:
         return "in_progress"
     window_closed = bool(exam.ends_at and now > exam.ends_at)
@@ -115,6 +117,16 @@ def _student_status(now, exam: Exam, open_status: str | None, attempts_used: int
     if attempts_used >= exam.max_attempts:
         return "completed"
     return "expired" if window_closed else "submitted"
+
+
+VIOLATIONS_LOCK_REASON = "تجاوز الحد المسموح من المخالفات"
+
+
+def _lock_reason_text(stored: str | None) -> str:
+    """Why her attempt is locked, in the student's words (foundation rule 1.3.8)."""
+    if not stored or stored == VIOLATIONS_LOCK_REASON:
+        return "اتقفل عشان خرجت من صفحة الامتحان أكتر من المسموح"
+    return stored
 
 
 def _attempts_used(db: Session, exam_id: int, user_id: int) -> int:
@@ -137,7 +149,9 @@ def _cards(
     mine = (ExamAttempt.user_id == user.id, ExamAttempt.exam_id.in_(exam_ids))
     finished = ExamAttempt.status.in_(_TERMINAL_NON_SUPERSEDED)
 
-    open_status = dict(db.execute(select(ExamAttempt.exam_id, ExamAttempt.status).where(*mine, ExamAttempt.status.in_(_OPEN_STATUSES))).all())
+    open_rows = db.execute(select(ExamAttempt.exam_id, ExamAttempt.status, ExamAttempt.lock_reason).where(*mine, ExamAttempt.status.in_(_OPEN_STATUSES))).all()
+    open_status = {exam_id: status for exam_id, status, _ in open_rows}
+    lock_reasons = {exam_id: reason for exam_id, status, reason in open_rows if status == AttemptStatus.locked}
     used_and_best = {
         exam_id: (used, best) for exam_id, used, best in db.execute(
             select(ExamAttempt.exam_id, func.count(), func.max(ExamAttempt.percentage)).where(*mine, finished).group_by(ExamAttempt.exam_id)
@@ -173,6 +187,7 @@ def _cards(
             best_score=best,
             latest=LatestResult(attempt_id=last.id, percentage=last.percentage, score_points=last.score_points, total_points=last.total_points, submitted_at=last.submitted_at, passed=last.passed) if last else None,
             open_attempt_status=status.value if status else None,
+            lock_reason=_lock_reason_text(lock_reasons[exam.id]) if exam.id in lock_reasons else None,
             starts_at=exam.starts_at, ends_at=exam.ends_at,
         ))
     return cards
@@ -479,7 +494,7 @@ def record_event(db: Session, academy_id: int, user: User, attempt_id: int, even
     if attempt.violation_count >= settings_row.violation_limit:
         attempt.status = AttemptStatus.locked
         attempt.locked_at = now
-        attempt.lock_reason = "تجاوز الحد المسموح من المخالفات"
+        attempt.lock_reason = VIOLATIONS_LOCK_REASON
         db.add(ExamAttemptEvent(attempt_id=attempt.id, event_type=AttemptEventType.locked, actor_id=user.id))
         locked_now = True
         message = "المحاولة اتقفلت عشان خرجت من الامتحان أكتر من المسموح — كلّم الدكتورة"

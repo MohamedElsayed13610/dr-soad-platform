@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 AttemptStatusL = Literal["granted", "in_progress", "locked", "submitted", "expired", "superseded"]
-StudentExamStatusL = Literal["upcoming", "available", "in_progress", "submitted", "expired", "completed"]
+StudentExamStatusL = Literal["upcoming", "available", "in_progress", "locked", "submitted", "expired", "completed"]
 ViolationTypeL = Literal["page_hidden", "window_blur", "fullscreen_exit"]
 
 
@@ -39,6 +39,8 @@ class StudentExamCard(BaseModel):
     best_score: int | None
     latest: LatestResult | None
     open_attempt_status: AttemptStatusL | None
+    # Foundation rule 1.3.8: why her open attempt is locked (status "locked"); no continue button.
+    lock_reason: str | None = None
     starts_at: datetime | None
     ends_at: datetime | None
 

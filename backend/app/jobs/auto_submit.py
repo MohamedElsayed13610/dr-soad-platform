@@ -1,7 +1,11 @@
-"""Auto-submits expired exam attempts (ARCHITECTURE.md §8): for every `in_progress` attempt past
-`expires_at + grace`, grades from whatever answers were saved, marks it `expired`
-(`submit_source=auto`) -- the student never has to come back for this to resolve. Locked attempts
-are left alone (Q5: an admin has to unlock them, not the job).
+"""Auto-submits expired exam attempts (ARCHITECTURE.md §8): for every `in_progress` or `locked`
+attempt past `expires_at + grace`, grades from whatever answers were saved, marks it `expired`
+(`submit_source=auto`) -- the student never has to come back for this to resolve.
+
+A locked attempt (too many violations) used to be left alone for the admin to unlock (Q5); the
+owner's foundation rule 1.3.8 (2026-12-25) says that once its time ends it is submitted with the
+saved answers, keeping its lock_reason. It earns no exam points (DECISIONS F-3). Before its time
+ends the admin can still unlock it.
 """
 
 from __future__ import annotations
@@ -35,7 +39,7 @@ def _run(db: Session) -> str:
 
     candidates = db.scalars(
         select(ExamAttempt)
-        .where(ExamAttempt.status == AttemptStatus.in_progress)
+        .where(ExamAttempt.status.in_((AttemptStatus.in_progress, AttemptStatus.locked)))
         .options(selectinload(ExamAttempt.exam))
         .order_by(ExamAttempt.expires_at)
         .limit(BATCH_SIZE)
@@ -52,12 +56,14 @@ def _run(db: Session) -> str:
         if now <= attempt.expires_at + timedelta(seconds=grace_seconds):
             continue
 
+        was_locked = attempt.status == AttemptStatus.locked
         grade_attempt(db, attempt)
         attempt.status = AttemptStatus.expired
         attempt.submitted_at = now
         attempt.submit_source = SubmitSource.auto
         db.flush()
-        points_svc.exam_finished(db, attempt, exam)  # R3: a timed-out first attempt counts too
+        if not was_locked:
+            points_svc.exam_finished(db, attempt, exam)  # R3: a timed-out first attempt counts too
         db.add(ExamAttemptEvent(attempt_id=attempt.id, event_type=AttemptEventType.expired))
         db.commit()
         processed += 1

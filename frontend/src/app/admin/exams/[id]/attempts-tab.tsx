@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Clock, Download, FileBarChart, Lock, MessageCircle, RotateCw, Unlock } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { toast } from "sonner";
@@ -109,7 +110,9 @@ function LateStudentsBlock({ exam }: { exam: AdminExamDetail }) {
 }
 
 export function AttemptsTab({ exam }: { exam: AdminExamDetail }) {
-  const [status, setStatus] = useState<string>("");
+  // `?status=locked` (the admin home's «محاولات امتحان مقفولة», foundation rule 1.3.8) opens filtered.
+  const wanted = useSearchParams().get("status");
+  const [status, setStatus] = useState<string>(STATUS_OPTIONS.find((s) => s === wanted) ?? "");
   const [page, setPage] = useState(1);
   const [openAttemptId, setOpenAttemptId] = useState<number | null>(null);
   const [exporting, setExporting] = useState(false);

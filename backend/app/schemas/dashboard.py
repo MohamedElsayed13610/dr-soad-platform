@@ -24,6 +24,9 @@ class AttendanceSummaryOut(BaseModel):
     late: int
     excused: int
     rate: int
+    # Foundation rule 1.3.10: which sessions the rate is over, said beside it. The student home shows
+    # her current stage's sessions ("basics" / "advanced"); None = all her sessions.
+    stage: str | None = None
 
 
 class DashboardStudentOut(BaseModel):

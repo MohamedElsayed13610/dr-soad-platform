@@ -23,7 +23,7 @@ export function parseExamTab(value: string | null | undefined): ExamTab {
 /** Upcoming, open and started exams are «الحالية»; a closed exam she never handed in is «متأخرة»;
  *  everything handed in (or closed after she handed it in) is «اتسلمت» and opens its report (D8, D9). */
 export function examTab(exam: Pick<StudentExamCard, "status" | "latest">): ExamTab {
-  if (exam.status === "upcoming" || exam.status === "available" || exam.status === "in_progress") return "now";
+  if (exam.status === "upcoming" || exam.status === "available" || exam.status === "in_progress" || exam.status === "locked") return "now";
   if (exam.status === "expired" && !exam.latest?.attempt_id) return "late";
   return "done";
 }
@@ -35,7 +35,7 @@ const time = (iso: string | null | undefined, fallback: number) => (iso ? new Da
 export function examsIn(tab: ExamTab, exams: StudentExamCard[]): StudentExamCard[] {
   const list = exams.filter((e) => examTab(e) === tab);
   if (tab === "now") {
-    const rank = (e: StudentExamCard) => (e.status === "in_progress" ? 0 : e.status === "available" ? 1 : 2);
+    const rank = (e: StudentExamCard) => (e.status === "in_progress" || e.status === "locked" ? 0 : e.status === "available" ? 1 : 2);
     return list.sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? time(a.starts_at, Infinity) - time(b.starts_at, Infinity) : time(a.ends_at, Infinity) - time(b.ends_at, Infinity)));
   }
   if (tab === "late") return list.sort((a, b) => time(b.ends_at, 0) - time(a.ends_at, 0));
@@ -85,6 +85,12 @@ export function reopenMessage(title: string, asker: Pick<Asker, "name" | "code">
 /** An Advanced student's Basics quiz (QUESTIONS 12): still open, as practice that pays no points. */
 export const PRACTICE_NOTE = "تدريب من غير نقط";
 
+/** The ready WhatsApp message for a locked try: nothing is sent, she presses send herself. */
+export function unlockMessage(title: string, asker: Pick<Asker, "name" | "code">): string {
+  const first = asker.name.trim().split(/\s+/)[0] || asker.name;
+  return `أهلاً يا دكتورة، أنا ${first}${asker.code ? ` (${asker.code})` : ""}. امتحان «${title}» اتقفل وأنا بحله، ممكن تفتحيهولي؟`;
+}
+
 /** The words, button and link on one exam's paper (design v2 Exams `exams`). */
 export function paperView(exam: StudentExamCard, asker: Asker): PaperView {
   const base = {
@@ -119,6 +125,20 @@ export function paperView(exam: StudentExamCard, asker: Asker): PaperView {
       href: ask,
       external: !!ask,
       late: true,
+    };
+  }
+  // Foundation rule 1.3.8: a locked try says why and has no «كمّل»; she can ask on WhatsApp, and
+  // when its time ends it is handed in with what she saved.
+  if (exam.status === "locked") {
+    const ask = whatsappWithText(asker.whatsapp, unlockMessage(exam.title, asker));
+    return {
+      ...base,
+      state: "اتقفل",
+      when: `${exam.lock_reason || "اتقفل"} · لو وقته خلص، اللي حليته هيتسلم لوحده`,
+      cta: ask ? "اطلب من د. سعاد تفتحه" : "اتقفل",
+      action: "quiet",
+      href: ask,
+      external: !!ask,
     };
   }
   if (exam.status === "upcoming") {

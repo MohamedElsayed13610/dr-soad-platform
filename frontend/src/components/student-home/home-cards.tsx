@@ -6,7 +6,7 @@ import { cairoDayMonth, cairoWeekdayTime, formatCairo } from "@/lib/cairo-time";
 import { scoreTone } from "@/lib/stickers";
 import { nextExamWords } from "@/lib/student-home";
 import { cn } from "@/lib/utils";
-import type { CourseStage } from "@/lib/courses";
+import { STAGE_LABEL, type CourseStage } from "@/lib/courses";
 import { morphCard, morphName } from "@/lib/motion";
 import type { AttendanceSummaryOut, ExamResult, LiveSessionCard, NextLessonOut, StudentExamCard } from "@/lib/types";
 
@@ -142,7 +142,10 @@ export function ContinueCard({
               <span className="block text-xs text-text-muted">{cairoWeekdayTime(session.starts_at)} · لايف على المنصة</span>
             </span>
             {attendance.total > 0 ? (
-              <span className="flex-none rounded-full bg-success-soft px-2.5 py-1 text-xs text-success-fg">حضورك {attendance.rate}%</span>
+              <span className="flex-none rounded-full bg-success-soft px-2.5 py-1 text-xs text-success-fg">
+                {/* Foundation rule 1.3.10: the rate is over her current stage's sessions, and says so. */}
+                حضورك{attendance.stage ? ` في ${STAGE_LABEL[attendance.stage]}` : ""} {attendance.rate}%
+              </span>
             ) : null}
           </Link>
         ) : null}

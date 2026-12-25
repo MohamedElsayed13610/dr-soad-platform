@@ -21,7 +21,7 @@ from app.schemas.dashboard import AccessBlockedOut, AttendanceSummaryOut, Dashbo
 from app.schemas.student_exams import Result, StudentExamCard
 from app.services.exam_scope import scored
 
-_STATUS_URGENCY = {"in_progress": 0, "available": 1, "upcoming": 2, "submitted": 3, "completed": 4, "expired": 5}
+_STATUS_URGENCY = {"in_progress": 0, "available": 1, "upcoming": 2, "submitted": 3, "completed": 4, "expired": 5, "locked": 6}
 
 
 def _access_blocked(user: User, profile: StudentProfile | None) -> AccessBlockedOut | None:
@@ -31,8 +31,13 @@ def _access_blocked(user: User, profile: StudentProfile | None) -> AccessBlocked
     return AccessBlockedOut(reason=f"subscription_{status}")  # type: ignore[arg-type]
 
 
-def _attendance_summary(db: Session, user_id: int) -> AttendanceSummaryOut:
-    return AttendanceSummaryOut(**live_svc.attendance_summary_for_student(db, user_id))
+def _attendance_summary(db: Session, user_id: int, own_courses: list) -> AttendanceSummaryOut:
+    """Foundation rule 1.3.10: the home's «حضورك» is over her current stage's sessions, and says so."""
+    if not own_courses:
+        return AttendanceSummaryOut(**live_svc.attendance_summary_for_student(db, user_id))
+    return AttendanceSummaryOut(
+        **live_svc.attendance_summary_for_student(db, user_id, course_ids=[c.id for c in own_courses]), stage=own_courses[0].stage,
+    )
 
 
 def _next_exam(cards: list[StudentExamCard]) -> StudentExamCard | None:
@@ -91,7 +96,7 @@ def get_dashboard(db: Session, academy_id: int, user: User) -> DashboardOut:
         courses=courses,
         next_session=next_session,
         next_exam=next_exam,
-        attendance=_attendance_summary(db, user.id),
+        attendance=_attendance_summary(db, user.id, [c for c in courses if c.id not in access.review_course_ids]),
         unread_notifications=unread,
         recent_results=_recent_results(db, user.id),
         points=None if blocked else group_points.student_points_card(db, user, access.group_ids, {c.id: c for c in courses}),

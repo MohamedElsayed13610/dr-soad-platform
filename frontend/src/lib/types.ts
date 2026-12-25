@@ -801,7 +801,7 @@ export interface AnswerKeyApplyIn {
 // ------------------------------------------------------------------------- student exam runner ----
 
 export type AttemptStatus = "granted" | "in_progress" | "locked" | "submitted" | "expired" | "superseded";
-export type StudentExamStatus = "upcoming" | "available" | "in_progress" | "submitted" | "expired" | "completed";
+export type StudentExamStatus = "upcoming" | "available" | "in_progress" | "locked" | "submitted" | "expired" | "completed";
 export type ViolationType = "page_hidden" | "window_blur" | "fullscreen_exit";
 
 export interface LatestResult {
@@ -833,6 +833,8 @@ export interface StudentExamCard {
   best_score: number | null;
   latest: LatestResult | null;
   open_attempt_status: AttemptStatus | null;
+  /** Foundation rule 1.3.8: why her open try is locked (status "locked"), in her words. */
+  lock_reason?: string | null;
   starts_at: string | null;
   ends_at: string | null;
 }
@@ -1065,6 +1067,8 @@ export interface AttendanceSummaryOut {
   late: number;
   excused: number;
   rate: number;
+  /** Foundation rule 1.3.10: the stage whose sessions the rate covers (her current one); null = all. */
+  stage?: CourseStage | null;
 }
 
 export interface DashboardStudentOut {
