@@ -30,6 +30,7 @@ no secrets in git. Decisions → `DECISIONS.md`, owner questions → `QUESTIONS.
 | P5 Attendance, student live, lessons | done — 3 parts | `813c570`, `01d0f08` + part 3 |
 | P6 Parent portal, notes, reports | done — 4 parts; backend 376 passed (5 batches), unit 79/79, lint + build green | `7ab0383` `1a17c63` `d57077e` + part 4 |
 | P7 | on hold — waiting for the user's review | |
+| P-F1 Foundation (design-final PROMPT, phase 1) | coded, waiting for the owner's OK — 1.1 no 500s, 1.2 audit, 1.3 the 14 rules; backend 507 passed (54 files in 4 batches), unit 144/144, lint + types + build green; audit after: 0 code problems (`AUDIT-F1.md`) | `68c4052` `91af990` `469e250` `8283b40` `45a6de9` `335e911` + docs |
 | R1 Structure (stages, no courses on screen) | done — 2 parts; backend 391 passed (5 batches), unit 83/83, lint + build green | R1 (1/2), R1 (2/2) |
 | R2 Lessons and the in-page player | done — 2 parts; backend 434 passed (5 batches), ruff clean (9 old findings), unit 98/98, lint + build green, preview checked | `749e384`, `eceafa6` |
 | R3 Automatic points | done — 2 parts; backend 452 passed (5 batches + R3 file, touched files re-run), ruff clean (9 old findings), unit 103/103, lint + build green, preview checked; pushed after the user's approval | `bc1cc11`, `9c17a17` |
@@ -400,3 +401,13 @@ written, so R4 only moves them behind the new parent login.
     run doesn't load YouTube) and gets 20 points → takes a quiz in the runner → report 100% → guardian phone + portal
     switch → the parent logs in with code + phone and adds the second child. Found and fixed: the next-exam card
     called a Basics quiz «الموك الجاي»; asked: QUESTIONS 12.
+- [x] P-F1 foundation (the design-final PROMPT, phase 1; then STOP for the owner)
+  - [x] 1.1 the 500s: empty R2 settings («Invalid endpoint») → 503 with a reason (DECISIONS F-1); every GET swept as
+    admin, students and parents: no 500 left; a student takes a mock end to end; failed requests show an error with
+    retry; report tests for all correct / all wrong / all skipped / mixed on a quiz and a mock.
+  - [x] 1.2 read-only audit of DS-000001 … 15, every group, exam and session (`AUDIT-F1.md`).
+  - [x] 1.3 the 14 rules in shared code (`exam_scope`, `lesson_scope`, `group_stats.member_averages`,
+    `group_points.basics_lessons`, `lib/thresholds.ts`), a test per rule (`test_foundation_rules_f1.py`), migration
+    0028 + `app.cli.backfill_mistakes` (DECISIONS F-2 … F-7). Audit after, on a migrated copy: 73 → 0 code problems.
+  - [ ] Owner: the data fixes D1–D9 (`AUDIT-F1.md`), excused in the rate (QUESTIONS 13), running 0028 + the backfill
+    on real data (QUESTIONS 14).

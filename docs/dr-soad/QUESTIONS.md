@@ -71,3 +71,10 @@ Only things that really need you. Everything else is decided and logged in `DECI
    under «الحالية» and can be taken (a first attempt earns points), and the home card can offer one as the next
    exam. Kept as it is; the card now calls it «الكويز الجاي», never «الموك الجاي» (DECISIONS R7-6). Hide the Basics
    quizzes once a student is in Advanced, or keep them as practice? **Answered:** practice, no points (above).
+13. **Excused in the attendance rate** (foundation rule 10): today «بعذر» counts as absent (the rate is present + late
+   over every marked session). DS-000014: 67 % now, 80 % if excused sessions are left out. Keep it, or leave excused
+   out of the rate?
+14. **Foundation data and the mistakes fill-in** (`AUDIT-F1.md`): the data problems D1–D9 each have a proposed fix and
+   wait for an OK; nothing was changed. Migration 0028 adds columns only; filling in the mistakes of tries handed in
+   before it is a separate command, run only with an OK: `python -m app.cli.backfill_mistakes` (shows what it would add)
+   then `python -m app.cli.backfill_mistakes --apply` (on the copy: 81 mistakes for DS-000005 and DS-000008).
