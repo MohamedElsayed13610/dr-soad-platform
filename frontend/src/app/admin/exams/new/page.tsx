@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { BuilderHeader } from "@/components/builder/builder-header";
 import { StepLessons, type StepLessonsValues } from "@/components/builder/step-lessons";
 import { useBuilderTargets } from "@/components/builder/use-builder-targets";
+import { ErrorState } from "@/components/ui/error-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBuildBasicExam } from "@/hooks/use-exams";
 import { ApiError } from "@/lib/api";
@@ -12,7 +13,7 @@ import { ApiError } from "@/lib/api";
 export default function NewBasicExamPage() {
   const router = useRouter();
   const build = useBuildBasicExam();
-  const { targets, isLoading } = useBuilderTargets();
+  const { targets, isLoading, error, refetch } = useBuilderTargets();
 
   async function submit(v: StepLessonsValues) {
     try {
@@ -28,7 +29,11 @@ export default function NewBasicExamPage() {
   return (
     <div>
       <BuilderHeader step={1} />
-      {isLoading ? (
+      {error ? (
+        <div className="mt-6">
+          <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الجروبات، جرّبي تاني"} onRetry={refetch} />
+        </div>
+      ) : isLoading ? (
         <Skeleton className="mt-6 h-96 rounded-[22px]" />
       ) : (
         <StepLessons

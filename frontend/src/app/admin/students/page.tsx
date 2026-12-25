@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
+import { PreviewError } from "@/components/ui/preview-error";
 import { Input } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -393,7 +394,7 @@ function StudentsScreen() {
         description={
           deletePreview.data
             ? `هيتمسح كل حاجة بتاعته ومش هترجع: ${deletePreview.data.groups} جروب، ${deletePreview.data.attempts} امتحان، ${deletePreview.data.attendance} حضور. كوده مش هيتدّى لطالب تاني.`
-            : "بنشوف هيتمسح إيه…"
+            : deletePreview.error ? <PreviewError onRetry={() => deletePreview.refetch()} /> : "بنشوف هيتمسح إيه…"
         }
       />
 

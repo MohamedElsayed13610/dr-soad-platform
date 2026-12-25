@@ -29,7 +29,7 @@ function Builder() {
   const step = (raw === 1 || raw === 3 ? raw : 2) as 1 | 2 | 3;
   const router = useRouter();
   const { data: exam, isLoading, error, refetch } = useExam(id);
-  const { data: stages } = useStages();
+  const { data: stages, error: stagesError, refetch: refetchStages } = useStages();
   const redraw = useRedrawExam(id);
   const update = useUpdateExam(id);
   const go = (s: 1 | 2 | 3) => router.push(`/admin/exams/${id}/build?step=${s}`);
@@ -90,6 +90,10 @@ function Builder() {
             error={redraw.error ? (redraw.error instanceof ApiError ? redraw.error.message : "مقدرناش نسحب الأسئلة، جرّبي تاني") : null}
             onSubmit={submit}
           />
+        ) : stagesError ? (
+          <div className="mt-6">
+            <ErrorState message={stagesError instanceof ApiError ? stagesError.message : "مقدرناش نحمّل المراحل، جرّبي تاني"} onRetry={() => refetchStages()} />
+          </div>
         ) : (
           <Skeleton className="mt-6 h-96 rounded-[22px]" />
         )

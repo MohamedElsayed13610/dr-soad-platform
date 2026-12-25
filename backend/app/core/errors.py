@@ -64,6 +64,14 @@ class LockedError(AppError):
         super().__init__(status.HTTP_423_LOCKED, code, message, **kw)
 
 
+class ServiceUnavailableError(AppError):
+    """503 — something the server needs is not set up (for example file storage), so the request
+    can't be served now. Not the client's fault; trying again after the setup is fixed works."""
+
+    def __init__(self, code: str = "SERVICE_UNAVAILABLE", message: str = "الخدمة دي مش متاحة دلوقتي، جرّب تاني بعد شوية", **kw: Any) -> None:
+        super().__init__(status.HTTP_503_SERVICE_UNAVAILABLE, code, message, **kw)
+
+
 class RateLimitedError(AppError):
     """429 with a Retry-After header (seconds until the limit's window resets)."""
 

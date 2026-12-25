@@ -43,8 +43,9 @@ export default function AdminAnnouncementsPage() {
         </button>
       </div>
 
-      {error ? <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الإعلانات، جرّبي تاني"} onRetry={() => refetch()} /> : null}
-      {isLoading ? (
+      {error ? (
+        <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الإعلانات، جرّبي تاني"} onRetry={() => refetch()} />
+      ) : isLoading ? (
         <div className="flex flex-col gap-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-24 w-full rounded-[20px]" />)}</div>
       ) : (data?.items.length || 0) === 0 ? (
         <EmptyState icon={Megaphone} title="لسه مفيش إعلانات" description="اكتبي أول إعلان للطلبة من «+ إعلان جديد»." />

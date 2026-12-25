@@ -15,6 +15,7 @@ import { StudentFormDrawer } from "@/components/students/student-form";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
+import { PreviewError } from "@/components/ui/preview-error";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBranding } from "@/hooks/use-branding";
 import { useSetPoints } from "@/hooks/use-groups";
@@ -239,6 +240,8 @@ export default function StudentProfilePage() {
               هيتمسح كل اللي يخصه نهائيًا: {deletePreview.data.groups} جروب، {deletePreview.data.attempts} محاولة امتحان،{" "}
               {deletePreview.data.attendance} حضور. الكود بتاعه مش هيتدّى لطالب تاني.
             </span>
+          ) : deletePreview.error ? (
+            <PreviewError onRetry={() => deletePreview.refetch()} />
           ) : (
             "بيحمّل…"
           )

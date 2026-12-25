@@ -47,7 +47,10 @@ export default function LessonPage() {
     );
   }
   const err = lesson.error;
-  if (err instanceof ApiError && err.status !== 404) return <ErrorState message={err.message} onRetry={() => lesson.refetch()} />;
+  // Only a real 404 is "not found"; a network failure is an error with retry (foundation 1.1).
+  if (err && !(err instanceof ApiError && err.status === 404)) {
+    return <ErrorState message={err instanceof ApiError ? err.message : "مقدرناش نحمّل الدرس، اتأكد من النت وجرّب تاني"} onRetry={() => lesson.refetch()} />;
+  }
   if (err || !lesson.data) return <LessonNotFound />;
   return <LessonScreen key={lesson.data.id} lesson={lesson.data} />;
 }

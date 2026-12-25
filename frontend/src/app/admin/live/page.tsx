@@ -192,8 +192,9 @@ export default function AdminLivePage() {
       </section>
 
       <section className="mt-6">
-        {error ? <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الحصص، جرّبي تاني"} onRetry={() => refetch()} /> : null}
-        {isLoading ? (
+        {error ? (
+          <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الحصص، جرّبي تاني"} onRetry={() => refetch()} />
+        ) : isLoading ? (
           <div className="flex flex-col gap-2">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-20 w-full" />)}</div>
         ) : (sessions?.length || 0) === 0 ? (
           <EmptyState icon={Radio} title="لسه مفيش حصص" description="اعملي أول حصة لايف." action={<Button onClick={() => setCreateOpen(true)}><Plus size={16} /> حصة جديدة</Button>} />

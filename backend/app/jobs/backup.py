@@ -124,6 +124,8 @@ def run() -> str:
     now = utcnow()
     batch_id = _batch_id(now)
     prefix = f"{_PREFIX}{batch_id}/"
+    if not storage_r2.backup_storage_ready():
+        raise RuntimeError("backup storage is not configured: set BACKUP_R2_* (or R2_*) endpoint and keys")
     client, bucket = _backup()
 
     try:
@@ -152,7 +154,12 @@ def run() -> str:
         # Never leave a half-written set around looking legitimate (Scope E #8) -- whatever
         # partial objects this attempt uploaded are removed immediately rather than waiting for
         # the next run's retention sweep to notice they have no manifest.
-        _delete_batch(batch_id)
+        try:
+            _delete_batch(batch_id)
+        except Exception:
+            # Keep the original error in job_runs: when the bucket itself is missing, the cleanup
+            # fails too (NoSuchBucket on ListObjectsV2) and would otherwise hide what went wrong.
+            pass
         raise
 
     deleted = _cleanup_old_sets()

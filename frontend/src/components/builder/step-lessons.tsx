@@ -2,9 +2,11 @@
 
 import { Minus, Plus, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { ErrorState } from "@/components/ui/error-state";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBankLessons } from "@/hooks/use-bank";
+import { ApiError } from "@/lib/api";
 import { availText, evenSplit, largestRemainder, lessonColor, sumText } from "@/lib/builder";
 import type { CourseTrack } from "@/lib/courses";
 import type { BankDifficulty, Blueprint } from "@/lib/types";
@@ -158,6 +160,10 @@ export function StepLessons({
           <span className="text-[13px] text-text-muted">حرّك الشريط عشان تغيّر النسبة</span>
         </div>
 
+        {target && lessons.error ? (
+          <ErrorState message={lessons.error instanceof ApiError ? lessons.error.message : "مقدرناش نحمّل دروس البنك، جرّبي تاني"} onRetry={() => lessons.refetch()} />
+        ) : null}
+
         {rows.map((row, i) => {
           const lesson = byId.get(row.lessonId);
           const avail = availText(lesson?.count ?? 0, counts[i]!);
@@ -204,6 +210,8 @@ export function StepLessons({
           <div className="rounded-[22px] border border-border bg-surface p-3">
             {lessons.isLoading ? (
               <Skeleton className="h-24 rounded-xl" />
+            ) : lessons.error ? (
+              <p className="p-2 text-sm text-danger-fg">مقدرناش نحمّل دروس البنك، جرّبي تاني من فوق</p>
             ) : notAdded.every((c) => !c.lessons.length) ? (
               <p className="p-2 text-sm text-text-muted">كل دروس بيزكس {track.toUpperCase()} اتضافت.</p>
             ) : (

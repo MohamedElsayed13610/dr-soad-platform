@@ -39,8 +39,8 @@ export default function ExamPreStartPage() {
       {isLoading || report ? (
         <PaperSkeleton />
       ) : error || !exam ? (
-        error instanceof ApiError && error.status !== 404 ? (
-          <ErrorState message={error.message} onRetry={() => refetch()} />
+        error && !(error instanceof ApiError && error.status === 404) ? (
+          <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الامتحان، اتأكد من النت وجرّب تاني"} onRetry={() => refetch()} />
         ) : (
           <div className="flex flex-col items-center gap-3 rounded-[24px] border border-border bg-surface-2 px-6 py-14 text-center">
             <FileQuestion size={28} aria-hidden className="text-text-muted" />

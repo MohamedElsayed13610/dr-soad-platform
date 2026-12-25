@@ -32,6 +32,7 @@ async def upload_file(
 
 @router.get("/{file_id}/url", response_model=FileUrlOut)
 def file_url(file_id: str, _: User = Depends(require_admin), db: Session = Depends(get_db)):
+    svc.require_storage()
     result = svc.signed_url(db, file_id)
     if not result:
         raise NotFoundError(code="FILE_NOT_FOUND", message="الملف ده مش موجود")

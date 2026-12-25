@@ -33,12 +33,15 @@ const LATE_SHOWN = 5;
 /** «اللي فاتهم الامتحان» (PHASE-R R6): after the window closed, who never tried it, with
  *  «افتحي الامتحان للطالب ده تاني» and, once opened, a ready WhatsApp message. */
 function LateStudentsBlock({ exam }: { exam: AdminExamDetail }) {
-  const { data } = useLateStudents(exam.id);
+  const { data, error, refetch } = useLateStudents(exam.id);
   const reopen = useReopenForStudent(exam.id);
   const { data: branding } = useBranding();
   const [opened, setOpened] = useState<LateStudent[]>([]);
   const [busy, setBusy] = useState<number | null>(null);
   const [all, setAll] = useState(false);
+  if (error) {
+    return <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل اللي فاتهم الامتحان، جرّبي تاني"} onRetry={() => refetch()} />;
+  }
   if (!data?.window_closed || (!data.items.length && !opened.length)) return null;
   const shown = all ? data.items : data.items.slice(0, LATE_SHOWN);
 
@@ -148,8 +151,9 @@ export function AttemptsTab({ exam }: { exam: AdminExamDetail }) {
       </div>
 
       <div className="mt-4">
-        {error ? <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل المحاولات، جرّبي تاني"} onRetry={() => refetch()} /> : null}
-        {isLoading ? (
+        {error ? (
+          <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل المحاولات، جرّبي تاني"} onRetry={() => refetch()} />
+        ) : isLoading ? (
           <div className="flex flex-col gap-2">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-14 w-full" />)}</div>
         ) : (data?.items.length || 0) === 0 ? (
           <EmptyState icon={Clock} title="لسه مفيش محاولات" description="محدش بدأ الامتحان ده لسه." />
@@ -218,14 +222,14 @@ export function AttemptsTab({ exam }: { exam: AdminExamDetail }) {
 }
 
 function AttemptDetailDialog({ attemptId }: { attemptId: number }) {
-  const { data: attempt, isLoading, error } = useAttemptDetail(attemptId);
+  const { data: attempt, isLoading, error, refetch } = useAttemptDetail(attemptId);
   const [actionOpen, setActionOpen] = useState<"unlock" | "extra-time" | "new-attempt" | null>(null);
 
   if (isLoading || !attempt) {
     return (
       <DialogContent>
         <DialogHeader><DialogTitle>المحاولة</DialogTitle></DialogHeader>
-        {error ? <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل المحاولة، جرّبي تاني"} /> : <Skeleton className="h-64 w-full" />}
+        {error ? <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل المحاولة، جرّبي تاني"} onRetry={() => refetch()} /> : <Skeleton className="h-64 w-full" />}
       </DialogContent>
     );
   }

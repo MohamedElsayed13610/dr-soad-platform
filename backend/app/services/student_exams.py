@@ -288,6 +288,11 @@ def start_or_resume(db: Session, academy_id: int, user: User, exam_id: int, requ
     existing = db.scalar(
         select(ExamAttempt).where(ExamAttempt.exam_id == exam.id, ExamAttempt.user_id == user.id, ExamAttempt.status.in_(_OPEN_STATUSES)).with_for_update()
     )
+    # A new start on an exam whose questions are pictures, while file storage isn't configured,
+    # would run the clock on blank questions: say why instead. An attempt already running resumes.
+    starting = existing is None or existing.status == AttemptStatus.granted
+    if starting and any(q.image_file_id for q in exam.questions) and not files_svc.storage_ready():
+        raise files_svc.storage_unavailable("صور أسئلة الامتحان ده مش متاحة دلوقتي، فمينفعش تبدأه. جرّب تاني بعد شوية")
     if existing:
         if existing.status == AttemptStatus.granted:
             existing.status = AttemptStatus.in_progress

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorState } from "@/components/ui/error-state";
+import { PreviewError } from "@/components/ui/preview-error";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -200,7 +201,7 @@ function ExamBuilderScreen() {
                 </strong>
               ) : null}
             </span>
-          ) : "بنحمّل…"
+          ) : deletePreview.error ? <PreviewError onRetry={() => deletePreview.refetch()} /> : "بنحمّل…"
         }
       />
     </div>

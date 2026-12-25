@@ -32,6 +32,7 @@ from app.schemas.admin_dashboard import (
     AdminTodaySession,
     AdminWarning,
 )
+from app.services import files as files_svc
 from app.services import group_stats
 from app.services.exam_scope import scored
 
@@ -154,6 +155,8 @@ def _warnings(db: Session, students: AdminDashboardStudentsOut, sessions: AdminD
         warnings.append(AdminWarning(code="subscriptions_pending", message="طلاب في انتظار مراجعة الاشتراك", count=pending, severity="warning"))
     if sessions.pending_finalization:
         warnings.append(AdminWarning(code="sessions_pending_finalization", message="حصص انتهت ولسه محتاجة اعتماد الحضور والغياب", count=sessions.pending_finalization, severity="warning"))
+    if not files_svc.storage_ready():
+        warnings.append(AdminWarning(code="storage_not_configured", message="تخزين الملفات مش متظبط على السيرفر: الصور والملفات مش هتظهر ورفع الملفات متوقف", severity="danger"))
     last_backup = db.scalar(select(JobRun).where(JobRun.job_name == "backup").order_by(JobRun.started_at.desc()).limit(1))
     if last_backup is None:
         warnings.append(AdminWarning(code="backup_never_run", message="لسه مفيش نسخة احتياطية اتعملت", severity="warning"))
@@ -331,6 +334,11 @@ def _needs(db: Session, academy_id: int, students: AdminDashboardStudentsOut, se
     if no_group:
         needs.append(AdminNeed(code="no_group", title="طلاب لسه مش في جروب", detail="مش هيشوفوا دروس ولا امتحانات", count=no_group, href="/admin/students?no_group=1", tone="info"))
     for w in warnings:
+        if w.code == "storage_not_configured":
+            needs.append(AdminNeed(
+                code=w.code, title="تخزين الملفات مش متظبط على السيرفر", detail="الصور والملفات مش هتظهر ورفع الملفات متوقف لحد ما يتظبط",
+                href="/admin/settings", tone="danger",
+            ))
         if w.code.startswith("backup_"):
             needs.append(AdminNeed(
                 code=w.code, title="آخر نسخة احتياطية فشلت" if w.code == "backup_failed" else "لسه مفيش نسخة احتياطية",

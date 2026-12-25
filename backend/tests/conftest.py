@@ -186,9 +186,15 @@ def fake_s3(monkeypatch):
     This sandbox has no Docker Hub access to pull minio/minio for a real S3-compatible endpoint —
     everything above the network call (validation, the files/pending_file_deletions rows, the
     upload/download API routes) still runs for real against this."""
+    from app.core.config import settings
     from app.services import storage_r2
     from tests.fake_s3 import FakeS3Client
 
     instance = FakeS3Client()
     monkeypatch.setattr(storage_r2, "_client", lambda *a, **kw: instance)
+    # Storage counts as configured only with an endpoint and keys (storage_r2.files_storage_ready);
+    # tests run without them, which is the "not configured" case unless this fixture is used.
+    monkeypatch.setattr(settings, "r2_endpoint_url", "http://fake-s3.test")
+    monkeypatch.setattr(settings, "r2_access_key_id", "test-key")
+    monkeypatch.setattr(settings, "r2_secret_access_key", "test-secret")
     return instance

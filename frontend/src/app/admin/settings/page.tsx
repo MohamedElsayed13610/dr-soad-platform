@@ -35,8 +35,10 @@ const SAVE_FAILED = "مقدرناش نحفظ، جرّبي تاني";
 /** «الإعدادات» (PHASE-R R6): v2 look, Egyptian copy, «النقط» tab. */
 export default function AdminSettingsPage() {
   // Admin accounts and the activity log are the primary admin's only (SECURITY.md B10).
-  const { data: me } = useMe();
+  const { data: me, error: meError, refetch: refetchMe } = useMe();
   const isPrimary = me?.is_primary_admin === true;
+  // Without her account the page can't tell what she may change: say so, never show it read-only.
+  if (meError) return <ErrorState message={meError instanceof ApiError ? meError.message : "مقدرناش نتأكد من حسابك، جرّبي تاني"} onRetry={() => refetchMe()} />;
   return (
     <div className="ds-admin-page">
       <header>

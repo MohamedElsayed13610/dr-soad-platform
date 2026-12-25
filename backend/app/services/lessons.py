@@ -287,6 +287,7 @@ def material_download_url(db: Session, user: User, material_id: int) -> str:
         raise NotFoundError(code="MATERIAL_NOT_FOUND", message="المرفق ده مش موجود")
     _student_lesson(db, user, material.lesson_id)
     disposition = "attachment" if material.is_downloadable else "inline"
+    files_svc.require_storage()
     result = files_svc.signed_url(db, material.file_id, expires_in=300, disposition=disposition)
     if not result:
         raise NotFoundError(code="FILE_NOT_FOUND", message="الملف ده مش موجود")

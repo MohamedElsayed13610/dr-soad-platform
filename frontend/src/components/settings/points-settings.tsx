@@ -18,12 +18,13 @@ import { POINT_FIELDS, pointFieldError, weekExample, type PointSettingKey, type 
  */
 export function PointsSettings() {
   const { data, isLoading, error, refetch } = useAcademySettings();
-  const { data: me } = useMe();
+  const { data: me, error: meError, refetch: refetchMe } = useMe();
   const canEdit = Boolean(me?.is_primary_admin);
   const update = useUpdateAcademySettings();
   const [edits, setEdits] = useState<Partial<Record<PointSettingKey, string>>>({});
 
   if (error) return <ErrorState message={error instanceof ApiError ? error.message : "مقدرناش نحمّل الإعدادات، جرّبي تاني"} onRetry={() => refetch()} />;
+  if (meError) return <ErrorState message={meError instanceof ApiError ? meError.message : "مقدرناش نتأكد من حسابك، جرّبي تاني"} onRetry={() => refetchMe()} />;
   if (isLoading || !data) return <Skeleton className="h-96 w-full max-w-2xl" />;
 
   const text = (key: PointSettingKey) => edits[key] ?? String(data[key]);

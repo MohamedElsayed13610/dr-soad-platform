@@ -56,6 +56,22 @@ def sniff_content_type(content: bytes) -> str | None:
 # thread-safe once built; creation itself goes through boto3's non-thread-safe default session,
 # hence the lock. Credentials are part of the key so the backup client (BACKUP_R2_*) never shares
 # a client with the live-files bucket, even when both point at the same endpoint.
+def files_storage_ready() -> bool:
+    """True when the files bucket's endpoint and keys are set. Without them boto3 can't even build
+    a client ("Invalid endpoint"), so every upload and every signed URL would fail; callers check
+    this first and degrade instead (app/services/files.py)."""
+    return bool(settings.r2_endpoint_url and settings.r2_access_key_id and settings.r2_secret_access_key)
+
+
+def backup_storage_ready() -> bool:
+    """The same for the backup destination, which falls back to the files bucket's settings."""
+    return bool(
+        (settings.backup_r2_endpoint_url or settings.r2_endpoint_url)
+        and (settings.backup_r2_access_key_id or settings.r2_access_key_id)
+        and (settings.backup_r2_secret_access_key or settings.r2_secret_access_key)
+    )
+
+
 _clients: dict[tuple[str | None, str | None, str | None, str | None], Any] = {}
 _clients_lock = threading.Lock()
 

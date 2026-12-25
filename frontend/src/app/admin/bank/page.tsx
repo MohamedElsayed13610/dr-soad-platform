@@ -133,6 +133,10 @@ export default function BankPage() {
               <Skeleton key={i} className="h-[210px] rounded-[22px]" />
             ))}
           </div>
+        ) : questions.error ? (
+          <div className="mt-6">
+            <ErrorState message={questions.error instanceof ApiError ? questions.error.message : "مقدرناش نحمّل الأسئلة، جرّبي تاني"} onRetry={() => questions.refetch()} />
+          </div>
         ) : questions.data?.items.length ? (
           <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5">
             {questions.data.items.map((q, i) => (

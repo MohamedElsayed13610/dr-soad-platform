@@ -6,6 +6,7 @@ module ever needs to remember to clean up a file itself.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable
 from datetime import datetime, timedelta, timezone
 
@@ -13,13 +14,38 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.errors import NotFoundError, ValidationAppError
+from app.core.errors import NotFoundError, ServiceUnavailableError, ValidationAppError
 from app.models.files import File, FilePurpose
 from app.models.identity import User
 from app.services import storage_r2
 
+log = logging.getLogger(__name__)
+_warned_no_storage = False
+
+
+def storage_ready() -> bool:
+    """Whether files can be uploaded and signed. When storage isn't configured, pages still load
+    (images and files come back without a URL) instead of failing with a 500; the admin home shows
+    a warning (admin_dashboard._warnings), and uploads and new image exams say why they can't go on."""
+    global _warned_no_storage
+    ready = storage_r2.files_storage_ready()
+    if not ready and not _warned_no_storage:
+        _warned_no_storage = True
+        log.warning("file storage is not configured (R2_ENDPOINT_URL / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY): files are served without URLs")
+    return ready
+
+
+def storage_unavailable(message: str = "تخزين الملفات مش متظبط على السيرفر، فالملفات والصور مش متاحة دلوقتي") -> ServiceUnavailableError:
+    return ServiceUnavailableError(code="STORAGE_NOT_CONFIGURED", message=message)
+
+
+def require_storage() -> None:
+    if not storage_ready():
+        raise storage_unavailable()
+
 
 def save_upload(db: Session, academy_id: int, purpose: str, content: bytes, original_name: str, uploaded_by: User) -> File:
+    require_storage()
     content_type, content = storage_r2.sanitize_upload(purpose, content)
     ext = storage_r2.ext_for_content_type(content_type)
     key = storage_r2.new_storage_key(academy_id, purpose, ext)
@@ -59,15 +85,20 @@ def require_file(db: Session, academy_id: int, file_id: str, *purposes: FilePurp
 
 def signed_urls(db: Session, file_ids: Iterable[str | None], *, expires_in: int = 300) -> dict[str, str]:
     """Presigned GET URLs for many files with a single query for their rows (file_id -> URL).
-    Ids that are None or have no row are simply absent from the result."""
+    Ids that are None or have no row are simply absent from the result, and so is every id when
+    storage isn't configured (storage_ready)."""
     ids = {file_id for file_id in file_ids if file_id}
-    if not ids:
+    if not ids or not storage_ready():
         return {}
     rows = db.scalars(select(File).where(File.id.in_(ids))).all()
     return {row.id: storage_r2.presigned_get_url(row.bucket, row.storage_key, expires_in=expires_in) for row in rows}
 
 
 def signed_url(db: Session, file_id: str, *, expires_in: int = 300, disposition: str | None = None) -> tuple[str, datetime] | None:
+    """None when the file has no row, or when storage isn't configured (storage_ready): routes that
+    hand out one file call require_storage() first, so the user sees why rather than a 404."""
+    if not storage_ready():
+        return None
     row = db.get(File, file_id)
     if not row:
         return None
